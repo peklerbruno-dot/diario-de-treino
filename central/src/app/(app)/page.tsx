@@ -3,7 +3,9 @@ import { CampoDePergunta } from "@/componentes/campo-de-pergunta";
 import { DetalheTarefa } from "@/componentes/detalhe-tarefa";
 import { IconeVoltar } from "@/componentes/icones";
 import { PainelDividido } from "@/componentes/painel-dividido";
+import { AgendaDoDia, type ItemDaAgenda } from "@/componentes/agenda-do-dia";
 import { Grupo, Secao, Vazio } from "@/componentes/pecas";
+import { lerBriefing } from "@/lib/assistente";
 import { ListaDeTarefas, NovaTarefa } from "@/componentes/tarefas";
 import { choques, compromissos, porDia, type Compromisso } from "@/lib/agenda";
 import { bd } from "@/lib/bd";
@@ -65,8 +67,25 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
     }),
   ]);
   const dias = porDia(agenda);
-  const doDia = (dias.get(hoje) ?? []).filter((e) => e.diaInteiro || e.fim.getTime() > agora.getTime());
+  // O dia inteiro (os que já passaram também, para marcar como feitos).
+  const doDia = dias.get(hoje) ?? [];
   const deAmanha = dias.get(amanha) ?? [];
+  const [feitos, briefing] = await Promise.all([
+    bd.eventoFeito.findMany({ where: { chave: { in: [...doDia, ...deAmanha].map((e) => e.id) } } }),
+    lerBriefing(),
+  ]);
+  const feito = new Set(feitos.map((f) => f.chave));
+  const paraLista = (lista: Compromisso[]): ItemDaAgenda[] =>
+    lista.map((e) => ({
+      id: e.id,
+      hora: e.diaInteiro ? "o dia" : horaCurta(e.inicio),
+      titulo: e.titulo,
+      cor: e.cor,
+      conta: e.conta,
+      link: e.link,
+      feito: feito.has(e.id),
+    }));
+  const restantes = doDia.filter((e) => !feito.has(e.id) && (e.diaInteiro || e.fim.getTime() > agora.getTime()));
 
   const grupos = [
     { titulo: "Atrasadas", itens: g.atrasadas },
@@ -79,14 +98,14 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
   const abertas = g.atrasadas.length + g.hoje.length + g.semana.length + g.semData.length + g.depois.length;
 
   const resumo = [
-    doDia.length ? plural(doDia.length, "compromisso", "compromissos") : "agenda livre",
+    restantes.length ? plural(restantes.length, "compromisso", "compromissos") : "agenda livre",
     abertas ? plural(abertas, "pendência", "pendências") : "nada pendente",
     ...(g.atrasadas.length ? [plural(g.atrasadas.length, "atrasada", "atrasadas")] : []),
   ];
 
   const blocoAgenda = (
     <Secao titulo="Agenda de hoje" acao={<Link href="/agenda" className="hover:text-tinta">Ver semana</Link>}>
-      {doDia.length ? <Agenda lista={doDia} /> : <Vazio>Nada mais na agenda hoje.</Vazio>}
+      {doDia.length ? <AgendaDoDia lista={paraLista(doDia)} /> : <Vazio>Nada na agenda hoje.</Vazio>}
       {choques(doDia).map(([a, b], i) => (
         <p key={i} className="mt-1 text-[14px] text-atencao">
           {a.titulo} e {b.titulo} se chocam às {horaCurta(b.inicio)}.
@@ -106,6 +125,39 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
         </h1>
         <p className="mt-1.5 text-[15px] text-grafite first-letter:uppercase">{resumo.join(" · ")}</p>
       </header>
+
+      {/* O que o assistente (o Claude) leu hoje de manhã nas suas contas. */}
+      {briefing && briefing.dia === hoje && (
+        <section className="cartao mb-8 overflow-hidden">
+          <div className="px-4 pb-3 pt-4">
+            <p className="rotulo !text-destaque">
+              Do seu assistente ·{" "}
+              {new Date(briefing.criadoEm).toLocaleTimeString("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" })}
+            </p>
+            <p className="mt-1.5 text-[15px] leading-relaxed">{briefing.texto}</p>
+          </div>
+          {briefing.itens.length > 0 && (
+            <ul className="divide-y divide-linha border-t border-linha">
+              {briefing.itens.map((i, n) => (
+                <li key={n}>
+                  {i.conversaId ? (
+                    <Link href={`/?p=c:${i.conversaId}`} scroll={false} className="flex items-start gap-3 px-4 py-3 text-[15px] hover:bg-realce">
+                      <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-destaque" />
+                      <span className="min-w-0 flex-1">{i.texto}</span>
+                      <span className="text-fosco">›</span>
+                    </Link>
+                  ) : (
+                    <p className="flex items-start gap-3 px-4 py-3 text-[15px]">
+                      <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-destaque" />
+                      <span className="min-w-0 flex-1">{i.texto}</span>
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <div className="lg:hidden">{blocoAgenda}</div>
 
@@ -163,7 +215,7 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
         ) : (
           <div className="max-w-[560px]">
             {blocoAgenda}
-            <Secao titulo="Amanhã">{deAmanha.length ? <Agenda lista={deAmanha} /> : <Vazio>Nada marcado.</Vazio>}</Secao>
+            <Secao titulo="Amanhã">{deAmanha.length ? <AgendaDoDia lista={paraLista(deAmanha)} /> : <Vazio>Nada marcado.</Vazio>}</Secao>
           </div>
         )
       }
@@ -187,22 +239,10 @@ async function Item({ chave }: { chave: string }) {
         nota: t.nota ?? "",
         criadaEm: t.criadoEm.toLocaleDateString("pt-BR", { timeZone: FUSO, day: "numeric", month: "long" }),
         feita: Boolean(t.feitaEm),
+        repete: t.repete ?? "",
       }}
     />
   );
 }
 
 /** A agenda num bloco: a hora, uma barrinha na cor da conta e o compromisso. */
-function Agenda({ lista }: { lista: Compromisso[] }) {
-  return (
-    <Grupo>
-      {lista.map((e, i) => (
-        <a key={i} href={e.link} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-3 hover:bg-realce">
-          <span className="numeros w-11 shrink-0 text-[14px] text-fosco">{e.diaInteiro ? "o dia" : horaCurta(e.inicio)}</span>
-          <span className="h-5 w-[3px] shrink-0 rounded-full" style={{ background: e.cor }} title={e.conta} />
-          <span className="min-w-0 flex-1 truncate text-[15px]">{e.titulo}</span>
-        </a>
-      ))}
-    </Grupo>
-  );
-}

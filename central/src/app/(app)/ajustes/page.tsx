@@ -8,6 +8,8 @@ import { lerAjuste } from "@/lib/ajustes";
 import { contaDoResumo } from "@/lib/resumo";
 import { AprenderEstilo, EnviarResumoAgora, RemoverConta, RemoverInstrucao } from "./botoes";
 import { NoIphone } from "./iphone";
+import { ChaveDoAssistente } from "./assistente";
+import { chaveDoAssistente, lerBriefing } from "@/lib/assistente";
 import { headers } from "next/headers";
 import { chaveDoIphone } from "@/lib/iphone";
 import { carregadorDoWidget } from "@/lib/widget-iphone";
@@ -27,6 +29,7 @@ export default async function Ajustes({ searchParams }: { searchParams: Busca })
   ]);
   const [resumoLigado, contaResumo] = [(await lerAjuste("resumo.ligado", "1")) === "1", await contaDoResumo(contas)];
   const chave = await chaveDoIphone();
+  const [chaveAssistente, briefing] = await Promise.all([chaveDoAssistente(), lerBriefing()]);
   const h = await headers();
   const endereco =
     process.env.APP_URL?.trim().replace(/\/+$/, "") ||
@@ -135,6 +138,18 @@ export default async function Ajustes({ searchParams }: { searchParams: Busca })
         <div className="mt-3">
           <EnviarResumoAgora />
         </div>
+      </section>
+
+      <section className="cartao mt-5 p-5">
+        <h2 className="mb-2 rotulo">Assistente (Claude)</h2>
+        <ChaveDoAssistente
+          chave={chaveAssistente}
+          ultimoResumo={
+            briefing
+              ? new Date(briefing.criadoEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })
+              : null
+          }
+        />
       </section>
 
       <section className="cartao mt-5 p-5">

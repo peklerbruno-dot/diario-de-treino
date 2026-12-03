@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { gerarChaveDoIphone } from "../acoes";
 
-function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
+export function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
   const [feito, setFeito] = useState(false);
   return (
     <button

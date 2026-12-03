@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { apagarTarefa, concluirTarefa, salvarTarefa } from "@/app/(app)/acoes";
+import { REPETICOES } from "@/lib/repeticao";
 
 /**
  * Uma tarefa sua aberta: o texto, o prazo e a nota — o porquê dela, para
@@ -11,19 +12,20 @@ import { apagarTarefa, concluirTarefa, salvarTarefa } from "@/app/(app)/acoes";
 export function DetalheTarefa({
   t,
 }: {
-  t: { id: string; titulo: string; prazo: string | null; nota: string; criadaEm: string; feita: boolean };
+  t: { id: string; titulo: string; prazo: string | null; nota: string; criadaEm: string; feita: boolean; repete: string };
 }) {
   const router = useRouter();
   const [titulo, setTitulo] = useState(t.titulo);
   const [prazo, setPrazo] = useState(t.prazo ?? "");
   const [nota, setNota] = useState(t.nota);
+  const [repete, setRepete] = useState(t.repete);
   const [pendente, comecar] = useTransition();
   const [salvo, setSalvo] = useState(false);
-  const mudou = titulo !== t.titulo || prazo !== (t.prazo ?? "") || nota !== t.nota;
+  const mudou = titulo !== t.titulo || prazo !== (t.prazo ?? "") || nota !== t.nota || repete !== t.repete;
 
   const salvar = () =>
     comecar(async () => {
-      await salvarTarefa(t.id, { titulo, prazo: prazo || null, nota });
+      await salvarTarefa(t.id, { titulo, prazo: prazo || null, nota, repete: repete || null });
       setSalvo(true);
     });
 
@@ -59,6 +61,27 @@ export function DetalheTarefa({
                 sem prazo
               </button>
             )}
+          </dd>
+        </div>
+        <div className="flex flex-col gap-1 sm:flex-row sm:gap-4">
+          <dt className="rotulo w-[92px] shrink-0 pt-[3px]">Repetir</dt>
+          <dd>
+            <select
+              value={repete}
+              onChange={(e) => {
+                setRepete(e.target.value);
+                setSalvo(false);
+              }}
+              className="rounded-md border border-linha bg-transparent px-2 py-1 text-[15px] outline-none focus:border-regua"
+            >
+              <option value="">Não se repete</option>
+              {REPETICOES.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.nome}
+                </option>
+              ))}
+            </select>
+            {repete && <p className="mt-1 text-[13px] text-fosco">Ao concluir, a próxima já fica marcada.</p>}
           </dd>
         </div>
         <div className="flex flex-col gap-1 sm:flex-row sm:gap-4">

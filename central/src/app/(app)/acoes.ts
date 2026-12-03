@@ -3,22 +3,24 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { gravarAjuste } from "@/lib/ajustes";
+import { gravarRascunho } from "@/lib/rascunho";
 import { anotar } from "@/lib/tarefas";
+import { ehRepeticao, proximaOcorrencia } from "@/lib/repeticao";
+import { novaChaveDoAssistente } from "@/lib/assistente";
+import { diaEmSaoPaulo } from "@/lib/datas";
 import { novaChaveDoIphone } from "@/lib/iphone";
 import { enviarResumo } from "@/lib/resumo";
 import { agendaEmTexto, compromissos } from "@/lib/agenda";
 import { exigirSessao } from "@/lib/auth";
 import { bd } from "@/lib/bd";
 import { IDS_DE_CATEGORIA, categoria as nomeDaCategoria } from "@/lib/categorias";
-import { linkDoGmail, mensagensEmTexto, mensagensReais } from "@/lib/conversas";
-import { corpoEmTexto, semCitacao, assuntoDeResposta, cabecalho, destinatariosDaResposta, montarMime, separarEndereco } from "@/lib/gmail";
+import { linkDoGmail, mensagensEmTexto } from "@/lib/conversas";
+import { corpoEmTexto, semCitacao, cabecalho, separarEndereco } from "@/lib/gmail";
 import {
   arquivarThread,
-  atualizarRascunhoNoGmail,
   baixarAnexo,
   criarEvento,
   criarEventoDeDiaInteiro,
-  criarRascunhoNoGmail,
   lerThread,
   listarEnviadas,
   salvarNoDrive,
@@ -82,39 +84,9 @@ export async function salvarRascunho(
 ): Promise<Resultado<{ link: string }>> {
   await exigirSessao();
   try {
-    const c = await conversaComConta(conversaId);
-    const thread = await lerThread(c.conta, c.threadId, "full");
-    const ms = mensagensReais(thread.messages);
-    const ultima = ms[ms.length - 1];
-    const { para, cc } = destinatariosDaResposta(ms, c.conta.email);
-    if (!para.length) throw new Error("Não achei para quem responder nesta conversa.");
-    const raw = montarMime({
-      para,
-      cc,
-      assunto: assuntoDeResposta(cabecalho(ms[0], "Subject") || c.assunto),
-      corpo: texto,
-      emRespostaA: cabecalho(ultima, "Message-ID") || undefined,
-      referencias: cabecalho(ultima, "References") || undefined,
-    });
-
-    // Um rascunho por conversa: salvar de novo atualiza o mesmo, em vez de
-    // empilhar versões no Gmail.
-    const anterior = await bd.rascunho.findFirst({
-      where: { conversaId, gmailDraftId: { not: null } },
-      orderBy: { criadoEm: "desc" },
-    });
-    let draftId: string;
-    try {
-      if (!anterior?.gmailDraftId) throw new Error("sem anterior");
-      await atualizarRascunhoNoGmail(c.conta, anterior.gmailDraftId, c.threadId, raw);
-      draftId = anterior.gmailDraftId;
-    } catch {
-      // O anterior foi enviado ou apagado no Gmail: cria outro.
-      draftId = await criarRascunhoNoGmail(c.conta, c.threadId, raw);
-    }
-    await bd.rascunho.create({ data: { conversaId, contexto, texto, gmailDraftId: draftId } });
+    const link = await gravarRascunho(conversaId, texto, contexto);
     revalidatePath(`/conversa/${conversaId}`);
-    return { ok: true, link: linkDoGmail(c.conta.email, c.threadId) };
+    return { ok: true, link };
   } catch (e) {
     return falha(e);
   }
@@ -287,17 +259,52 @@ export async function adiar(chave: string, dia: string): Promise<void> {
 
 export async function concluirTarefa(id: string, feita: boolean): Promise<void> {
   await exigirSessao();
-  await bd.tarefa.update({ where: { id }, data: { feitaEm: feita ? new Date() : null } });
+  const t = await bd.tarefa.update({ where: { id }, data: { feitaEm: feita ? new Date() : null } });
+  if (feita) {
+    // A tarefa que veio de um e-mail resolve a conversa junto.
+    if (t.conversaId) await bd.conversa.updateMany({ where: { id: t.conversaId }, data: { resolvida: true } });
+    // A que se repete já deixa a próxima marcada.
+    if (ehRepeticao(t.repete)) {
+      const hoje = diaEmSaoPaulo();
+      const proxima = proximaOcorrencia(t.repete, t.prazo ? t.prazo.toISOString().slice(0, 10) : hoje, hoje);
+      await bd.tarefa.create({
+        data: { titulo: t.titulo, nota: t.nota, repete: t.repete, origem: t.origem, prazo: new Date(`${proxima}T00:00:00Z`) },
+      });
+    }
+  }
   revalidatePath("/", "layout");
 }
 
+/** Marca (ou desmarca) um compromisso da agenda como feito. */
+export async function marcarEvento(chave: string, feito: boolean): Promise<void> {
+  await exigirSessao();
+  if (feito) await bd.eventoFeito.upsert({ where: { chave }, create: { chave }, update: {} });
+  else await bd.eventoFeito.deleteMany({ where: { chave } });
+  revalidatePath("/", "layout");
+}
+
+// ——— Assistente ———
+
+/** Gera (ou troca) a chave com que o assistente entra na Central. */
+export async function gerarChaveDoAssistente(): Promise<void> {
+  await exigirSessao();
+  await novaChaveDoAssistente();
+  revalidatePath("/ajustes");
+}
+
 /** O que dá para mudar numa tarefa sua: o texto, o prazo e o porquê. */
-export async function salvarTarefa(id: string, dados: { titulo: string; prazo: string | null; nota: string }): Promise<void> {
+export async function salvarTarefa(
+  id: string,
+  dados: { titulo: string; prazo: string | null; nota: string; repete?: string | null },
+): Promise<void> {
   await exigirSessao();
   const titulo = dados.titulo.trim().slice(0, 300);
   if (!titulo) return;
   const prazo = dados.prazo && /^\d{4}-\d{2}-\d{2}$/.test(dados.prazo) ? new Date(`${dados.prazo}T00:00:00Z`) : null;
-  await bd.tarefa.update({ where: { id }, data: { titulo, prazo, nota: dados.nota.trim().slice(0, 4000) || null } });
+  await bd.tarefa.update({
+    where: { id },
+    data: { titulo, prazo, nota: dados.nota.trim().slice(0, 4000) || null, repete: ehRepeticao(dados.repete) ? dados.repete : null },
+  });
   revalidatePath("/", "layout");
 }
 

@@ -201,7 +201,8 @@ categoria — uma só:
 
 Tenha senso crítico: responder, acao, agenda e financeiro viram tarefa na lista dele, então só use essas quatro quando houver algo concreto que ELE precisa fazer. Na dúvida, pergunte-se "se ele não fizer nada, alguém fica esperando ou algo dá errado?". Se a resposta for não, é informativo (ou ler_depois, ou ruido). Em particular:
 - aviso de que algo foi feito, concluído, entregue, aprovado ou recebido é informativo, mesmo vindo de alguém importante;
-- e-mail para uma lista ou grupo, em que ele só está em cópia e ninguém pede nada a ele pelo nome, é informativo;
+- estar só em cópia NÃO quer dizer que não é com ele: se o texto o cita pelo nome ("o Bruno poderia nos ajudar", "Bruno, você…"), passa a ele uma tarefa ou espera uma posição dele, é responder ou acao, com prioridade alta se quem pediu é professor(a), chefe ou parceiro(a). Só é informativo o e-mail de lista ou grupo em que ninguém o menciona nem espera nada dele;
+- quando alguém volta a cobrar um retorno ("any updates?", "conseguiu ver?", "só reforçando"), é responder com prioridade alta, mesmo que a mensagem seja dirigida a outra pessoa da conversa em que ele está;
 - um "obrigado", "combinado", "perfeito" ou "recebido" do outro, encerrando o assunto, é informativo;
 - convite de evento aberto, divulgação, chamada geral é ler_depois, a menos que peça confirmação dele.
 - ler_depois: newsletters, boletins, artigos, programação de eventos.

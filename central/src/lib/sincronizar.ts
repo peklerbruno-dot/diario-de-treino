@@ -169,7 +169,11 @@ async function aplicarTriagem(paraTriar: ConversaParaTriar[]): Promise<{ triadas
   return { triadas, erros };
 }
 
-export async function sincronizarTudo(): Promise<ResultadoDaRodada> {
+/**
+ * `triar: false` só lê as caixas (rápido, sem gastar a cota do Gemini): é o
+ * que o assistente usa antes de ler tudo com o próprio critério.
+ */
+export async function sincronizarTudo({ triar = true }: { triar?: boolean } = {}): Promise<ResultadoDaRodada> {
   const contas = await bd.conta.findMany();
   const erros: string[] = [];
   let conversas = 0;
@@ -189,12 +193,12 @@ export async function sincronizarTudo(): Promise<ResultadoDaRodada> {
   );
 
   paraTriar.sort((a, b) => b.quando - a.quando);
-  const t = await aplicarTriagem(paraTriar.slice(0, MAX_TRIAGEM));
+  const t = triar ? await aplicarTriagem(paraTriar.slice(0, MAX_TRIAGEM)) : { triadas: 0, erros: [] };
   return {
     contas: contas.length,
     conversas,
     triadas: t.triadas,
-    naFila: Math.max(0, paraTriar.length - MAX_TRIAGEM),
+    naFila: triar ? Math.max(0, paraTriar.length - MAX_TRIAGEM) : 0,
     erros: [...erros, ...t.erros],
   };
 }
