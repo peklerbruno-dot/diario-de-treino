@@ -3,7 +3,7 @@ import { bd } from "@/lib/bd";
 import { quando } from "@/lib/datas";
 import { googleConfigurado } from "@/lib/google";
 import { iaConfigurada } from "@/lib/ia";
-import { adicionarInstrucao, refazerTriagem, renomearConta, salvarEstilo, salvarResumo } from "../acoes";
+import { adicionarInstrucao, refazerTriagem, renomearConta, salvarEstilo, salvarResumo, salvarVerificacaoGoogle } from "../acoes";
 import { lerAjuste } from "@/lib/ajustes";
 import { contaDoResumo } from "@/lib/resumo";
 import { AprenderEstilo, EnviarResumoAgora, RemoverConta, RemoverInstrucao } from "./botoes";
@@ -29,7 +29,7 @@ export default async function Ajustes({ searchParams }: { searchParams: Busca })
   ]);
   const [resumoLigado, contaResumo] = [(await lerAjuste("resumo.ligado", "1")) === "1", await contaDoResumo(contas)];
   const chave = await chaveDoIphone();
-  const [chaveAssistente, briefing] = await Promise.all([chaveDoAssistente(), lerBriefing()]);
+  const [chaveAssistente, briefing, verificacao] = await Promise.all([chaveDoAssistente(), lerBriefing(), lerAjuste("google.verificacao")]);
   const h = await headers();
   const endereco =
     process.env.APP_URL?.trim().replace(/\/+$/, "") ||
@@ -190,6 +190,18 @@ export default async function Ajustes({ searchParams }: { searchParams: Busca })
           Sair
         </a>
       </p>
+      <section className="cartao mt-5 p-5">
+        <h2 className="mb-2 rotulo">Google: verificação do endereço</h2>
+        <p className="mb-3 text-[15px] text-grafite">
+          Para publicar o app no Google (e as contas pararem de cair a cada 7 dias). No Google Search Console, escolha o método “Arquivo HTML”
+          e cole aqui o nome do arquivo que ele mostra.
+        </p>
+        <form action={salvarVerificacaoGoogle} className="flex flex-wrap items-center gap-2">
+          <input name="arquivo" defaultValue={verificacao} placeholder="google1a2b3c4d.html" className={`${campo} min-w-0 flex-1`} />
+          <button className="rounded-full bg-realce px-4 py-1.5 text-sm font-medium hover:bg-linha">Salvar</button>
+        </form>
+        {verificacao && <p className="mt-2 text-[13px] text-fosco">O Google já pode conferir: /{verificacao}</p>}
+      </section>
     </div>
   );
 }

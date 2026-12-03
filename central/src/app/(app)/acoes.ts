@@ -367,3 +367,16 @@ export async function gerarChaveDoIphone(): Promise<void> {
   await novaChaveDoIphone();
   revalidatePath("/ajustes");
 }
+
+/**
+ * O nome do arquivo de verificação que o Google Search Console pede
+ * ("google1a2b3c.html"). A Central passa a servi-lo na raiz do endereço.
+ */
+export async function salvarVerificacaoGoogle(dados: FormData): Promise<void> {
+  await exigirSessao();
+  const nome = String(dados.get("arquivo") ?? "")
+    .trim()
+    .replace(/^.*\//, "");
+  await gravarAjuste("google.verificacao", /^google[0-9a-f]+\.html$/.test(nome) ? nome : "");
+  revalidatePath("/ajustes");
+}
