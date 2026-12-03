@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { adiar, arquivarNoGmail, corrigirCategoria, marcarResolvida } from "@/app/(app)/acoes";
+import { adiar, arquivarNoGmail, corrigirCategoria, marcarResolvida, naoEComigo } from "@/app/(app)/acoes";
 import { MenuAdiar } from "./deslizar";
 import { createPortal } from "react-dom";
 import { CATEGORIAS, COR_DO_TOM } from "@/lib/categorias";
@@ -109,6 +109,9 @@ export function AcoesRapidas({
               >
                 Adiar…
               </button>
+              <button className="w-full py-3 text-left text-[16px]" disabled={pendente} onClick={() => fazer(() => naoEComigo(id))}>
+                Não é comigo
+              </button>
               <p className="border-t border-linha pb-1 pt-3 rotulo">Mover para</p>
               <div className="divide-y divide-linha">
                 {CATEGORIAS.filter((c) => c.id !== categoria).map((c) => (
@@ -140,6 +143,9 @@ export function AcoesRapidas({
             }}
           >
             Adiar…
+          </button>
+          <button className={item} disabled={pendente} onClick={() => fazer(() => naoEComigo(id))}>
+            Não é comigo
           </button>
           <p className="mt-1 border-t border-linha px-3 pb-0.5 pt-2 text-[12px] text-fosco">Mover para</p>
           {CATEGORIAS.filter((c) => c.id !== categoria).map((c) => (

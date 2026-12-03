@@ -75,6 +75,12 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
     lerBriefing(),
   ]);
   const feito = new Set(feitos.map((f) => f.chave));
+  // Do resumo da manhã, some o que você já resolveu, arquivou ou disse que não era com você.
+  const idsDoResumo = (briefing?.itens ?? []).map((i) => i.conversaId).filter((x): x is string => Boolean(x));
+  const fechadas = new Set(
+    (await bd.conversa.findMany({ where: { id: { in: idsDoResumo }, resolvida: true }, select: { id: true } })).map((c) => c.id),
+  );
+  const itensDoResumo = (briefing?.itens ?? []).filter((i) => !i.conversaId || !fechadas.has(i.conversaId));
   const paraLista = (lista: Compromisso[]): ItemDaAgenda[] =>
     lista.map((e) => ({
       id: e.id,
@@ -136,9 +142,9 @@ export default async function Hoje({ searchParams }: { searchParams: Promise<{ p
             </p>
             <p className="mt-1.5 text-[15px] leading-relaxed">{briefing.texto}</p>
           </div>
-          {briefing.itens.length > 0 && (
+          {itensDoResumo.length > 0 && (
             <ul className="divide-y divide-linha border-t border-linha">
-              {briefing.itens.map((i, n) => (
+              {itensDoResumo.map((i, n) => (
                 <li key={n}>
                   {i.conversaId ? (
                     <Link href={`/?p=c:${i.conversaId}`} scroll={false} className="flex items-start gap-3 px-4 py-3 text-[15px] hover:bg-realce">
