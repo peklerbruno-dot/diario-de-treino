@@ -22,6 +22,10 @@ export interface ItemDeTarefa {
   comNota?: boolean;
   /** Quantos itens (linhas "• ") a nota tem. */
   itens?: number;
+  /** Se repete ("diaria", "semanal"…). */
+  repete?: string;
+  /** Posta pelo assistente (o Claude), não por você. */
+  doAssistente?: boolean;
   feita: boolean;
 }
 
@@ -85,7 +89,7 @@ export function ListaDeTarefas({ itens, vazio, aberta }: { itens: ItemDeTarefa[]
                   {/* A linha inteira abre o dossiê: de onde veio, por quê, o que houve. */}
                   <Link href={i.href} scroll={false} className="min-w-0 flex-1 select-none lg:select-auto">
                     <p className={`text-[15px] leading-snug ${i.feita ? "text-fosco line-through" : ""}`}>{i.titulo}</p>
-                    {(i.origem || i.prazo || i.comNota) && !i.feita && (
+                    {(i.origem || i.prazo || i.comNota || i.repete || i.doAssistente) && !i.feita && (
                       <p className="mt-0.5 flex items-center gap-2 text-[13px] text-fosco">
                         {i.origem && (
                           <span className="flex min-w-0 items-center gap-2">
@@ -98,6 +102,8 @@ export function ListaDeTarefas({ itens, vazio, aberta }: { itens: ItemDeTarefa[]
                         {!i.origem && i.comNota && <span>{i.itens ? `${i.itens} itens` : "com nota"}</span>}
                         {(i.origem || i.comNota) && i.prazo && <span>·</span>}
                         {i.prazo && <Prazo {...i.prazo} />}
+                        {i.repete && <span title="Se repete">↻</span>}
+                        {i.doAssistente && <span className="rounded-full bg-realce px-1.5 text-[11px] font-medium text-destaque">assistente</span>}
                       </p>
                     )}
                   </Link>

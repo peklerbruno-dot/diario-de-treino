@@ -7,6 +7,8 @@ import { eventosEntre, type EventoGoogle } from "./google";
 import { visivel } from "./consultas";
 
 export interface Compromisso {
+  /** "<contaId>:<id do evento>", para marcar como feito. */
+  id: string;
   conta: string;
   cor: string;
   titulo: string;
@@ -21,7 +23,7 @@ function paraCompromisso(conta: Conta, cor: string, e: EventoGoogle): Compromiss
   const diaInteiro = !e.start.dateTime;
   const inicio = new Date(e.start.dateTime ?? `${e.start.date}T03:00:00Z`);
   const fim = new Date(e.end.dateTime ?? `${e.end.date}T03:00:00Z`);
-  return { conta: conta.rotulo, cor, titulo: e.summary || "(sem título)", inicio, fim, diaInteiro, local: e.location, link: e.htmlLink };
+  return { id: `${conta.id}:${e.id}`, conta: conta.rotulo, cor, titulo: e.summary || "(sem título)", inicio, fim, diaInteiro, local: e.location, link: e.htmlLink };
 }
 
 /**

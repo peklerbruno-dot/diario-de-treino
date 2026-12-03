@@ -117,6 +117,13 @@ model Tarefa {
   prazo    DateTime?
   /// O porquê da tarefa, nas suas palavras.
   nota     String?
+  /// Tarefa que se repete: "diaria", "dias-uteis", "semanal" ou "mensal".
+  /// Ao concluir, nasce a próxima.
+  repete   String?
+  /// A conversa de onde veio (quando o assistente a criou a partir de um e-mail).
+  conversaId String?
+  /// Quem anotou: null (você) ou "assistente".
+  origem   String?
   feitaEm  DateTime?
   criadoEm DateTime  @default(now())
 
@@ -135,4 +142,11 @@ model Contato {
   email      String   @id
   nota       String   @default("")
   atualizado DateTime @updatedAt
+}
+
+/// Um compromisso da agenda que você marcou como feito. A chave é
+/// "<contaId>:<id do evento no Google>" (eventos repetidos têm um id por dia).
+model EventoFeito {
+  chave   String   @id
+  feitoEm DateTime @default(now())
 }

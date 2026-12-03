@@ -49,21 +49,36 @@ export async function tarefasAgrupadas(): Promise<Grupos> {
     else g.depois.push(item);
   };
 
+  // Uma conversa que já virou tarefa (pelo assistente) aparece só como a tarefa.
+  const porConversa = new Map(conversas.map((c) => [c.id, c]));
+  const comTarefa = new Set(tarefas.map((t) => t.conversaId).filter(Boolean));
+  const deConversas = await bd.conversa.findMany({
+    where: { id: { in: [...comTarefa].filter((id): id is string => Boolean(id) && !porConversa.has(id!)) } },
+    include: { conta: true },
+  });
+  for (const c of deConversas) porConversa.set(c.id, c);
+
   for (const t of tarefas) {
+    const c = t.conversaId ? porConversa.get(t.conversaId) : undefined;
     pôr(
       {
         chave: `t:${t.id}`,
         titulo: t.titulo,
         prazo: t.prazo ? prazoPorExtenso(t.prazo) : null,
-        href: `/?p=t:${t.id}`,
+        origem: c ? { quem: c.remetente.replace(/^Para: /, ""), assunto: c.assunto, conta: c.conta.rotulo, cor: corDaConta(contas, c.contaId) } : null,
+        // A tarefa de um e-mail abre o dossiê da conversa.
+        href: c ? `/?p=c:${c.id}` : `/?p=t:${t.id}`,
         comNota: Boolean(t.nota),
         itens: (t.nota ?? "").split("\n").filter((l) => l.startsWith("• ")).length,
+        repete: t.repete ?? undefined,
+        doAssistente: t.origem === "assistente",
         feita: false,
       },
       t.prazo,
     );
   }
   for (const c of conversas) {
+    if (comTarefa.has(c.id)) continue;
     pôr(
       {
         chave: `c:${c.id}`,
