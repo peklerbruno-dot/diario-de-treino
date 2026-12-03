@@ -4,6 +4,7 @@ import { gravarAjuste, lerAjuste } from "./ajustes";
 import { iguais } from "./auth";
 import { compromissos } from "./agenda";
 import { bd } from "./bd";
+import { categoria } from "./categorias";
 import { mensagensEmTexto, mensagensReais } from "./conversas";
 import { diaEmSaoPaulo, somarDias } from "./datas";
 import { lerThread } from "./google";
@@ -116,6 +117,8 @@ export async function contextoDoAssistente(dias: number) {
       local: e.local ?? null,
       feito: feito.has(e.id),
     })),
+    // Conversas que o Bruno disse que não eram com ele: o critério dele.
+    naoEraComigo: await naoEraComigo(),
     tarefas: tarefas.map((t) => ({
       id: t.id,
       titulo: t.titulo,
@@ -150,4 +153,48 @@ export async function lerBriefing(): Promise<Briefing | null> {
 
 export async function gravarBriefing(b: Briefing): Promise<void> {
   await gravarAjuste("assistente.briefing", JSON.stringify(b));
+}
+
+/**
+ * Tira do caminho o que o assistente pôs para uma conversa: as tarefas dele
+ * ainda abertas somem (não vão para "feitas", porque não foram feitas).
+ */
+export async function largarTarefasDaConversa(conversaId: string): Promise<void> {
+  await bd.tarefa.deleteMany({ where: { conversaId, origem: "assistente", feitaEm: null } });
+}
+
+export interface NaoEraComigo {
+  assunto: string;
+  de: string;
+  quando: string;
+}
+
+/** O que o Bruno marcou como "não é comigo": o assistente lê para aprender o critério. */
+export async function naoEraComigo(): Promise<NaoEraComigo[]> {
+  try {
+    return JSON.parse((await lerAjuste("assistente.naoEraComigo")) || "[]") as NaoEraComigo[];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * "Não é comigo": a conversa vira informativo (e a correção fica, para a
+ * triagem do Gemini também aprender), sai das listas, as tarefas que o
+ * assistente criou para ela somem, e o caso entra na lista de exemplos que
+ * o assistente lê antes de decidir.
+ */
+export async function marcarNaoEComigo(conversaId: string): Promise<void> {
+  const c = await bd.conversa.findUnique({ where: { id: conversaId } });
+  if (!c) return;
+  await bd.$transaction([
+    bd.conversa.update({ where: { id: conversaId }, data: { categoria: "informativo", corrigida: true, resolvida: true } }),
+    bd.correcao.create({
+      data: { remetenteEmail: c.remetenteEmail, assunto: c.assunto, de: categoria(c.categoria).nome, para: "Informativo (não é com o Bruno)" },
+    }),
+  ]);
+  await largarTarefasDaConversa(conversaId);
+  const lista = await naoEraComigo();
+  lista.unshift({ assunto: c.assunto, de: `${c.remetente} <${c.remetenteEmail}>`, quando: new Date().toISOString().slice(0, 10) });
+  await gravarAjuste("assistente.naoEraComigo", JSON.stringify(lista.slice(0, 60)));
 }

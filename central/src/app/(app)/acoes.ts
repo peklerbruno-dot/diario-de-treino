@@ -6,14 +6,14 @@ import { gravarAjuste } from "@/lib/ajustes";
 import { gravarRascunho } from "@/lib/rascunho";
 import { anotar } from "@/lib/tarefas";
 import { ehRepeticao, proximaOcorrencia } from "@/lib/repeticao";
-import { novaChaveDoAssistente } from "@/lib/assistente";
+import { largarTarefasDaConversa, marcarNaoEComigo, novaChaveDoAssistente } from "@/lib/assistente";
 import { diaEmSaoPaulo } from "@/lib/datas";
 import { novaChaveDoIphone } from "@/lib/iphone";
 import { enviarResumo } from "@/lib/resumo";
 import { agendaEmTexto, compromissos } from "@/lib/agenda";
 import { exigirSessao } from "@/lib/auth";
 import { bd } from "@/lib/bd";
-import { IDS_DE_CATEGORIA, categoria as nomeDaCategoria } from "@/lib/categorias";
+import { DEPENDEM_DE_MIM, IDS_DE_CATEGORIA, categoria as nomeDaCategoria, type Categoria } from "@/lib/categorias";
 import { linkDoGmail, mensagensEmTexto } from "@/lib/conversas";
 import { corpoEmTexto, semCitacao, cabecalho, separarEndereco } from "@/lib/gmail";
 import {
@@ -101,6 +101,10 @@ export async function corrigirCategoria(conversaId: string, nova: string): Promi
   if (!c || c.categoria === nova) return;
   await bd.$transaction([
     bd.conversa.update({ where: { id: conversaId }, data: { categoria: nova, corrigida: true } }),
+    // Fora das categorias que pedem algo dele, a tarefa do assistente não faz sentido.
+    ...(DEPENDEM_DE_MIM.includes(nova as Categoria)
+      ? []
+      : [bd.tarefa.deleteMany({ where: { conversaId, origem: "assistente", feitaEm: null } })]),
     bd.correcao.create({
       data: {
         remetenteEmail: c.remetenteEmail,
@@ -116,6 +120,14 @@ export async function corrigirCategoria(conversaId: string, nova: string): Promi
 export async function marcarResolvida(conversaId: string, resolvida: boolean): Promise<void> {
   await exigirSessao();
   await bd.conversa.update({ where: { id: conversaId }, data: { resolvida } });
+  if (resolvida) await largarTarefasDaConversa(conversaId);
+  revalidatePath("/", "layout");
+}
+
+/** "Não é comigo": some de tudo e ensina o critério (ver marcarNaoEComigo). */
+export async function naoEComigo(conversaId: string): Promise<void> {
+  await exigirSessao();
+  await marcarNaoEComigo(conversaId);
   revalidatePath("/", "layout");
 }
 
@@ -125,6 +137,7 @@ export async function arquivarNoGmail(conversaId: string): Promise<Resultado> {
     const c = await conversaComConta(conversaId);
     await arquivarThread(c.conta, c.threadId);
     await bd.conversa.update({ where: { id: conversaId }, data: { naCaixa: false, resolvida: true } });
+    await largarTarefasDaConversa(conversaId);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (e) {

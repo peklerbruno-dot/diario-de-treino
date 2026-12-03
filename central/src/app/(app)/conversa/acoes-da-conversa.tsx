@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { CATEGORIAS } from "@/lib/categorias";
 import { MenuAdiar } from "@/componentes/deslizar";
-import { adiar, arquivarNoGmail, corrigirCategoria, marcarResolvida, porPrazoNaAgenda } from "../acoes";
+import { adiar, arquivarNoGmail, corrigirCategoria, marcarResolvida, naoEComigo, porPrazoNaAgenda } from "../acoes";
 
 const acao =
   "rounded-full bg-superficie px-3.5 py-1.5 text-[14px] font-medium text-grafite shadow-[0_1px_2px_rgba(40,30,10,0.06)] hover:text-tinta disabled:opacity-40";
@@ -39,6 +39,22 @@ export function Acoes(p: { id: string; categoria: string; resolvida: boolean; te
         {!p.resolvida && (
           <button className={acao} disabled={pendente} onClick={() => setAdiando(true)}>
             Adiar
+          </button>
+        )}
+        {!p.resolvida && (
+          <button
+            className={acao}
+            disabled={pendente}
+            title="Tira das suas listas e ensina o assistente"
+            onClick={() =>
+              fazer(async () => {
+                await naoEComigo(p.id);
+                setAviso({ texto: "Pronto: saiu das suas listas. O assistente vai levar isso em conta." });
+                router.refresh();
+              })
+            }
+          >
+            Não é comigo
           </button>
         )}
         {p.temPrazo && (
