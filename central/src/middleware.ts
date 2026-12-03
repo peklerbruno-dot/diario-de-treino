@@ -10,6 +10,9 @@ export function middleware(req: NextRequest) {
 
   const publica =
     pathname === "/entrar" ||
+    pathname === "/sobre" ||
+    pathname === "/privacidade" ||
+    /^\/google[0-9a-f]+\.html$/.test(pathname) ||
     pathname.startsWith("/_next") ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/apple-touch-icon.png" ||
