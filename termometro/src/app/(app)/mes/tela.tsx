@@ -14,6 +14,7 @@ import {
   Subtitulo,
   Titulo,
 } from "@/componentes/pecas";
+import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
 import { useAnoCalculado, useEstado } from "@/componentes/usar-loja";
 import type { DiaCalculado, MesCalculado } from "@/lib/calculo";
 import {
@@ -376,6 +377,7 @@ function ListaDeDias({
           </p>
         </div>
       )}
+      {faturas && <PrevisaoDoDia />}
     </>
   );
 }

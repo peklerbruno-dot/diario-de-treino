@@ -11,6 +11,7 @@ import {
   Subtitulo,
   Titulo,
 } from "@/componentes/pecas";
+import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
 import { useEstado } from "@/componentes/usar-loja";
 import { nomeDaCategoria } from "@/lib/categorias";
 import { curta, hoje } from "@/lib/datas";
@@ -26,7 +27,6 @@ import {
 import {
   categoriasDe,
   comprasNascemNoCredito,
-  fixosVivos,
   lancamentosVivos,
   loja,
 } from "@/lib/loja";
@@ -179,52 +179,6 @@ export function TelaDaFatura() {
         />
       )}
     </div>
-  );
-}
-
-/**
- * A estimativa de gasto por dia (os R$ 60). É um fixo do tipo Diário: ligar e
- * desligar aqui é ligar e desligar esse fixo, e a previsão futura some ou volta
- * sozinha. Quem gasta no cartão e lança cada compra não precisa dela.
- */
-function PrevisaoDoDia() {
-  const estado = useEstado();
-  const diarios = fixosVivos(estado).filter((f) => f.tipo === "DIARIO");
-  if (diarios.length === 0) return null;
-  const ligada = diarios.some((f) => f.ativo !== false);
-  function trocar(liga: boolean) {
-    for (const f of diarios) loja.salvarFixo({ ...f, ativo: liga });
-  }
-  return (
-    <section className="mt-6">
-      <Subtitulo className="mb-2">Previsão do gasto do dia</Subtitulo>
-      <div
-        className="flex gap-2"
-        role="group"
-        aria-label="Previsão do gasto do dia"
-      >
-        {([true, false] as const).map((liga) => (
-          <button
-            key={String(liga)}
-            type="button"
-            aria-pressed={ligada === liga}
-            onClick={() => trocar(liga)}
-            className={`min-h-[44px] flex-1 rounded-full text-[14.5px] shadow-baixa ${
-              ligada === liga
-                ? "bg-heroi font-semibold text-heroi-tinta"
-                : "bg-cartao text-tinta"
-            }`}
-          >
-            {liga ? "Ligada" : "Desligada"}
-          </button>
-        ))}
-      </div>
-      <p className="mt-2 text-[13px] leading-snug text-fosco">
-        {ligada
-          ? "Cada dia futuro conta uma estimativa de gasto (os R$ 60), até você lançar o de verdade."
-          : "Só entra o que você lança. A Sobra e o dá por dia não descontam nenhuma estimativa."}
-      </p>
-    </section>
   );
 }
 
