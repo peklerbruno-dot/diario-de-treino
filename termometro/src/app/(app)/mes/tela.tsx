@@ -183,24 +183,6 @@ function AlternarVisao({
  * Célula vazia quer dizer zero, como na planilha. O travessão que havia ali
  * antes era ruído repetido trinta vezes: o olho já lê o branco como "não teve".
  */
-type UltimaColuna = "livre" | "conta" | "fatura";
-const CHAVE_DA_COLUNA = "financas-bp:coluna-final";
-const ROTULO_DA_COLUNA: Record<UltimaColuna, string> = {
-  livre: "Livre",
-  conta: "Conta",
-  fatura: "Fatura",
-};
-
-function lerColuna(): UltimaColuna {
-  try {
-    const v = window.localStorage.getItem(CHAVE_DA_COLUNA);
-    if (v === "livre" || v === "conta" || v === "fatura") return v;
-  } catch {
-    // Sem armazenamento, vale o padrão.
-  }
-  return "livre";
-}
-
 function ListaDeDias({
   mes,
   hoje: agora,
@@ -214,28 +196,12 @@ function ListaDeDias({
   faturas: DiaDeFatura[] | null;
 }) {
   const linhaDeHoje = useRef<HTMLTableRowElement>(null);
-  const [escolhida, setEscolhida] = useState<UltimaColuna>("livre");
-  useEffect(() => setEscolhida(lerColuna()), []);
-  const ultima: UltimaColuna = faturas ? escolhida : "conta";
 
-  const valorDaUltima = (i: number) =>
-    ultima === "fatura"
-      ? faturas![i].faturaCents
-      : ultima === "livre"
-        ? faturas![i].livreCents
-        : mes.dias[i].saldoCents;
-  const faixa = faixaDoMes(
-    mes.dias.map((_, i) => (ultima === "fatura" ? 0 : valorDaUltima(i))),
-  );
-
-  function escolher(c: UltimaColuna) {
-    setEscolhida(c);
-    try {
-      window.localStorage.setItem(CHAVE_DA_COLUNA, c);
-    } catch {
-      // A escolha vale até fechar a tela.
-    }
-  }
+  // Com cartão, o número que fecha a linha é a Sobra (a conta menos a fatura em
+  // aberto); sem cartão, é o saldo de sempre.
+  const valorDe = (i: number) =>
+    faturas ? faturas[i].livreCents : mes.dias[i].saldoCents;
+  const faixa = faixaDoMes(mes.dias.map((_, i) => valorDe(i)));
 
   // A lista abre no dia de hoje, e não no dia 1º: quem abre o app está quase
   // sempre olhando para agora, e rolar dezessete linhas toda vez cansa.
@@ -244,48 +210,28 @@ function ListaDeDias({
   }, [mes.mes, mes.ano]);
 
   const naFatura = faturas ? faturas[faturas.length - 1].faturaCents : 0;
+  const cab = "pb-2 pl-1 text-right font-medium";
 
   return (
     <>
-      {faturas && (
-        <div
-          className="mb-2 flex items-center gap-2 text-[12.5px] text-fosco"
-          role="group"
-          aria-label="O que mostrar na última coluna"
-        >
-          <span>Última coluna</span>
-          {(["livre", "conta", "fatura"] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={ultima === c}
-              onClick={() => escolher(c)}
-              className={`min-h-[44px] rounded-full px-3.5 text-[13.5px] shadow-baixa ${
-                ultima === c
-                  ? "bg-heroi font-semibold text-heroi-tinta"
-                  : "bg-cartao text-tinta"
-              }`}
-            >
-              {ROTULO_DA_COLUNA[c]}
-            </button>
-          ))}
-        </div>
-      )}
       {/* Rola de lado quando não cabe: em 320px a última coluna ficava cortada
           fora da tela, sem nenhum jeito de alcançá-la. */}
       <div className="fileira overflow-y-hidden rounded-cartao bg-cartao px-2 pb-1 pt-2.5 shadow-cartao">
         {/* Larguras em proporção, e não conforme o conteúdo: deixada solta, a
             coluna do dia engolia toda a sobra numa tela de computador. */}
-        <table className="tabular w-full min-w-[340px] table-fixed border-collapse">
+        <table
+          className={`tabular w-full table-fixed border-collapse ${faturas ? "min-w-[350px]" : "min-w-[340px]"}`}
+        >
           <colgroup>
             {(faturas
               ? [
-                  "w-[17%]",
-                  "w-[15%]",
-                  "w-[15%]",
-                  "w-[13%]",
                   "w-[14%]",
-                  "w-[26%]",
+                  "w-[14%]",
+                  "w-[13%]",
+                  "w-[11%]",
+                  "w-[12%]",
+                  "w-[14%]",
+                  "w-[22%]",
                 ]
               : ["w-[23%]", "w-[19%]", "w-[19%]", "w-[17%]", "w-[22%]"]
             ).map((w, i) => (
@@ -294,30 +240,35 @@ function ListaDeDias({
           </colgroup>
           <thead>
             <tr
-              className={`text-[10px] uppercase text-fosco ${faturas ? "tracking-tight" : "tracking-wide"}`}
+              className={`text-[9.5px] uppercase text-fosco ${faturas ? "tracking-tight" : "tracking-wide"}`}
             >
               <th scope="col" className="pb-2 pl-1.5 text-left font-medium">
                 Dia
               </th>
-              <th scope="col" className="pb-2 pl-1 text-right font-medium">
-                Entrada
+              <th scope="col" className={cab}>
+                Entra
               </th>
-              <th scope="col" className="pb-2 pl-1 text-right font-medium">
-                Saída
+              <th scope="col" className={cab}>
+                Sai
               </th>
-              <th scope="col" className="pb-2 pl-1 text-right font-medium">
-                {faturas ? "Pix/Déb" : "Diário"}
+              <th scope="col" className={cab}>
+                {faturas ? "Pix" : "Diário"}
               </th>
               {faturas && (
-                <th scope="col" className="pb-2 pl-1 text-right font-medium">
-                  Crédito
-                </th>
+                <>
+                  <th scope="col" className={cab}>
+                    Créd.
+                  </th>
+                  <th scope="col" className={cab}>
+                    Fatura
+                  </th>
+                </>
               )}
               <th
                 scope="col"
                 className="pb-2 pl-1 pr-1.5 text-right font-medium"
               >
-                {ROTULO_DA_COLUNA[ultima]}
+                {faturas ? "Sobra" : "Saldo"}
               </th>
             </tr>
           </thead>
@@ -325,7 +276,7 @@ function ListaDeDias({
             {mes.dias.map((dia, i) => {
               const ehHoje = dia.data === agora;
               const futuro = dia.data > agora;
-              const valor = valorDaUltima(i);
+              const valor = valorDe(i);
               const cor = classeDoSaldo(corDoSaldo(valor, faixa));
               return (
                 // A linha inteira abre o dia — o número, qualquer valor, o saldo,
@@ -338,16 +289,16 @@ function ListaDeDias({
                   onClick={() => aoAbrirDia(dia)}
                   className="cursor-pointer hover:bg-papel"
                 >
-                  <td className="py-[3px] pl-1.5 pr-1">
+                  <td className="py-[3px] pl-1.5 pr-0.5">
                     <button
                       type="button"
                       aria-label={`${ehHoje ? "Hoje, dia" : "Dia"} ${dia.dia}, ${nomeDoDiaDaSemana(
                         dia.data,
-                      )}. ${ROTULO_DA_COLUNA[ultima]} ${comCifrao(valor)}. Abrir para lançar ou conferir.`}
-                      className="flex w-full py-1 text-left text-[13.5px]"
+                      )}. ${faturas ? "Sobra" : "Saldo"} ${comCifrao(valor)}. Abrir para lançar ou conferir.`}
+                      className="flex w-full py-1 text-left text-[13px]"
                     >
                       <span
-                        className={`flex items-baseline gap-1 whitespace-nowrap rounded-[8px] px-1.5 py-0.5 ${
+                        className={`flex items-baseline gap-0.5 whitespace-nowrap rounded-[8px] px-1 py-0.5 ${
                           ehHoje
                             ? "bg-saldo font-bold text-white"
                             : futuro
@@ -359,7 +310,7 @@ function ListaDeDias({
                           {dia.dia}
                         </span>
                         <span
-                          className={`text-[10.5px] ${ehHoje ? "text-white/75" : "text-fosco"}`}
+                          className={`text-[10px] ${ehHoje ? "text-white/75" : "text-fosco"}`}
                         >
                           {nomeDoDiaDaSemana(dia.data, true)}
                         </span>
@@ -382,23 +333,24 @@ function ListaDeDias({
                     fraco={futuro}
                   />
                   {faturas && (
-                    <Valor
-                      cents={dia.creditoCents}
-                      classe="text-grafite"
-                      fraco={futuro}
-                    />
+                    <>
+                      <Valor
+                        cents={dia.creditoCents}
+                        classe="text-grafite"
+                        fraco={futuro}
+                      />
+                      <Valor
+                        cents={faturas[i].faturaCents}
+                        classe="text-grafite"
+                        fraco={futuro}
+                      />
+                    </>
                   )}
                   <td className="py-[3px] pl-1 pr-1.5">
                     <span
-                      className={`block w-full rounded-[8px] px-1.5 py-1 text-right text-[13.5px] ${
-                        ultima === "fatura"
-                          ? `text-grafite ${valor > 0 ? "font-semibold" : "text-fosco"}`
-                          : `font-semibold ${cor}`
-                      }`}
+                      className={`block w-full rounded-[8px] px-1 py-1 text-right text-[12.5px] font-semibold ${cor}`}
                     >
-                      {ultima === "fatura" && valor === 0
-                        ? "–"
-                        : emReais(valor)}
+                      {emReais(valor)}
                     </span>
                   </td>
                 </tr>
@@ -408,10 +360,17 @@ function ListaDeDias({
         </table>
       </div>
       {faturas && (
-        <p className="mt-2 text-[13px] text-grafite">
-          Na fatura, no fim do mês:{" "}
-          <b className="tabular">{comCifrao(naFatura)}</b>
-        </p>
+        <div className="mt-2 space-y-1 text-[12.5px] leading-snug text-fosco">
+          <p className="text-[13px] text-grafite">
+            Na fatura, no fim do mês:{" "}
+            <b className="tabular">{comCifrao(naFatura)}</b>
+          </p>
+          <p>
+            <b>Crédito</b>: o que você comprou no cartão no dia. <b>Fatura</b>:
+            tudo o que já foi no cartão e ainda não pagou, e que vai crescendo.{" "}
+            <b>Sobra</b>: o dinheiro da conta depois de pagar a fatura.
+          </p>
+        </div>
       )}
     </>
   );
