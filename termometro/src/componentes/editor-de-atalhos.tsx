@@ -2,11 +2,27 @@
 
 import { useState } from "react";
 import { idParaAtalho, type AtalhoFixo } from "@/lib/atalhos";
-import { categoriasDoTipo, nomeDaCategoria, type Categoria } from "@/lib/categorias";
+import {
+  categoriasDoTipo,
+  nomeDaCategoria,
+  type Categoria,
+} from "@/lib/categorias";
 import { comCifrao, paraCentavos } from "@/lib/dinheiro";
-import { atalhosDe, categoriasDe, guardarAtalhos, type Estado } from "@/lib/loja";
+import {
+  atalhosDe,
+  categoriasDe,
+  guardarAtalhos,
+  type Estado,
+} from "@/lib/loja";
 import { NOME_DO_TIPO, TIPOS, type Tipo } from "@/lib/tipos";
-import { Botao, Campo, CampoDeTexto, CampoDeValor, Cartao, Subtitulo } from "./pecas";
+import {
+  Botao,
+  Campo,
+  CampoDeTexto,
+  CampoDeValor,
+  Cartao,
+  Subtitulo,
+} from "./pecas";
 
 /**
  * Onde se montam os botões da fileira da tela Hoje.
@@ -24,7 +40,9 @@ export function EditorDeAtalhos({ estado }: { estado: Estado }) {
   function salvar(dados: AtalhoFixo) {
     const existe = atalhos.some((a) => a.id === dados.id);
     guardarAtalhos(
-      existe ? atalhos.map((a) => (a.id === dados.id ? dados : a)) : [...atalhos, dados],
+      existe
+        ? atalhos.map((a) => (a.id === dados.id ? dados : a))
+        : [...atalhos, dados],
     );
     setAberto(null);
   }
@@ -38,17 +56,21 @@ export function EditorDeAtalhos({ estado }: { estado: Estado }) {
     <section className="mt-6">
       <Subtitulo>Atalhos com nome</Subtitulo>
       <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-        O jeito rápido da aba <strong>Hoje</strong> são os botões de valor, em “Gastei”. Estes aqui
-        são para o gasto que se repete com nome e categoria — o “Almoço FFLCH” — e aparecem em Hoje,
-        acima dos valores, assim que você criar ou editar o primeiro. Tocar num deles abre o
-        lançamento já preenchido, faltando só o valor.
+        O jeito rápido da aba <strong>Hoje</strong> são os botões de valor, em
+        “Gastei”. Estes aqui são para o gasto que se repete com nome e categoria
+        — o “Almoço FFLCH” — e aparecem em Hoje, acima dos valores, assim que
+        você criar ou editar o primeiro. Tocar num deles abre o lançamento já
+        preenchido, faltando só o valor.
       </p>
 
       {atalhos.length > 0 && (
         <Cartao className="mt-3 px-4 py-1">
           {atalhos.map((a) =>
             aberto === a.id ? (
-              <div key={a.id} className="border-b border-linha py-3 last:border-b-0">
+              <div
+                key={a.id}
+                className="border-b border-linha py-3 last:border-b-0"
+              >
                 <Formulario
                   atalho={a}
                   categorias={categorias}
@@ -85,7 +107,9 @@ export function EditorDeAtalhos({ estado }: { estado: Estado }) {
         <Cartao className="mt-3 px-4 py-3">
           <Formulario
             categorias={categorias}
-            aoSalvar={(dados) => salvar({ ...dados, id: idParaAtalho(atalhos, dados.titulo) })}
+            aoSalvar={(dados) =>
+              salvar({ ...dados, id: idParaAtalho(atalhos, dados.titulo) })
+            }
             aoCancelar={() => setAberto(null)}
           />
         </Cartao>
@@ -96,7 +120,8 @@ export function EditorDeAtalhos({ estado }: { estado: Estado }) {
       )}
 
       <p className="mt-2 text-[12.5px] leading-snug text-fosco">
-        Apagar um atalho não mexe no que já foi lançado por ele: some o botão, ficam os lançamentos.
+        Apagar um atalho não mexe no que já foi lançado por ele: some o botão,
+        ficam os lançamentos.
       </p>
     </section>
   );
@@ -113,7 +138,12 @@ function resumo(a: AtalhoFixo, categorias: Categoria[]): string {
   return partes.join(" · ");
 }
 
-const VAZIO = { titulo: "", categoriaId: null, observacaoPadrao: "", valorPadraoCents: null };
+const VAZIO = {
+  titulo: "",
+  categoriaId: null,
+  observacaoPadrao: "",
+  valorPadraoCents: null,
+};
 
 function Formulario({
   atalho,
@@ -132,7 +162,9 @@ function Formulario({
 
   const [titulo, setTitulo] = useState(inicial.titulo);
   const [tipo, setTipo] = useState<Tipo>(inicial.tipo);
-  const [categoriaId, setCategoriaId] = useState<string | null>(inicial.categoriaId);
+  const [categoriaId, setCategoriaId] = useState<string | null>(
+    inicial.categoriaId,
+  );
   const [observacao, setObservacao] = useState(inicial.observacaoPadrao);
   const [valor, setValor] = useState(
     inicial.valorPadraoCents !== null
@@ -145,7 +177,9 @@ function Formulario({
   // na nova — mesma regra da folha de lançamento: o que fica na tela é o que
   // vai ser salvo.
   const daColuna = categoriasDoTipo(categorias, tipo);
-  const escolhida = daColuna.some((c) => c.id === categoriaId) ? categoriaId : null;
+  const escolhida = daColuna.some((c) => c.id === categoriaId)
+    ? categoriaId
+    : null;
 
   function enviar() {
     const nome = titulo.trim();
@@ -191,7 +225,9 @@ function Formulario({
               aria-pressed={tipo === t}
               onClick={() => setTipo(t)}
               className={`min-h-[38px] flex-1 rounded-full text-[13.5px] ${
-                tipo === t ? "bg-saldo font-medium text-white" : "bg-papel text-grafite"
+                tipo === t
+                  ? "bg-saldo font-medium text-white"
+                  : "bg-papel text-grafite"
               }`}
             >
               {NOME_DO_TIPO[t]}
@@ -211,7 +247,9 @@ function Formulario({
                 aria-pressed={escolhida === c.id}
                 onClick={() => setCategoriaId(escolhida === c.id ? null : c.id)}
                 className={`min-h-[34px] rounded-full px-3.5 text-[13.5px] ${
-                  escolhida === c.id ? "bg-saldo font-medium text-white" : "bg-papel text-grafite"
+                  escolhida === c.id
+                    ? "bg-saldo font-medium text-white"
+                    : "bg-papel text-grafite"
                 }`}
               >
                 {c.nome}
@@ -221,7 +259,10 @@ function Formulario({
         </div>
       )}
 
-      <Campo rotulo="Observação" dica="É o que vai escrito na linha do lançamento.">
+      <Campo
+        rotulo="Observação"
+        dica="É o que vai escrito na linha do lançamento."
+      >
         <CampoDeTexto
           valor={observacao}
           aoMudar={setObservacao}

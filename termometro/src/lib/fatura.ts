@@ -59,15 +59,21 @@ const somarMeses = (ano: number, mes: number, n: number) => {
 const diaNoMes = (ano: number, mes: number, dia: number) =>
   montarData(ano, mes, Math.min(dia, diasNoMes(ano, mes)));
 
-const idDoCiclo = (ano: number, mes: number) => `${ano}-${String(mes).padStart(2, "0")}`;
+const idDoCiclo = (ano: number, mes: number) =>
+  `${ano}-${String(mes).padStart(2, "0")}`;
 
 /** De qual fatura é uma compra feita neste dia. */
 export function cicloDaCompra(data: string, cartao: Cartao): Ciclo {
   const { ano, mes, dia } = partesDaData(data);
   // No dia do fechamento (ou depois), a compra é da fatura que fecha no mês seguinte.
   const fecha =
-    dia >= Math.min(cartao.fechaDia, diasNoMes(ano, mes)) ? somarMeses(ano, mes, 1) : { ano, mes };
-  const vence = cartao.venceDia > cartao.fechaDia ? fecha : somarMeses(fecha.ano, fecha.mes, 1);
+    dia >= Math.min(cartao.fechaDia, diasNoMes(ano, mes))
+      ? somarMeses(ano, mes, 1)
+      : { ano, mes };
+  const vence =
+    cartao.venceDia > cartao.fechaDia
+      ? fecha
+      : somarMeses(fecha.ano, fecha.mes, 1);
   return {
     id: idDoCiclo(fecha.ano, fecha.mes),
     fechamento: diaNoMes(fecha.ano, fecha.mes, cartao.fechaDia),
@@ -129,7 +135,8 @@ export function faturasDoCartao(
     .map(({ ciclo, compras }): Fatura => {
       compras.sort(
         (a, b) =>
-          b.data.localeCompare(a.data) || (b.criadoEm ?? "").localeCompare(a.criadoEm ?? ""),
+          b.data.localeCompare(a.data) ||
+          (b.criadoEm ?? "").localeCompare(a.criadoEm ?? ""),
       );
       return {
         ...ciclo,
@@ -213,4 +220,37 @@ export function planoDaFatura(
     .map((l) => l.id);
 
   return { salvar, apagar };
+}
+
+/** Como uma compra nova nasce: no crédito ou no débito/Pix. Vale em todos os aparelhos. */
+export const CHAVE_DO_PAGAMENTO_PADRAO = "pagamento-padrao";
+
+/**
+ * Se as compras novas já nascem no crédito.
+ *
+ * Sem cartão cadastrado a resposta é sempre "não": uma compra no crédito sem
+ * fatura some do saldo e não aparece em lugar nenhum. Com o cartão e sem
+ * escolha feita, o padrão é o crédito, que é o que quem cadastrou o cartão usa.
+ */
+export function nasceNoCredito(
+  escolha: string | undefined,
+  temCartao: boolean,
+): boolean {
+  if (!temCartao) return false;
+  return escolha !== "debito";
+}
+
+/**
+ * Quanto já foi comprado no crédito e ainda vai sair da conta depois de `data`.
+ *
+ * É o que separa o "Na conta" do "Livre depois da fatura". As faturas que
+ * vencem até `data` não entram: a saída prevista delas já está no saldo.
+ */
+export function aindaNaFatura(
+  faturas: readonly Fatura[],
+  data: string,
+): number {
+  return faturas
+    .filter((f) => f.estado !== "paga" && f.vencimento > data)
+    .reduce((t, f) => t + f.totalCents, 0);
 }

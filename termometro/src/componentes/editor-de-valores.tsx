@@ -21,7 +21,11 @@ import { Botao, CampoDeValor, Subtitulo } from "./pecas";
  */
 export function EditorDeValores({ estado }: { estado: Estado }) {
   const preferencias = preferenciasDosValores(estado);
-  const { botoes } = valoresRapidos(lancamentosVivos(estado), hoje(), preferencias);
+  const { botoes } = valoresRapidos(
+    lancamentosVivos(estado),
+    hoje(),
+    preferencias,
+  );
   const [novo, setNovo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
 
@@ -60,8 +64,9 @@ export function EditorDeValores({ estado }: { estado: Estado }) {
     <section id="botoes-do-gastei" className="mt-6 scroll-mt-6">
       <Subtitulo>Botões do Gastei</Subtitulo>
       <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-        O app escolhe pelos valores que você usa. Toque num botão que você não usa para escondê-lo
-        — outro entra no lugar. Para um valor que faz falta, fixe abaixo.
+        O app escolhe pelos valores que você usa. Toque num botão que você não
+        usa para escondê-lo — outro entra no lugar. Para um valor que faz falta,
+        fixe abaixo.
       </p>
 
       <div className="mt-2 flex flex-wrap gap-2">
@@ -78,7 +83,9 @@ export function EditorDeValores({ estado }: { estado: Estado }) {
               }`}
             >
               {reais}
-              {fixado.has(reais) && <span className="ml-1 text-[12px] text-fosco">fixo</span>}
+              {fixado.has(reais) && (
+                <span className="ml-1 text-[12px] text-fosco">fixo</span>
+              )}
               <span aria-hidden className="ml-1.5 text-fosco">
                 ×
               </span>
@@ -110,7 +117,9 @@ export function EditorDeValores({ estado }: { estado: Estado }) {
 
       {preferencias.escondidos.length > 0 && (
         <div className="mt-3">
-          <p className="text-[14px] text-grafite">Escondidos — toque para voltar</p>
+          <p className="text-[14px] text-grafite">
+            Escondidos — toque para voltar
+          </p>
           <div className="mt-1.5 flex flex-wrap gap-2">
             {preferencias.escondidos.map((reais) => (
               <button

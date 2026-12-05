@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { Cartao, Sobrescrito, Titulo } from "@/componentes/pecas";
-import { IconeAjustes, IconeAno, IconeBusca, IconeFixos } from "@/componentes/icones";
+import {
+  IconeAjustes,
+  IconeAno,
+  IconeBusca,
+  IconeFixos,
+  IconeTotais,
+} from "@/componentes/icones";
 
 /**
  * O que não é de olhar com o celular na mão.
@@ -27,10 +33,10 @@ const DESTINOS = [
     descricao: "Os doze meses em números, e como o ano fecha.",
   },
   {
-    href: "/fatura",
-    Icone: IconeFixos,
-    titulo: "Fatura do cartão",
-    descricao: "O que você comprou no crédito e quanto vence.",
+    href: "/totais",
+    Icone: IconeTotais,
+    titulo: "Totais",
+    descricao: "Entradas, saídas e diário somados, mês a mês.",
   },
   {
     href: "/fixos",

@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CHAVE_DOS_ATALHOS, partidaDoAtalho, type AtalhoFixo } from "@/lib/atalhos";
+import {
+  CHAVE_DOS_ATALHOS,
+  partidaDoAtalho,
+  type AtalhoFixo,
+} from "@/lib/atalhos";
 import { curta } from "@/lib/datas";
 import { emReais } from "@/lib/dinheiro";
 import { atalhosDe } from "@/lib/loja";
@@ -31,7 +35,8 @@ export function AtalhosRapidos({ data }: { data: string }) {
   // com nome só aparecem depois que você monta os seus em Ajustes — os três
   // palpites de exemplo, sozinhos, eram exatamente o "foco no que foi
   // consumido" que você não queria na tela inicial.
-  if (estado.ajustes[CHAVE_DOS_ATALHOS] === undefined || atalhos.length === 0) return null;
+  if (estado.ajustes[CHAVE_DOS_ATALHOS] === undefined || atalhos.length === 0)
+    return null;
 
   return (
     <section className="mt-5">

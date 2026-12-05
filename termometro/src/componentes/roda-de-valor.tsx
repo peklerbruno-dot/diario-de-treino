@@ -74,7 +74,9 @@ export function RodaDeValor({
           digito={digito}
           // O zero à esquerda ("0053") escolhido some para o fundo: só os
           // dígitos que fazem parte do número devem saltar aos olhos.
-          zeroAEsquerda={digito === 0 && coluna < 3 && valor < 10 ** (3 - coluna)}
+          zeroAEsquerda={
+            digito === 0 && coluna < 3 && valor < 10 ** (3 - coluna)
+          }
           aoMudar={(d) => mudar(coluna, d)}
         />
       ))}
@@ -111,7 +113,8 @@ function Coluna({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (Math.round(el.scrollTop / ALTURA) !== digito) el.scrollTop = digito * ALTURA;
+    if (Math.round(el.scrollTop / ALTURA) !== digito)
+      el.scrollTop = digito * ALTURA;
   }, [digito]);
 
   function aoRolar() {
@@ -139,7 +142,9 @@ function Coluna({
             role="option"
             aria-selected={d === digito}
             tabIndex={-1}
-            onClick={() => ref.current?.scrollTo({ top: d * ALTURA, behavior: "smooth" })}
+            onClick={() =>
+              ref.current?.scrollTo({ top: d * ALTURA, behavior: "smooth" })
+            }
             className={`tabular flex w-full snap-center items-center justify-center text-[26px] ${
               d === digito
                 ? zeroAEsquerda

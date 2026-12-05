@@ -16,7 +16,15 @@ import {
   Titulo,
 } from "@/componentes/pecas";
 import { useAnoCalculado } from "@/componentes/usar-loja";
-import { curta, hoje, nomeDoDiaDaSemana, nomeDoMes, partesDaData } from "@/lib/datas";
+import {
+  curta,
+  diasNoMes,
+  hoje,
+  montarData,
+  nomeDoDiaDaSemana,
+  nomeDoMes,
+  partesDaData,
+} from "@/lib/datas";
 import { comCifrao, paraCentavos } from "@/lib/dinheiro";
 import {
   previstosVencidos,
@@ -33,7 +41,12 @@ import {
 } from "@/lib/loja";
 import Link from "next/link";
 import { useEstado } from "@/componentes/usar-loja";
-import { CHAVE_DO_CARTAO, faturasDoCartao, lerCartao } from "@/lib/fatura";
+import {
+  aindaNaFatura,
+  CHAVE_DO_CARTAO,
+  faturasDoCartao,
+  lerCartao,
+} from "@/lib/fatura";
 import { NOME_DO_TIPO, type Tipo } from "@/lib/tipos";
 
 /**
@@ -50,7 +63,8 @@ export function TelaDeHoje() {
 
   const anoCalculado = useAnoCalculado(ano);
   const anoSeguinte = useAnoCalculado(ano + 1);
-  const { carregado, sincronizou } = useEstado();
+  const estado = useEstado();
+  const { carregado, sincronizou } = estado;
   // Até a primeira sincronização terminar, o saldo é o que o aparelho guardou
   // da última visita, e pode estar atrás do servidor. Dizer isso é melhor do que
   // jurar um número que um minuto depois muda. Passados alguns segundos sem
@@ -69,6 +83,25 @@ export function TelaDeHoje() {
   // mesmo espaço e some quando os números de verdade chegam.
   if (!carregado) return <EsqueletoDeHoje />;
 
+  // O que já foi comprado no crédito e ainda vai sair da conta: o "Na conta"
+  // continua sendo o extrato do banco, e o livre é o que sobra depois disso.
+  const cartao = lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor);
+  const faturas = cartao
+    ? faturasDoCartao(
+        lancamentosVivos(estado),
+        cartao,
+        agora,
+        estado.usuario?.id ?? "dono",
+      )
+    : [];
+  const aindaAgora = aindaNaFatura(faturas, agora);
+  const aindaNoFim = aindaNaFatura(
+    faturas,
+    montarData(ano, mes, diasNoMes(ano, mes)),
+  );
+  const livreAgoraCents = doDia.saldoCents - aindaAgora;
+  const livreNoFimCents = doMes.totais.saldoFechamentoCents - aindaNoFim;
+
   return (
     <div>
       {/* No computador a marca já está no menu do lado. */}
@@ -86,31 +119,63 @@ export function TelaDeHoje() {
         <div>
           <Cartao escuro className="mt-4 px-5 py-4">
             <Sobrescrito escuro>
-              Saldo agora
+              {aindaAgora > 0 ? "Na conta" : "Saldo agora"}
               {atualizando && (
-                <span className="ml-2 normal-case tracking-normal">atualizando…</span>
+                <span className="ml-2 normal-case tracking-normal">
+                  atualizando…
+                </span>
               )}
             </Sobrescrito>
-            <p className={`mt-1 transition-opacity ${atualizando ? "opacity-40" : ""}`}>
+            <p
+              className={`mt-1 transition-opacity ${atualizando ? "opacity-40" : ""}`}
+            >
               <Dinheiro cents={doDia.saldoCents} tamanho="gigante" />
             </p>
+            {aindaAgora > 0 && (
+              <p className="mt-2 text-[14px] text-heroi-fosco">
+                Livre depois da fatura:{" "}
+                <b
+                  className={`tabular whitespace-nowrap text-[17px] ${
+                    livreAgoraCents < 0 ? "text-atencao" : "text-heroi-tinta"
+                  }`}
+                >
+                  {comCifrao(livreAgoraCents)}
+                </b>
+              </p>
+            )}
             <p className="mt-2 text-[13px] text-heroi-fosco">
-              No fim de {nomeDoMes(mes)}, com o diário previsto:{" "}
+              No fim de {nomeDoMes(mes)}
+              {aindaNoFim > 0 ? ", já sem a fatura e" : ","} com o diário
+              previsto:{" "}
               <b className="tabular whitespace-nowrap text-heroi-tinta">
-                {comCifrao(doMes.totais.saldoFechamentoCents)}
+                {comCifrao(livreNoFimCents)}
               </b>
             </p>
-            <DaPorDia ano={anoCalculado} agora={agora} />
+            <DaPorDia
+              ano={anoCalculado}
+              agora={agora}
+              comprometidoCents={aindaNoFim}
+            />
           </Cartao>
 
-          <AvisoDoVermelho ano={anoCalculado} proximo={anoSeguinte} agora={agora} />
+          <AvisoDoVermelho
+            ano={anoCalculado}
+            proximo={anoSeguinte}
+            agora={agora}
+          />
           <FaturaAberta agora={agora} />
 
           <div className="mt-3 flex gap-2">
-            <Botao onClick={() => setLancando("ENTRADA")} className="flex-1 !text-[15px]">
+            <Botao
+              onClick={() => setLancando("ENTRADA")}
+              className="flex-1 !text-[15px]"
+            >
               + Entrada
             </Botao>
-            <Botao onClick={() => setLancando("SAIDA")} className="flex-1 !text-[15px]">
+            <Botao
+              onClick={() => setLancando("SAIDA")}
+              className="flex-1 !text-[15px]"
+            >
               + Saída
             </Botao>
             <Botao
@@ -133,7 +198,8 @@ export function TelaDeHoje() {
           {doDia.lancamentos.length === 0 ? (
             <Cartao className="px-4 py-3.5">
               <p className="text-[14.5px] text-grafite">
-                Nada ainda. Toque num valor em <b>Gastei</b>, ou em <b>+ Diário</b>.
+                Nada ainda. Toque num valor em <b>Gastei</b>, ou em{" "}
+                <b>+ Diário</b>.
               </p>
             </Cartao>
           ) : (
@@ -164,7 +230,9 @@ export function TelaDeHoje() {
                     cents={l.valorCents}
                     papel={corDe(l.tipo)}
                     className={
-                      l.previsto && doDia.diarioPrevistoFora && l.tipo === "DIARIO"
+                      l.previsto &&
+                      doDia.diarioPrevistoFora &&
+                      l.tipo === "DIARIO"
                         ? doDia.diarioSubstituido
                           ? "line-through opacity-60"
                           : "opacity-60"
@@ -179,7 +247,11 @@ export function TelaDeHoje() {
       </div>
 
       {lancando && (
-        <FolhaDeLancamento data={agora} tipoInicial={lancando} aoFechar={() => setLancando(null)} />
+        <FolhaDeLancamento
+          data={agora}
+          tipoInicial={lancando}
+          aoFechar={() => setLancando(null)}
+        />
       )}
     </div>
   );
@@ -195,8 +267,16 @@ const corDe = (tipo: Tipo) =>
  * dividido pelos dias que faltam. Quem abre o app depois de um gasto quer
  * exatamente isto: "posso ou não posso?".
  */
-function DaPorDia({ ano, agora }: { ano: AnoCalculado; agora: string }) {
-  const sobra = sobraPorDia(ano, agora);
+function DaPorDia({
+  ano,
+  agora,
+  comprometidoCents,
+}: {
+  ano: AnoCalculado;
+  agora: string;
+  comprometidoCents: number;
+}) {
+  const sobra = sobraPorDia(ano, agora, comprometidoCents);
   if (!sobra) return null;
 
   if (sobra.noVermelho) {
@@ -217,7 +297,9 @@ function DaPorDia({ ano, agora }: { ano: AnoCalculado; agora: string }) {
           <>
             {" "}
             — hoje já foi{" "}
-            <b className="tabular text-heroi-tinta">{comCifrao(sobra.gastoDeHojeCents)}</b>
+            <b className="tabular text-heroi-tinta">
+              {comCifrao(sobra.gastoDeHojeCents)}
+            </b>
           </>
         ) : null}
         .
@@ -227,13 +309,16 @@ function DaPorDia({ ano, agora }: { ano: AnoCalculado; agora: string }) {
 
   return (
     <p className="mt-1 text-[13px] text-heroi-fosco">
-      Dá <b className="tabular text-heroi-tinta">{comCifrao(sobra.porDiaCents)}</b> por dia até o
-      fim do mês
+      Dá{" "}
+      <b className="tabular text-heroi-tinta">{comCifrao(sobra.porDiaCents)}</b>{" "}
+      por dia até o fim do mês
       {sobra.gastoDeHojeCents > 0 ? (
         <>
           {" "}
           — hoje já foi{" "}
-          <b className="tabular text-heroi-tinta">{comCifrao(sobra.gastoDeHojeCents)}</b>
+          <b className="tabular text-heroi-tinta">
+            {comCifrao(sobra.gastoDeHojeCents)}
+          </b>
         </>
       ) : null}
       .
@@ -257,13 +342,18 @@ function FaturaAberta({ agora }: { agora: string }) {
     estado.usuario?.id ?? "dono",
   ).filter((f) => f.estado !== "paga");
   // A que mais pesa agora: a fechada que espera pagamento, senão a aberta.
-  const maisPerto = [...abertas].sort((a, b) => a.vencimento.localeCompare(b.vencimento))[0];
+  const maisPerto = [...abertas].sort((a, b) =>
+    a.vencimento.localeCompare(b.vencimento),
+  )[0];
   const f = abertas.find((x) => x.estado === "fechada") ?? maisPerto;
   if (!f) return null;
   return (
-    <Link href="/fatura" className="mt-2 block text-[13px] leading-snug text-grafite underline">
-      Fatura do cartão: <b className="tabular">{comCifrao(f.totalCents)}</b>, vence em{" "}
-      {curta(f.vencimento)}
+    <Link
+      href="/fatura"
+      className="mt-2 block text-[13px] leading-snug text-grafite underline"
+    >
+      Fatura do cartão: <b className="tabular">{comCifrao(f.totalCents)}</b>,
+      vence em {curta(f.vencimento)}
     </Link>
   );
 }
@@ -279,12 +369,14 @@ function AvisoDoVermelho({
   agora: string;
 }) {
   // Em novembro, o vermelho de janeiro também é "daqui para a frente".
-  const dia = primeiroDiaNoVermelho(ano, agora) ?? primeiroDiaNoVermelho(proximo, agora);
+  const dia =
+    primeiroDiaNoVermelho(ano, agora) ?? primeiroDiaNoVermelho(proximo, agora);
   if (!dia) return null;
 
   return (
     <p className="mt-2 text-[13px] leading-snug text-atencao">
-      Se nada mudar, o saldo cruza o zero em <b>{curta(dia.data)}</b> ({comCifrao(dia.saldoCents)}).
+      Se nada mudar, o saldo cruza o zero em <b>{curta(dia.data)}</b> (
+      {comCifrao(dia.saldoCents)}).
     </p>
   );
 }
@@ -314,7 +406,9 @@ function Vencidos({ agora }: { agora: string }) {
             className="flex items-center justify-between gap-2 border-b border-linha py-2.5 last:border-b-0"
           >
             <span className="min-w-0">
-              <span className="block truncate text-[14.5px]">{l.nota || NOME_DO_TIPO[l.tipo]}</span>
+              <span className="block truncate text-[14.5px]">
+                {l.nota || NOME_DO_TIPO[l.tipo]}
+              </span>
               <span className="tabular block text-[12.5px] text-fosco">
                 {curta(l.data)} · {comCifrao(l.valorCents)}
               </span>
@@ -379,7 +473,9 @@ function PrimeiroUso({ ano }: { ano: number }) {
   const guardar = () => {
     const cents = paraCentavos(valor || "0");
     if (cents === null) {
-      setErro("Não entendi o valor. Digite só o número, como 1500 ou 1.500,00.");
+      setErro(
+        "Não entendi o valor. Digite só o número, como 1500 ou 1.500,00.",
+      );
       return;
     }
     guardarSaldoInicial(ano, cents);
@@ -389,7 +485,8 @@ function PrimeiroUso({ ano }: { ano: number }) {
     <Cartao className="mt-4 px-5 py-4">
       <Subtitulo>Para começar: quanto você tem hoje?</Subtitulo>
       <p className="mt-1 text-[14.5px] leading-relaxed text-grafite">
-        Some o que está na conta e na carteira. É daqui que o app conta o seu saldo, dia a dia.
+        Some o que está na conta e na carteira. É daqui que o app conta o seu
+        saldo, dia a dia.
       </p>
       <form
         onSubmit={(e) => {
@@ -426,7 +523,8 @@ function precisaDoComeco(estado: Estado, ano: number): boolean {
   if (!estado.carregado || !estado.ultimaSincronizacao) return false;
   if (lancamentosVivos(estado).length > 0) return false;
   return (
-    saldoInicialExplicito(estado, ano) === null && saldoInicialExplicito(estado, ano - 1) === null
+    saldoInicialExplicito(estado, ano) === null &&
+    saldoInicialExplicito(estado, ano - 1) === null
   );
 }
 

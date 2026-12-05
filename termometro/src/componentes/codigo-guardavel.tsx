@@ -22,7 +22,8 @@ export function CodigoGuardavel({ codigo }: { codigo: string }) {
         {codigo}
       </p>
       <p className="mt-2 text-[14px] leading-relaxed text-atencao">
-        Guarde agora: ele só aparece esta vez. Se perder, dá para gerar outro em Ajustes.
+        Guarde agora: ele só aparece esta vez. Se perder, dá para gerar outro em
+        Ajustes.
       </p>
       <button
         type="button"

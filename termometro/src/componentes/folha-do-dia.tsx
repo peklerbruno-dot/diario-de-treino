@@ -9,22 +9,43 @@ import { FolhaDeLancamento } from "./folha-de-lancamento";
 import { Botao, Dinheiro, Folha } from "./pecas";
 
 /** O que aconteceu num dia, e o que dá para fazer com isso. */
-export function FolhaDoDia({ dia, aoFechar }: { dia: DiaCalculado; aoFechar: () => void }) {
+export function FolhaDoDia({
+  dia,
+  aoFechar,
+}: {
+  dia: DiaCalculado;
+  aoFechar: () => void;
+}) {
   const [editando, setEditando] = useState<Lancamento | null>(null);
   const [novo, setNovo] = useState<Tipo | null>(null);
 
   if (editando) {
     return (
-      <FolhaDeLancamento data={dia.data} lancamento={editando} aoFechar={() => setEditando(null)} />
+      <FolhaDeLancamento
+        data={dia.data}
+        lancamento={editando}
+        aoFechar={() => setEditando(null)}
+      />
     );
   }
   if (novo) {
-    return <FolhaDeLancamento data={dia.data} tipoInicial={novo} aoFechar={() => setNovo(null)} />;
+    return (
+      <FolhaDeLancamento
+        data={dia.data}
+        tipoInicial={novo}
+        aoFechar={() => setNovo(null)}
+      />
+    );
   }
 
   return (
-    <Folha titulo={`${dia.dia} · ${nomeDoDiaDaSemana(dia.data)}`} aoFechar={aoFechar}>
-      <p className="-mt-2 mb-3 text-[13px] text-fosco">{porExtenso(dia.data)}</p>
+    <Folha
+      titulo={`${dia.dia} · ${nomeDoDiaDaSemana(dia.data)}`}
+      aoFechar={aoFechar}
+    >
+      <p className="-mt-2 mb-3 text-[13px] text-fosco">
+        {porExtenso(dia.data)}
+      </p>
 
       {dia.lancamentos.length === 0 ? (
         <p className="py-2 text-[15px] text-grafite">Nada lançado neste dia.</p>
@@ -42,7 +63,11 @@ export function FolhaDoDia({ dia, aoFechar }: { dia: DiaCalculado; aoFechar: () 
                     <Dinheiro
                       cents={l.valorCents}
                       papel={
-                        l.tipo === "ENTRADA" ? "entrada" : l.tipo === "SAIDA" ? "saida" : "diario"
+                        l.tipo === "ENTRADA"
+                          ? "entrada"
+                          : l.tipo === "SAIDA"
+                            ? "saida"
+                            : "diario"
                       }
                       tamanho="grande"
                     />
@@ -51,14 +76,15 @@ export function FolhaDoDia({ dia, aoFechar }: { dia: DiaCalculado; aoFechar: () 
                     </span>
                   </button>
 
-                  {l.previsto && !(dia.diarioSubstituido && l.tipo === "DIARIO") && (
-                    <Botao
-                      onClick={() => loja.confirmarLancamento(l.id)}
-                      className="shrink-0 !px-3 !text-[15px]"
-                    >
-                      Aconteceu
-                    </Botao>
-                  )}
+                  {l.previsto &&
+                    !(dia.diarioSubstituido && l.tipo === "DIARIO") && (
+                      <Botao
+                        onClick={() => loja.confirmarLancamento(l.id)}
+                        className="shrink-0 !px-3 !text-[15px]"
+                      >
+                        Aconteceu
+                      </Botao>
+                    )}
                 </div>
                 <p className="mt-0.5 text-[13px] text-fosco">
                   {[

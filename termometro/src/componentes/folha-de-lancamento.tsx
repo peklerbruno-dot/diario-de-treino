@@ -7,8 +7,19 @@ import { categoriaPelaNota } from "@/lib/busca";
 import { categoriasDoTipo, nomeDaCategoria } from "@/lib/categorias";
 import { paraOTeclado } from "@/lib/dinheiro";
 import { curta, dataExiste, hoje, mesesDepois, porExtenso } from "@/lib/datas";
-import { categoriasDe, lancamentosVivos, loja } from "@/lib/loja";
-import { EXPLICACAO_DO_TIPO, NOME_DO_TIPO, TIPOS, type Lancamento, type Tipo } from "@/lib/tipos";
+import {
+  categoriasDe,
+  comprasNascemNoCredito,
+  lancamentosVivos,
+  loja,
+} from "@/lib/loja";
+import {
+  EXPLICACAO_DO_TIPO,
+  NOME_DO_TIPO,
+  TIPOS,
+  type Lancamento,
+  type Tipo,
+} from "@/lib/tipos";
 import { Botao, CampoDeTexto, Folha, Sobrescrito } from "./pecas";
 import { useEstado } from "./usar-loja";
 import { ComoAsTeclasFuncionam, Teclado } from "./teclado";
@@ -23,6 +34,7 @@ export function FolhaDeLancamento({
   lancamento,
   tipoInicial = "DIARIO",
   partida,
+  noCredito,
   aoFechar,
 }: {
   data: string;
@@ -33,11 +45,16 @@ export function FolhaDeLancamento({
    * `tipoInicial`, porque o atalho diz a coluna junto com o resto.
    */
   partida?: PartidaDoAtalho;
+  /** Força o "No crédito" ligado (a tela do Crédito); sem isso vale o padrão de Ajustes. */
+  noCredito?: boolean;
   aoFechar: () => void;
 }) {
   const editando = !!lancamento;
+  const estado = useEstado();
 
-  const [tipo, setTipo] = useState<Tipo>(lancamento?.tipo ?? partida?.tipo ?? tipoInicial);
+  const [tipo, setTipo] = useState<Tipo>(
+    lancamento?.tipo ?? partida?.tipo ?? tipoInicial,
+  );
   const [valor, setValor] = useState(() =>
     paraOTeclado(lancamento?.valorCents ?? partida?.valorCents),
   );
@@ -50,7 +67,9 @@ export function FolhaDeLancamento({
     rendaPropria: !!lancamento?.rendaPropria,
     investimento: !!lancamento?.investimento,
     apartamento: !!lancamento?.apartamento,
-    credito: !!lancamento?.credito,
+    credito: lancamento
+      ? !!lancamento.credito
+      : (noCredito ?? comprasNascemNoCredito(estado)),
   });
   const [erro, setErro] = useState<string | null>(null);
   // Editar um previsto NÃO o confirma: mexer na nota da fatura não é dizer que
@@ -65,7 +84,6 @@ export function FolhaDeLancamento({
 
   const conta = avaliar(valor);
   const dataOk = dataExiste(quando);
-  const estado = useEstado();
   const categorias = categoriasDe(estado);
   const daColuna = categoriasDoTipo(categorias, tipo);
   // Trocar de coluna troca a lista, e a categoria escolhida pode não existir na
@@ -79,7 +97,8 @@ export function FolhaDeLancamento({
     !escolhida && !editando && nota.trim()
       ? categoriaPelaNota(lancamentosVivos(estado), nota)
       : null;
-  const sugestao = idSugerido && daColuna.some((c) => c.id === idSugerido) ? idSugerido : null;
+  const sugestao =
+    idSugerido && daColuna.some((c) => c.id === idSugerido) ? idSugerido : null;
 
   function salvar() {
     if (jaSalvou.current) return;
@@ -88,7 +107,9 @@ export function FolhaDeLancamento({
       return;
     }
     if (tipo === "SAIDA" && vezes > 1 && conta.parcelas.length > 1) {
-      setErro("Parcelado não combina com soma de valores: digite só o valor da parcela.");
+      setErro(
+        "Parcelado não combina com soma de valores: digite só o valor da parcela.",
+      );
       return;
     }
     if (!dataExiste(quando)) {
@@ -113,7 +134,11 @@ export function FolhaDeLancamento({
     };
 
     if (editando) {
-      loja.salvarLancamento({ ...comum, id: lancamento.id, valorCents: conta.totalCents });
+      loja.salvarLancamento({
+        ...comum,
+        id: lancamento.id,
+        valorCents: conta.totalCents,
+      });
     } else if (tipo === "SAIDA" && vezes > 1) {
       // Parcelado: o valor digitado é o DA PARCELA — é assim que a loja fala
       // ("10x de 39,90"). Um lançamento por mês, no mesmo dia; os futuros
@@ -143,7 +168,10 @@ export function FolhaDeLancamento({
   }
 
   return (
-    <Folha titulo={editando ? "Editar lançamento" : "Novo lançamento"} aoFechar={aoFechar}>
+    <Folha
+      titulo={editando ? "Editar lançamento" : "Novo lançamento"}
+      aoFechar={aoFechar}
+    >
       <div className="space-y-3">
         <div className="flex gap-2">
           {TIPOS.map((t) => (
@@ -153,20 +181,26 @@ export function FolhaDeLancamento({
               onClick={() => setTipo(t)}
               aria-pressed={tipo === t}
               className={`min-h-[44px] flex-1 rounded-folha text-[16px] shadow-baixa ${
-                tipo === t ? "bg-heroi font-semibold text-heroi-tinta" : "bg-cartao text-tinta"
+                tipo === t
+                  ? "bg-heroi font-semibold text-heroi-tinta"
+                  : "bg-cartao text-tinta"
               }`}
             >
               {NOME_DO_TIPO[t]}
             </button>
           ))}
         </div>
-        <p className="!mt-2 text-[12.5px] leading-snug text-fosco">{EXPLICACAO_DO_TIPO[tipo]}</p>
+        <p className="!mt-2 text-[12.5px] leading-snug text-fosco">
+          {EXPLICACAO_DO_TIPO[tipo]}
+        </p>
 
         <Teclado valor={valor} aoMudar={setValor} />
 
         {daColuna.length > 0 && (
           <div className="!mt-4">
-            <Sobrescrito>{tipo === "ENTRADA" ? "De onde veio" : "Para onde foi"}</Sobrescrito>
+            <Sobrescrito>
+              {tipo === "ENTRADA" ? "De onde veio" : "Para onde foi"}
+            </Sobrescrito>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {daColuna.map((c) => (
                 <Chip
@@ -195,7 +229,12 @@ export function FolhaDeLancamento({
         )}
 
         <div className="flex gap-2">
-          <CampoDeTexto valor={nota} aoMudar={setNota} placeholder="Observação" maxLength={500} />
+          <CampoDeTexto
+            valor={nota}
+            aoMudar={setNota}
+            placeholder="Observação"
+            maxLength={500}
+          />
           <input
             type="date"
             value={quando}
@@ -205,7 +244,9 @@ export function FolhaDeLancamento({
           />
         </div>
         {dataOk && quando !== data && (
-          <p className="!mt-1.5 text-[12.5px] text-fosco">{porExtenso(quando)}</p>
+          <p className="!mt-1.5 text-[12.5px] text-fosco">
+            {porExtenso(quando)}
+          </p>
         )}
 
         {tipo === "DIARIO" && (
@@ -242,8 +283,9 @@ export function FolhaDeLancamento({
             </label>
             {vezes > 1 && (
               <span className="text-[12.5px] leading-snug text-fosco">
-                O valor é o de cada parcela. Uma por mês a partir de {dataOk ? curta(quando) : "…"};
-                as futuras entram como previstas.
+                O valor é o de cada parcela. Uma por mês a partir de{" "}
+                {dataOk ? curta(quando) : "…"}; as futuras entram como
+                previstas.
               </span>
             )}
           </Marcacoes>
@@ -264,7 +306,9 @@ export function FolhaDeLancamento({
           <Marcacoes>
             <Chip
               ligado={marcado.rendaPropria}
-              aoTocar={() => setMarcado((m) => ({ ...m, rendaPropria: !m.rendaPropria }))}
+              aoTocar={() =>
+                setMarcado((m) => ({ ...m, rendaPropria: !m.rendaPropria }))
+              }
             >
               Dinheiro seu
             </Chip>
@@ -278,13 +322,17 @@ export function FolhaDeLancamento({
           <Marcacoes>
             <Chip
               ligado={marcado.investimento}
-              aoTocar={() => setMarcado((m) => ({ ...m, investimento: !m.investimento }))}
+              aoTocar={() =>
+                setMarcado((m) => ({ ...m, investimento: !m.investimento }))
+              }
             >
               Investimento
             </Chip>
             <Chip
               ligado={marcado.apartamento}
-              aoTocar={() => setMarcado((m) => ({ ...m, apartamento: !m.apartamento }))}
+              aoTocar={() =>
+                setMarcado((m) => ({ ...m, apartamento: !m.apartamento }))
+              }
             >
               Apartamento
             </Chip>
@@ -330,7 +378,11 @@ export function FolhaDeLancamento({
             da dobra — lançar pedia uma rolagem às cegas. */}
         <div className="sticky bottom-0 -mx-1 flex gap-2 bg-papel px-1 pb-1 pt-2">
           <Botao tipo="primario" onClick={salvar} className="flex-1">
-            {editando ? "Salvar" : dataOk ? `Lançar em ${curta(quando)}` : "Escolha um dia"}
+            {editando
+              ? "Salvar"
+              : dataOk
+                ? `Lançar em ${curta(quando)}`
+                : "Escolha um dia"}
           </Botao>
           {editando && (
             <Botao
