@@ -225,13 +225,12 @@ function ListaDeDias({
           <colgroup>
             {(faturas
               ? [
+                  "w-[16%]",
+                  "w-[15%]",
+                  "w-[15%]",
                   "w-[14%]",
-                  "w-[14%]",
-                  "w-[13%]",
-                  "w-[11%]",
-                  "w-[12%]",
-                  "w-[14%]",
-                  "w-[22%]",
+                  "w-[15%]",
+                  "w-[25%]",
                 ]
               : ["w-[23%]", "w-[19%]", "w-[19%]", "w-[17%]", "w-[22%]"]
             ).map((w, i) => (
@@ -251,10 +250,7 @@ function ListaDeDias({
               <th scope="col" className={cab}>
                 Sai
               </th>
-              <th scope="col" className={cab}>
-                {faturas ? "Pix" : "Diário"}
-              </th>
-              {faturas && (
+              {faturas ? (
                 <>
                   <th scope="col" className={cab}>
                     Créd.
@@ -263,6 +259,10 @@ function ListaDeDias({
                     Fatura
                   </th>
                 </>
+              ) : (
+                <th scope="col" className={cab}>
+                  Diário
+                </th>
               )}
               <th
                 scope="col"
@@ -322,16 +322,19 @@ function ListaDeDias({
                     classe="text-entrada"
                     fraco={futuro}
                   />
+                  {/* Com cartão, "Sai" é tudo o que não foi no crédito: contas, Pix e débito. */}
                   <Valor
-                    cents={dia.saidaCents}
+                    cents={dia.saidaCents + (faturas ? dia.diarioCents : 0)}
                     classe="text-saida"
                     fraco={futuro}
                   />
-                  <Valor
-                    cents={dia.diarioCents}
-                    classe="text-diario"
-                    fraco={futuro}
-                  />
+                  {!faturas && (
+                    <Valor
+                      cents={dia.diarioCents}
+                      classe="text-diario"
+                      fraco={futuro}
+                    />
+                  )}
                   {faturas && (
                     <>
                       <Valor
@@ -366,7 +369,8 @@ function ListaDeDias({
             <b className="tabular">{comCifrao(naFatura)}</b>
           </p>
           <p>
-            <b>Crédito</b>: o que você comprou no cartão no dia. <b>Fatura</b>:
+            <b>Sai</b>: tudo o que saiu da conta (contas, Pix, débito).{" "}
+            <b>Créd.</b>: o que você comprou no cartão no dia. <b>Fatura</b>:
             tudo o que já foi no cartão e ainda não pagou, e que vai crescendo.{" "}
             <b>Sobra</b>: o dinheiro da conta depois de pagar a fatura.
           </p>
