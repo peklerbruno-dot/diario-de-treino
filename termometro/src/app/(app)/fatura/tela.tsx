@@ -2,19 +2,33 @@
 
 import { useMemo, useState } from "react";
 import { FolhaDeLancamento } from "@/componentes/folha-de-lancamento";
-import { Botao, Cartao, Dinheiro, Selo, Sobrescrito, Subtitulo, Titulo } from "@/componentes/pecas";
+import {
+  Botao,
+  Cartao,
+  Dinheiro,
+  Selo,
+  Sobrescrito,
+  Subtitulo,
+  Titulo,
+} from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
 import { nomeDaCategoria } from "@/lib/categorias";
 import { curta, hoje } from "@/lib/datas";
 import { comCifrao } from "@/lib/dinheiro";
 import {
   CHAVE_DO_CARTAO,
+  CHAVE_DO_PAGAMENTO_PADRAO,
   escreverCartao,
   faturasDoCartao,
   lerCartao,
   type Fatura,
 } from "@/lib/fatura";
-import { categoriasDe, lancamentosVivos, loja } from "@/lib/loja";
+import {
+  categoriasDe,
+  comprasNascemNoCredito,
+  lancamentosVivos,
+  loja,
+} from "@/lib/loja";
 import type { Lancamento } from "@/lib/tipos";
 
 /**
@@ -31,12 +45,16 @@ export function TelaDaFatura() {
   const cartao = lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor);
   const vivos = lancamentosVivos(estado);
   const faturas = useMemo(
-    () => (cartao ? faturasDoCartao(vivos, cartao, agora, estado.usuario?.id ?? "dono") : []),
+    () =>
+      cartao
+        ? faturasDoCartao(vivos, cartao, agora, estado.usuario?.id ?? "dono")
+        : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [estado.lancamentos, estado.ajustes[CHAVE_DO_CARTAO]?.valor, agora],
   );
   const [editandoCartao, setEditandoCartao] = useState(false);
   const [aberta, setAberta] = useState<Lancamento | null>(null);
+  const [comprando, setComprando] = useState(false);
 
   if (!estado.carregado) return null;
 
@@ -44,7 +62,7 @@ export function TelaDaFatura() {
     return (
       <div>
         <Sobrescrito>Cartão de crédito</Sobrescrito>
-        <Titulo className="mt-0.5">Fatura</Titulo>
+        <Titulo className="mt-0.5">Crédito</Titulo>
         <CadastroDoCartao
           inicial={cartao}
           aoSalvar={() => setEditandoCartao(false)}
@@ -56,14 +74,15 @@ export function TelaDaFatura() {
 
   const emAndamento = faturas.filter((f) => f.estado !== "paga");
   // A que ainda recebe compras é a "fatura aberta"; a que já fechou espera o pagamento.
-  const aAberta = [...emAndamento].reverse().find((f) => f.estado === "aberta") ?? null;
+  const aAberta =
+    [...emAndamento].reverse().find((f) => f.estado === "aberta") ?? null;
   const fechadas = emAndamento.filter((f) => f.estado === "fechada");
   const pagas = faturas.filter((f) => f.estado === "paga");
 
   return (
     <div className="pb-4">
       <Sobrescrito>Cartão de crédito</Sobrescrito>
-      <Titulo className="mt-0.5">Fatura</Titulo>
+      <Titulo className="mt-0.5">Crédito</Titulo>
 
       <Cartao escuro className="mt-4 px-5 py-4">
         <Sobrescrito escuro>Fatura aberta</Sobrescrito>
@@ -73,9 +92,11 @@ export function TelaDaFatura() {
         <p className="mt-2 text-[13px] text-heroi-fosco">
           {aAberta ? (
             <>
-              Fecha em <b className="text-heroi-tinta">{curta(aAberta.fechamento)}</b> e vence em{" "}
-              <b className="text-heroi-tinta">{curta(aAberta.vencimento)}</b>. Só sai da conta no
-              vencimento.
+              Fecha em{" "}
+              <b className="text-heroi-tinta">{curta(aAberta.fechamento)}</b> e
+              vence em{" "}
+              <b className="text-heroi-tinta">{curta(aAberta.vencimento)}</b>.
+              Só sai da conta no vencimento.
             </>
           ) : (
             "Nenhuma compra no crédito nesta fatura ainda."
@@ -83,12 +104,24 @@ export function TelaDaFatura() {
         </p>
       </Cartao>
 
+      <Botao
+        tipo="primario"
+        onClick={() => setComprando(true)}
+        className="mt-3 w-full"
+      >
+        + Compra no crédito
+      </Botao>
+
       {fechadas.map((f) => (
         <FaturaFechada key={f.id} fatura={f} aoAbrir={setAberta} />
       ))}
 
       {aAberta && (
-        <ListaDeCompras titulo="Compras desta fatura" fatura={aAberta} aoAbrir={setAberta} />
+        <ListaDeCompras
+          titulo="Compras desta fatura"
+          fatura={aAberta}
+          aoAbrir={setAberta}
+        />
       )}
 
       {pagas.length > 0 && (
@@ -115,12 +148,26 @@ export function TelaDaFatura() {
 
       <p className="mt-6 text-[13px] leading-relaxed text-fosco">
         Fecha dia {cartao.fechaDia}, vence dia {cartao.venceDia}.{" "}
-        <button type="button" onClick={() => setEditandoCartao(true)} className="underline">
+        <button
+          type="button"
+          onClick={() => setEditandoCartao(true)}
+          className="underline"
+        >
           Mudar os dias
         </button>
-        . Para lançar no crédito, marque <b>No crédito</b> ao lançar um gasto, ou escolha{" "}
-        <b>No crédito</b> nos botões do Gastei.
+        .
       </p>
+
+      <PagamentoPadrao />
+
+      {comprando && (
+        <FolhaDeLancamento
+          data={agora}
+          tipoInicial="DIARIO"
+          noCredito
+          aoFechar={() => setComprando(false)}
+        />
+      )}
 
       {aberta && (
         <FolhaDeLancamento
@@ -133,10 +180,59 @@ export function TelaDaFatura() {
   );
 }
 
-function FaturaFechada({ fatura, aoAbrir }: { fatura: Fatura; aoAbrir: (l: Lancamento) => void }) {
+/** Como uma compra nova nasce. Um toque em Ajustes que o app inteiro respeita. */
+function PagamentoPadrao() {
+  const estado = useEstado();
+  const credito = comprasNascemNoCredito(estado);
+  return (
+    <section className="mt-6">
+      <Subtitulo className="mb-2">Compras novas começam no</Subtitulo>
+      <div
+        className="flex gap-2"
+        role="group"
+        aria-label="Como as compras novas começam"
+      >
+        {([true, false] as const).map((c) => (
+          <button
+            key={String(c)}
+            type="button"
+            aria-pressed={credito === c}
+            onClick={() =>
+              loja.definirAjuste(
+                CHAVE_DO_PAGAMENTO_PADRAO,
+                c ? "credito" : "debito",
+              )
+            }
+            className={`min-h-[44px] flex-1 rounded-full text-[14.5px] shadow-baixa ${
+              credito === c
+                ? "bg-heroi font-semibold text-heroi-tinta"
+                : "bg-cartao text-tinta"
+            }`}
+          >
+            {c ? "Crédito" : "Débito / Pix"}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-[13px] leading-snug text-fosco">
+        Vale para os botões do Gastei e para o + Diário. Em cada gasto dá para
+        trocar.
+      </p>
+    </section>
+  );
+}
+
+function FaturaFechada({
+  fatura,
+  aoAbrir,
+}: {
+  fatura: Fatura;
+  aoAbrir: (l: Lancamento) => void;
+}) {
   const estado = useEstado();
   const categorias = categoriasDe(estado);
-  const maiorGasto = nomeDoMaiorGasto(fatura, (id) => nomeDaCategoria(categorias, id));
+  const maiorGasto = nomeDoMaiorGasto(fatura, (id) =>
+    nomeDaCategoria(categorias, id),
+  );
   return (
     <section className="mt-4">
       <Subtitulo className="mb-2">Fechada, esperando o pagamento</Subtitulo>
@@ -162,14 +258,21 @@ function FaturaFechada({ fatura, aoAbrir }: { fatura: Fatura; aoAbrir: (l: Lanca
           </Botao>
         </div>
       </Cartao>
-      <ListaDeCompras titulo="Compras desta fatura" fatura={fatura} aoAbrir={aoAbrir} />
+      <ListaDeCompras
+        titulo="Compras desta fatura"
+        fatura={fatura}
+        aoAbrir={aoAbrir}
+      />
     </section>
   );
 }
 
 const quantasCompras = (n: number) => (n === 1 ? "1 compra" : `${n} compras`);
 
-function nomeDoMaiorGasto(f: Fatura, nome: (id: string) => string): string | null {
+function nomeDoMaiorGasto(
+  f: Fatura,
+  nome: (id: string) => string,
+): string | null {
   const soma = new Map<string, number>();
   for (const c of f.compras) {
     if (!c.categoria) continue;
@@ -201,7 +304,9 @@ function ListaDeCompras({
           >
             <span className="min-w-0 truncate text-[14.5px]">
               {c.nota || "Compra no crédito"}
-              <span className="ml-2 text-[12.5px] text-fosco">{curta(c.data)}</span>
+              <span className="ml-2 text-[12.5px] text-fosco">
+                {curta(c.data)}
+              </span>
             </span>
             <Dinheiro cents={c.valorCents} papel="diario" />
           </button>
@@ -224,13 +329,20 @@ function CadastroDoCartao({
   const [vence, setVence] = useState(String(inicial?.venceDia ?? ""));
   const f = Number(fecha);
   const v = Number(vence);
-  const ok = Number.isInteger(f) && f >= 1 && f <= 31 && Number.isInteger(v) && v >= 1 && v <= 31;
+  const ok =
+    Number.isInteger(f) &&
+    f >= 1 &&
+    f <= 31 &&
+    Number.isInteger(v) &&
+    v >= 1 &&
+    v <= 31;
 
   return (
     <div className="mt-4">
       <p className="text-[15px] leading-relaxed text-grafite">
-        Para separar o que você compra no crédito, o app precisa saber em que dia a fatura{" "}
-        <b>fecha</b> e em que dia <b>vence</b>. Os dois aparecem no app do banco, na tela da fatura.
+        Para separar o que você compra no crédito, o app precisa saber em que
+        dia a fatura <b>fecha</b> e em que dia <b>vence</b>. Os dois aparecem no
+        app do banco, na tela da fatura.
       </p>
       <Cartao className="mt-4 space-y-3 px-4 py-4">
         <label className="block">
@@ -238,7 +350,9 @@ function CadastroDoCartao({
           <input
             inputMode="numeric"
             value={fecha}
-            onChange={(e) => setFecha(e.target.value.replace(/\D/g, "").slice(0, 2))}
+            onChange={(e) =>
+              setFecha(e.target.value.replace(/\D/g, "").slice(0, 2))
+            }
             placeholder="25"
             className="tabular mt-1 w-full rounded-folha border border-regua bg-cartao px-3 py-3 text-[17px] outline-none focus:border-saldo"
           />
@@ -248,16 +362,21 @@ function CadastroDoCartao({
           <input
             inputMode="numeric"
             value={vence}
-            onChange={(e) => setVence(e.target.value.replace(/\D/g, "").slice(0, 2))}
+            onChange={(e) =>
+              setVence(e.target.value.replace(/\D/g, "").slice(0, 2))
+            }
             placeholder="5"
             className="tabular mt-1 w-full rounded-folha border border-regua bg-cartao px-3 py-3 text-[17px] outline-none focus:border-saldo"
           />
         </label>
         <p className="text-[12.5px] leading-snug text-fosco">
-          Compra feita no dia do fechamento já entra na fatura seguinte, como no Nubank.
+          Compra feita no dia do fechamento já entra na fatura seguinte, como no
+          Nubank.
         </p>
         {!ok && (fecha !== "" || vence !== "") && (
-          <p className="text-[12.5px] leading-snug text-atencao">Use um dia de 1 a 31 nos dois.</p>
+          <p className="text-[12.5px] leading-snug text-atencao">
+            Use um dia de 1 a 31 nos dois.
+          </p>
         )}
         <div className="flex gap-2">
           <Botao
@@ -265,7 +384,10 @@ function CadastroDoCartao({
             disabled={!ok}
             onClick={() => {
               if (!ok) return;
-              loja.definirAjuste(CHAVE_DO_CARTAO, escreverCartao({ fechaDia: f, venceDia: v }));
+              loja.definirAjuste(
+                CHAVE_DO_CARTAO,
+                escreverCartao({ fechaDia: f, venceDia: v }),
+              );
               aoSalvar();
             }}
             className="flex-1"

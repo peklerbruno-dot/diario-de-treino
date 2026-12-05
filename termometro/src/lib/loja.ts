@@ -1,6 +1,11 @@
 "use client";
 
-import { CHAVE_DOS_ATALHOS, escreverAtalhos, lerAtalhos, type AtalhoFixo } from "./atalhos";
+import {
+  CHAVE_DOS_ATALHOS,
+  escreverAtalhos,
+  lerAtalhos,
+  type AtalhoFixo,
+} from "./atalhos";
 import {
   CHAVE_DOS_VALORES,
   escreverPreferencias,
@@ -20,6 +25,8 @@ import { reajustarPrevistos } from "./previsao-do-fixo";
 import {
   APAGADA_PELO_APP,
   CHAVE_DO_CARTAO,
+  CHAVE_DO_PAGAMENTO_PADRAO,
+  nasceNoCredito,
   NOTA_DA_FATURA,
   idDaSaidaDaFatura,
   lerCartao,
@@ -59,7 +66,12 @@ export interface QuemUsa {
 }
 const ESPERA_ANTES_DE_SINCRONIZAR_MS = 1500;
 
-export type Situacao = "guardado" | "enviando" | "sem-internet" | "erro" | "sessao-vencida";
+export type Situacao =
+  | "guardado"
+  | "enviando"
+  | "sem-internet"
+  | "erro"
+  | "sessao-vencida";
 
 export interface Estado {
   lancamentos: Record<string, Lancamento>;
@@ -199,8 +211,15 @@ export class Loja {
 
   private guardarNoAparelho() {
     try {
-      const { lancamentos, fixos, ajustes, ate, pendentes, recusados, ultimaSincronizacao } =
-        this.estado;
+      const {
+        lancamentos,
+        fixos,
+        ajustes,
+        ate,
+        pendentes,
+        recusados,
+        ultimaSincronizacao,
+      } = this.estado;
       localStorage.setItem(
         this.chave,
         JSON.stringify({
@@ -228,7 +247,10 @@ export class Loja {
     // Mexer na linha é a chance de ela passar: a recusa antiga sai daqui.
     const id = chave.slice(2);
     if (this.estado.recusados.some((r) => r.id === id)) {
-      this.publicar({ recusados: this.estado.recusados.filter((r) => r.id !== id) }, false);
+      this.publicar(
+        { recusados: this.estado.recusados.filter((r) => r.id !== id) },
+        false,
+      );
     }
     // A fila é gravada junto com o dado. Enquanto ela só existia na memória,
     // um lançamento feito no metrô e o app fechado antes de o sinal voltar
@@ -240,18 +262,28 @@ export class Loja {
 
   private agendarEnvio() {
     if (this.relogioDoEnvio) clearTimeout(this.relogioDoEnvio);
-    this.relogioDoEnvio = setTimeout(() => void this.sincronizar(), ESPERA_ANTES_DE_SINCRONIZAR_MS);
+    this.relogioDoEnvio = setTimeout(
+      () => void this.sincronizar(),
+      ESPERA_ANTES_DE_SINCRONIZAR_MS,
+    );
   }
 
   salvarLancamento(
-    dados: Omit<Lancamento, "id" | "criadoEm" | "atualizadoEm"> & { id?: string },
+    dados: Omit<Lancamento, "id" | "criadoEm" | "atualizadoEm"> & {
+      id?: string;
+    },
     opcoes: { conciliar?: boolean } = {},
   ) {
     // Uma entrada ou saída nova que é a confirmação de um previsto (o salário
     // que caiu, a fatura que foi paga) confirma o previsto em vez de somar-se a
     // ele — senão o mesmo salário contaria duas vezes. Só para lançamento novo,
     // e nunca para o diário, que tem regra própria (o real substitui o dia).
-    if (opcoes.conciliar !== false && !dados.id && !dados.previsto && dados.tipo !== "DIARIO") {
+    if (
+      opcoes.conciliar !== false &&
+      !dados.id &&
+      !dados.previsto &&
+      dados.tipo !== "DIARIO"
+    ) {
       const achado = previstoParaConfirmar(
         {
           tipo: dados.tipo,
@@ -383,19 +415,28 @@ export class Loja {
     this.publicar({ ultimaAcao: acao }, false);
     if (this.relogioDoDesfazer) clearTimeout(this.relogioDoDesfazer);
     this.relogioDoDesfazer = setTimeout(() => {
-      if (this.estado.ultimaAcao?.id === acao.id) this.publicar({ ultimaAcao: null }, false);
+      if (this.estado.ultimaAcao?.id === acao.id)
+        this.publicar({ ultimaAcao: null }, false);
     }, 6000);
   }
 
   apagarLancamento(id: string) {
     const atual = this.estado.lancamentos[id];
     if (!atual) return;
-    const l: Lancamento = { ...atual, apagadoEm: agora(), atualizadoEm: agora() };
+    const l: Lancamento = {
+      ...atual,
+      apagadoEm: agora(),
+      atualizadoEm: agora(),
+    };
     this.publicar({ lancamentos: { ...this.estado.lancamentos, [id]: l } });
     this.marcarPendente(`l:${id}`);
     // Apagar é soft-delete, então desfazer é barato — e um toque errado em
     // Apagar deixa de custar o valor inteiro digitado de novo.
-    this.abrirDesfazer({ tipo: "apagou", id, rotulo: atual.nota?.trim() || "lançamento" });
+    this.abrirDesfazer({
+      tipo: "apagou",
+      id,
+      rotulo: atual.nota?.trim() || "lançamento",
+    });
     if (atual.credito) this.ajustarFatura();
   }
 
@@ -407,7 +448,11 @@ export class Loja {
   lancarRapido(
     valorCents: number,
     data: string,
-    extras: { categoria?: string | null; nota?: string | null; credito?: boolean } = {},
+    extras: {
+      categoria?: string | null;
+      nota?: string | null;
+      credito?: boolean;
+    } = {},
   ) {
     const l = this.salvarLancamento({
       data,
@@ -448,8 +493,14 @@ export class Loja {
     // Desfazer um lançamento de um toque é apagá-lo — sem abrir outra janela
     // de "Apagado", que só confundiria.
     if (l.apagadoEm) return;
-    const morto: Lancamento = { ...l, apagadoEm: agora(), atualizadoEm: agora() };
-    this.publicar({ lancamentos: { ...this.estado.lancamentos, [l.id]: morto } });
+    const morto: Lancamento = {
+      ...l,
+      apagadoEm: agora(),
+      atualizadoEm: agora(),
+    };
+    this.publicar({
+      lancamentos: { ...this.estado.lancamentos, [l.id]: morto },
+    });
     this.marcarPendente(`l:${l.id}`);
     if (l.credito) this.ajustarFatura();
   }
@@ -468,7 +519,9 @@ export class Loja {
     });
   }
 
-  salvarFixo(dados: Omit<Fixo, "id" | "criadoEm" | "atualizadoEm"> & { id?: string }) {
+  salvarFixo(
+    dados: Omit<Fixo, "id" | "criadoEm" | "atualizadoEm"> & { id?: string },
+  ) {
     const id = dados.id ?? novoId();
     const anterior = this.estado.fixos[id];
     const f: Fixo = {
@@ -520,7 +573,8 @@ export class Loja {
     const lancamentos = { ...this.estado.lancamentos };
     const orfaos: string[] = [];
     for (const l of Object.values(lancamentos)) {
-      if (l.fixoId !== id || !l.previsto || l.apagadoEm || l.data < hojeStr) continue;
+      if (l.fixoId !== id || !l.previsto || l.apagadoEm || l.data < hojeStr)
+        continue;
       lancamentos[l.id] = { ...l, apagadoEm: quando, atualizadoEm: quando };
       orfaos.push(l.id);
     }
@@ -531,7 +585,10 @@ export class Loja {
   }
 
   definirAjuste(chave: string, valor: string) {
-    const ajustes = { ...this.estado.ajustes, [chave]: { valor, atualizadoEm: agora() } };
+    const ajustes = {
+      ...this.estado.ajustes,
+      [chave]: { valor, atualizadoEm: agora() },
+    };
     this.publicar({ ajustes });
     this.marcarPendente(`a:${chave}`);
     // Cadastrar (ou mudar) o cartão muda as faturas de todas as compras no crédito.
@@ -584,7 +641,8 @@ export class Loja {
     // — e a fila travava para sempre. O que sobrar vai no próximo envio.
     const enviados = primeirosDaFila(this.estado.pendentes);
     const relogioNoEnvio = new Map<string, string | undefined>();
-    for (const chave of enviados) relogioNoEnvio.set(chave, this.relogioDe(chave));
+    for (const chave of enviados)
+      relogioNoEnvio.set(chave, this.relogioDe(chave));
 
     if (enviados.length > 0) this.publicar({ situacao: "enviando" }, false);
 
@@ -598,7 +656,10 @@ export class Loja {
       const resposta = await fetch("/api/sync", {
         method: "POST",
         signal: prazo.signal,
-        headers: { "content-type": "application/json", "x-versao": VERSAO_DO_APP },
+        headers: {
+          "content-type": "application/json",
+          "x-versao": VERSAO_DO_APP,
+        },
         body: JSON.stringify({
           desde: this.estado.ate,
           lancamentos: enviados
@@ -614,7 +675,9 @@ export class Loja {
             .map((c) => {
               const chave = c.slice(2);
               const a = this.estado.ajustes[chave];
-              return a ? { chave, valor: a.valor, atualizadoEm: a.atualizadoEm } : null;
+              return a
+                ? { chave, valor: a.valor, atualizadoEm: a.atualizadoEm }
+                : null;
             })
             .filter(Boolean),
         }),
@@ -653,12 +716,14 @@ export class Loja {
       const lancamentos = { ...this.estado.lancamentos };
       for (const l of vindo.lancamentos) {
         const meu = lancamentos[l.id];
-        if (!meu || (l.atualizadoEm ?? "") > (meu.atualizadoEm ?? "")) lancamentos[l.id] = l;
+        if (!meu || (l.atualizadoEm ?? "") > (meu.atualizadoEm ?? ""))
+          lancamentos[l.id] = l;
       }
       const fixos = { ...this.estado.fixos };
       for (const f of vindo.fixos) {
         const meu = fixos[f.id];
-        if (!meu || (f.atualizadoEm ?? "") > (meu.atualizadoEm ?? "")) fixos[f.id] = f;
+        if (!meu || (f.atualizadoEm ?? "") > (meu.atualizadoEm ?? ""))
+          fixos[f.id] = f;
       }
       const ajustes = { ...this.estado.ajustes };
       for (const a of vindo.ajustes) {
@@ -698,7 +763,8 @@ export class Loja {
       // banco) chegam aqui: a fatura delas é escrita agora.
       this.ajustarFatura();
     } catch (erro) {
-      const semRede = typeof navigator !== "undefined" && navigator.onLine === false;
+      const semRede =
+        typeof navigator !== "undefined" && navigator.onLine === false;
       this.publicar(
         {
           situacao: semRede ? "sem-internet" : "erro",
@@ -716,7 +782,10 @@ export class Loja {
       // determinística viraria um loop eterno. O erro espera a próxima
       // escrita, a volta da internet ou a tela ficar visível — como sempre.
       const deuCerto = this.estado.situacao === "guardado";
-      if ((deuCerto && this.estado.pendentes.length > 0) || (deuCerto && this.pedidoDuranteEnvio)) {
+      if (
+        (deuCerto && this.estado.pendentes.length > 0) ||
+        (deuCerto && this.pedidoDuranteEnvio)
+      ) {
         this.agendarEnvio();
       }
     }
@@ -724,7 +793,8 @@ export class Loja {
 
   private relogioDe(chave: string): string | undefined {
     const id = chave.slice(2);
-    if (chave.startsWith("l:")) return this.estado.lancamentos[id]?.atualizadoEm;
+    if (chave.startsWith("l:"))
+      return this.estado.lancamentos[id]?.atualizadoEm;
     if (chave.startsWith("f:")) return this.estado.fixos[id]?.atualizadoEm;
     return this.estado.ajustes[id]?.atualizadoEm;
   }
@@ -817,7 +887,10 @@ const CHAVE_DO_RATEIO = "rateioApto";
 const chaveDoSaldo = (ano: number) => `saldoInicial:${ano}`;
 
 /** O saldo de abertura que a pessoa digitou para este ano, se digitou algum. */
-export function saldoInicialExplicito(estado: Estado, ano: number): number | null {
+export function saldoInicialExplicito(
+  estado: Estado,
+  ano: number,
+): number | null {
   const bruto = estado.ajustes[chaveDoSaldo(ano)]?.valor;
   if (bruto === undefined) return null;
   const n = Number(bruto);
@@ -825,7 +898,9 @@ export function saldoInicialExplicito(estado: Estado, ano: number): number | nul
 }
 
 /** Todos os saldos de abertura digitados à mão, por ano — o combustível da corrente. */
-export function saldosIniciaisDigitados(estado: Estado): Record<number, number> {
+export function saldosIniciaisDigitados(
+  estado: Estado,
+): Record<number, number> {
   const saldos: Record<number, number> = {};
   for (const [chave, a] of Object.entries(estado.ajustes)) {
     if (!chave.startsWith("saldoInicial:")) continue;
@@ -838,12 +913,22 @@ export function saldosIniciaisDigitados(estado: Estado): Record<number, number> 
 
 /** O rateio de quem nunca mexeu nele: 40% era o do apartamento do dono; quem chega começa em 0. */
 const rateioPadrao = (estado: Estado) =>
-  estado.usuario && !estado.usuario.ehDono ? 0 : AJUSTES_PADRAO.rateioAptoPercent;
+  estado.usuario && !estado.usuario.ehDono
+    ? 0
+    : AJUSTES_PADRAO.rateioAptoPercent;
 
 export function rateioApto(estado: Estado): number {
   const bruto = estado.ajustes[CHAVE_DO_RATEIO]?.valor;
   const n = Number(bruto);
   return bruto !== undefined && Number.isFinite(n) ? n : rateioPadrao(estado);
+}
+
+/** As compras novas nascem no crédito? (cartão cadastrado + a escolha em Ajustes) */
+export function comprasNascemNoCredito(estado: Estado): boolean {
+  return nasceNoCredito(
+    estado.ajustes[CHAVE_DO_PAGAMENTO_PADRAO]?.valor,
+    !!lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor),
+  );
 }
 
 export function ajustesDoAno(estado: Estado, ano: number): Ajustes {
@@ -956,7 +1041,8 @@ export function guardarRateio(percent: number) {
 /** Os anos que têm alguma coisa dentro, do mais novo para o mais velho. */
 export function anosComDados(estado: Estado, incluir: number[] = []): number[] {
   const anos = new Set<number>(incluir);
-  for (const l of lancamentosVivos(estado)) anos.add(Number(l.data.slice(0, 4)));
+  for (const l of lancamentosVivos(estado))
+    anos.add(Number(l.data.slice(0, 4)));
   for (const chave of Object.keys(estado.ajustes)) {
     if (chave.startsWith("saldoInicial:")) anos.add(Number(chave.slice(13)));
   }

@@ -87,7 +87,9 @@ describe("o saldo dia a dia", () => {
     const ano = calcularAno({
       ano: 2026,
       lancamentos: [
-        lancamento("2026-03-10", "ENTRADA", 100, { apagadoEm: "2026-03-11T00:00:00.000Z" }),
+        lancamento("2026-03-10", "ENTRADA", 100, {
+          apagadoEm: "2026-03-11T00:00:00.000Z",
+        }),
         lancamento("2025-03-10", "ENTRADA", 999),
         lancamento("2026-03-10", "ENTRADA", 50),
       ],
@@ -140,7 +142,9 @@ describe("o rodapé do mês", () => {
   it("não inventa percentual quando não houve entrada própria", () => {
     const vazio = calcularAno({
       ano: 2026,
-      lancamentos: [lancamento("2026-02-01", "SAIDA", 100, { investimento: true })],
+      lancamentos: [
+        lancamento("2026-02-01", "SAIDA", 100, { investimento: true }),
+      ],
       ajustes: semAjuste,
     });
     expect(vazio.meses[1].totais.investidoPercent).toBeNull();
@@ -173,7 +177,10 @@ describe("o termômetro", () => {
   it("aponta o primeiro dia em que o saldo fica negativo", () => {
     const ano = calcularAno({
       ano: 2026,
-      lancamentos: [lancamento("2026-03-05", "SAIDA", 600), lancamento("2026-03-20", "SAIDA", 600)],
+      lancamentos: [
+        lancamento("2026-03-05", "SAIDA", 600),
+        lancamento("2026-03-20", "SAIDA", 600),
+      ],
       ajustes: { ...semAjuste, saldoInicialCents: 100000 },
     });
 
@@ -192,7 +199,12 @@ describe("o termômetro", () => {
 });
 
 describe("a previsão dos dias que ainda não chegaram", () => {
-  const fixo = (dia: number, tipo: Tipo, reais: number, extras: Partial<Fixo> = {}): Fixo => ({
+  const fixo = (
+    dia: number,
+    tipo: Tipo,
+    reais: number,
+    extras: Partial<Fixo> = {},
+  ): Fixo => ({
     id: `fixo-${dia}-${tipo}`,
     tipo,
     dia,
@@ -210,7 +222,11 @@ describe("a previsão dos dias que ainda não chegaram", () => {
       novoId: proximoId,
     });
 
-    expect(novos.map((l) => l.data)).toEqual(["2026-10-05", "2026-11-05", "2026-12-05"]);
+    expect(novos.map((l) => l.data)).toEqual([
+      "2026-10-05",
+      "2026-11-05",
+      "2026-12-05",
+    ]);
     expect(novos.every((l) => l.previsto)).toBe(true);
     expect(novos[0].fixoId).toBe("fixo-5-ENTRADA");
   });
@@ -281,7 +297,11 @@ describe("a previsão dos dias que ainda não chegaram", () => {
       novoId: proximoId,
     });
 
-    const ano = calcularAno({ ano: 2026, lancamentos: previstos, ajustes: semAjuste });
+    const ano = calcularAno({
+      ano: 2026,
+      lancamentos: previstos,
+      ajustes: semAjuste,
+    });
     expect(ano.meses[9].totais.saidasCents).toBe(130000);
     expect(ano.meses[9].totais.temPrevisto).toBe(true);
   });
@@ -330,12 +350,21 @@ describe("a previsão atravessa o Ano-Novo", () => {
         return () => `q${++n}`;
       })(),
     });
-    expect(novos.map((l) => l.data)).toEqual(["2027-02-28", "2027-03-31", "2027-04-30"]);
+    expect(novos.map((l) => l.data)).toEqual([
+      "2027-02-28",
+      "2027-03-31",
+      "2027-04-30",
+    ]);
   });
 });
 
 describe("a previsão respeita o que a pessoa decidiu", () => {
-  const fixo = (dia: number, tipo: Tipo, reais: number, extras: Partial<Fixo> = {}): Fixo => ({
+  const fixo = (
+    dia: number,
+    tipo: Tipo,
+    reais: number,
+    extras: Partial<Fixo> = {},
+  ): Fixo => ({
     id: `fixo-${dia}-${tipo}`,
     tipo,
     dia,
@@ -355,7 +384,9 @@ describe("a previsão respeita o que a pessoa decidiu", () => {
     });
     // A pessoa apagou o de novembro: "esse mês não pago".
     const decididos = primeira.map((l) =>
-      l.data === "2026-11-10" ? { ...l, apagadoEm: "2026-10-02T00:00:00.000Z" } : l,
+      l.data === "2026-11-10"
+        ? { ...l, apagadoEm: "2026-10-02T00:00:00.000Z" }
+        : l,
     );
     const segunda = gerarPrevisao({
       fixos: [f],
@@ -458,10 +489,26 @@ describe("quanto dá por dia", () => {
     expect(sobra!.porDiaCents).toBe(14200);
   });
 
+  it("desconta o que já foi comprado no crédito e sai depois do fim do mês", () => {
+    const ano = calcularAno({
+      ano: 2026,
+      lancamentos: [lancamento("2026-11-01", "ENTRADA", 3000)],
+      ajustes: semAjuste,
+    });
+    // 3000 - 900 de fatura que vence em dezembro = 2100 / 21 dias = R$ 100.
+    const sobra = sobraPorDia(ano, "2026-11-10", 90000)!;
+    expect(sobra.fechamentoCents).toBe(210000);
+    expect(sobra.porDiaCents).toBe(10000);
+    // E vira vermelho se a fatura for maior que o que sobra.
+    expect(sobraPorDia(ano, "2026-11-10", 400000)!.noVermelho).toBe(true);
+  });
+
   it("o diário PREVISTO não conta: a pergunta é 'sem gastar nada, quanto sobra?'", () => {
     // Entrou 3000; o fixo "gasto do dia" prevê 60 por dia de 10 a 30 (21 dias = 1260).
     const previstos = Array.from({ length: 21 }, (_, i) =>
-      lancamento(`2026-11-${String(10 + i).padStart(2, "0")}`, "DIARIO", 60, { previsto: true }),
+      lancamento(`2026-11-${String(10 + i).padStart(2, "0")}`, "DIARIO", 60, {
+        previsto: true,
+      }),
     );
     const ano = calcularAno({
       ano: 2026,
@@ -574,7 +621,10 @@ describe("o gasto real substitui o previsto do diário", () => {
   it("com gasto real no dia, só o real conta", () => {
     const ano = calcularAno({
       ano: 2026,
-      lancamentos: [dia("p", "DIARIO", 6000, true), dia("r", "DIARIO", 5358, false)],
+      lancamentos: [
+        dia("p", "DIARIO", 6000, true),
+        dia("r", "DIARIO", 5358, false),
+      ],
       ajustes: { saldoInicialCents: 100_000, rateioAptoPercent: 40 },
     });
     const d = ano.meses[9].dias[5];
@@ -599,13 +649,19 @@ describe("o gasto real substitui o previsto do diário", () => {
   });
 
   it("previstosSubstituidos e previstosVencidos concordam", () => {
-    const lista = [dia("p", "DIARIO", 6000, true), dia("r", "DIARIO", 1000, false)] as never[];
+    const lista = [
+      dia("p", "DIARIO", 6000, true),
+      dia("r", "DIARIO", 1000, false),
+    ] as never[];
     expect([...previstosSubstituidos(lista)]).toEqual(["p"]);
     expect(previstosVencidos(lista, "2026-10-08")).toEqual([]);
   });
 
   it("entrada prevista não é substituída por gasto", () => {
-    const lista = [dia("e", "ENTRADA", 500_000, true), dia("r", "DIARIO", 1000, false)] as never[];
+    const lista = [
+      dia("e", "ENTRADA", 500_000, true),
+      dia("r", "DIARIO", 1000, false),
+    ] as never[];
     expect(previstosSubstituidos(lista).size).toBe(0);
   });
 });
@@ -620,10 +676,19 @@ describe("a estimativa do diário só conta dos dias que vêm", () => {
     fixoId: "f",
   });
   const ajustes = { saldoInicialCents: 100_000, rateioAptoPercent: 40 };
-  const lancamentos = [prev("2026-10-07"), prev("2026-10-08"), prev("2026-10-09")] as never[];
+  const lancamentos = [
+    prev("2026-10-07"),
+    prev("2026-10-08"),
+    prev("2026-10-09"),
+  ] as never[];
 
   it("hoje (e antes) valem o que foi lançado; amanhã em diante, a estimativa", () => {
-    const ano = calcularAno({ ano: 2026, lancamentos, ajustes, hoje: "2026-10-08" });
+    const ano = calcularAno({
+      ano: 2026,
+      lancamentos,
+      ajustes,
+      hoje: "2026-10-08",
+    });
     const dias = ano.meses[9].dias;
     expect(dias[6].diarioCents).toBe(0); // ontem, sem lançamento
     expect(dias[7].diarioCents).toBe(0); // hoje, sem lançamento
@@ -633,7 +698,12 @@ describe("a estimativa do diário só conta dos dias que vêm", () => {
   });
 
   it("o saldo de agora não desconta os R$ 60 de hoje", () => {
-    const ano = calcularAno({ ano: 2026, lancamentos, ajustes, hoje: "2026-10-08" });
+    const ano = calcularAno({
+      ano: 2026,
+      lancamentos,
+      ajustes,
+      hoje: "2026-10-08",
+    });
     expect(ano.meses[9].dias[7].saldoCents).toBe(100_000);
     expect(ano.meses[9].dias[8].saldoCents).toBe(100_000 - 6000);
   });
@@ -661,10 +731,17 @@ describe("a estimativa do diário só conta dos dias que vêm", () => {
   });
 
   it("a sobra por dia não soma de volta o que não foi descontado", () => {
-    const ano = calcularAno({ ano: 2026, lancamentos, ajustes, hoje: "2026-10-08" });
+    const ano = calcularAno({
+      ano: 2026,
+      lancamentos,
+      ajustes,
+      hoje: "2026-10-08",
+    });
     const sobra = sobraPorDia(ano, "2026-10-08");
     // Só o previsto de amanhã estava no fechamento, e só ele volta.
-    expect(sobra?.fechamentoCents).toBe(ano.meses[9].totais.saldoFechamentoCents + 6000);
+    expect(sobra?.fechamentoCents).toBe(
+      ano.meses[9].totais.saldoFechamentoCents + 6000,
+    );
   });
 
   it("a conferência não cobra a estimativa do diário, de nenhum dia", () => {
@@ -701,12 +778,21 @@ describe("compra no crédito não mexe no saldo", () => {
       previsto: true,
       fixoId: "f",
     } as never;
-    const ano = calcularAno({ ano: 2026, lancamentos: [credito, previsto], ajustes });
+    const ano = calcularAno({
+      ano: 2026,
+      lancamentos: [credito, previsto],
+      ajustes,
+    });
     expect(ano.meses[9].dias[7].saldoCents).toBe(100_000);
   });
 
   it("o gasto de hoje na sobra por dia não conta o crédito", () => {
-    const ano = calcularAno({ ano: 2026, lancamentos: [credito], ajustes, hoje: "2026-10-08" });
+    const ano = calcularAno({
+      ano: 2026,
+      lancamentos: [credito],
+      ajustes,
+      hoje: "2026-10-08",
+    });
     expect(sobraPorDia(ano, "2026-10-08")?.gastoDeHojeCents).toBe(0);
   });
 });

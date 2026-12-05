@@ -89,6 +89,14 @@ export const IconeTotais = () => (
   </Traco>
 );
 
+/** Crédito: um cartão com a tarja. */
+export const IconeCredito = () => (
+  <Traco>
+    <rect x="3" y="5.5" width="18" height="13" rx="3" />
+    <path d="M3 10h18M7 15h4" />
+  </Traco>
+);
+
 /** Mais: as reticências de sempre. */
 export const IconeMais = () => (
   <Traco>

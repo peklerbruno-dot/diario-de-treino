@@ -5,7 +5,12 @@ import { useMemo, useRef, useState } from "react";
 import { emReais, comCifrao } from "@/lib/dinheiro";
 import { categoriaPelaNota } from "@/lib/busca";
 import { categoriasDoTipo } from "@/lib/categorias";
-import { categoriasDe, lancamentosVivos, loja } from "@/lib/loja";
+import {
+  categoriasDe,
+  comprasNascemNoCredito,
+  lancamentosVivos,
+  loja,
+} from "@/lib/loja";
 import {
   CHAVE_DOS_VALORES,
   categoriasPorUso,
@@ -32,7 +37,12 @@ export function LancarPorValor({ data }: { data: string }) {
   const estado = useEstado();
   const preferencias = estado.ajustes[CHAVE_DOS_VALORES]?.valor;
   const valores = useMemo(
-    () => valoresRapidos(lancamentosVivos(estado), data, lerPreferencias(preferencias)),
+    () =>
+      valoresRapidos(
+        lancamentosVivos(estado),
+        data,
+        lerPreferencias(preferencias),
+      ),
     // Só os lançamentos e as preferências importam; a sincronização mexendo
     // no resto do estado não precisa recalcular a grade.
     [estado.lancamentos, preferencias, data],
@@ -58,7 +68,9 @@ export function LancarPorValor({ data }: { data: string }) {
     <section className="mt-6">
       <div className="flex items-baseline justify-between gap-3">
         <Subtitulo>Gastei</Subtitulo>
-        <span className="text-[12.5px] text-fosco">toque no valor, depois na categoria</span>
+        <span className="text-[12.5px] text-fosco">
+          toque no valor, depois na categoria
+        </span>
       </div>
 
       <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-5">
@@ -83,7 +95,9 @@ export function LancarPorValor({ data }: { data: string }) {
               ) : (
                 <span className="flex items-baseline gap-1">
                   <span className="text-[11px] text-fosco">R$</span>
-                  <span className={`tabular text-[17px] ${seu ? "font-bold" : "font-medium"}`}>
+                  <span
+                    className={`tabular text-[17px] ${seu ? "font-bold" : "font-medium"}`}
+                  >
                     {emReais(v)}
                   </span>
                 </span>
@@ -119,27 +133,15 @@ export function LancarPorValor({ data }: { data: string }) {
       )}
 
       {outroValor && (
-        <FolhaDeLancamento data={data} tipoInicial="DIARIO" aoFechar={() => setOutroValor(false)} />
+        <FolhaDeLancamento
+          data={data}
+          tipoInicial="DIARIO"
+          aoFechar={() => setOutroValor(false)}
+        />
       )}
     </section>
   );
 }
-
-const CHAVE_DO_CREDITO = "financas-bp:ultimo-credito";
-const lembrarCredito = (): boolean => {
-  try {
-    return window.localStorage.getItem(CHAVE_DO_CREDITO) === "1";
-  } catch {
-    return false;
-  }
-};
-const guardarCredito = (credito: boolean) => {
-  try {
-    window.localStorage.setItem(CHAVE_DO_CREDITO, credito ? "1" : "0");
-  } catch {
-    // Sem armazenamento, a escolha vale só para este lançamento.
-  }
-};
 
 /**
  * A confirmação de um valor: categoria num toque, observação se quiser.
@@ -163,9 +165,9 @@ function ConfirmarValor({
 }) {
   const estado = useEstado();
   const [nota, setNota] = useState("");
-  // O jeito de pagar fica entre um lançamento e o seguinte: quem usa mais o
-  // crédito não precisa marcá-lo toda vez.
-  const [credito, setCredito] = useState(lembrarCredito);
+  // Nasce como está em Ajustes (com o cartão cadastrado, no crédito); o toque
+  // aqui vale só para este gasto.
+  const [credito, setCredito] = useState(() => comprasNascemNoCredito(estado));
   const jaLancou = useRef(false);
 
   const vivos = lancamentosVivos(estado);
@@ -180,7 +182,6 @@ function ConfirmarValor({
     // Um toque duplo na categoria é um lançamento, não dois.
     if (jaLancou.current) return;
     jaLancou.current = true;
-    guardarCredito(credito);
     loja.lancarRapido(valorCents, data, { categoria, nota, credito });
     aoLancar();
   }
@@ -195,7 +196,9 @@ function ConfirmarValor({
             aria-pressed={credito === c}
             onClick={() => setCredito(c)}
             className={`min-h-[40px] flex-1 rounded-full text-[14.5px] shadow-baixa ${
-              credito === c ? "bg-heroi font-semibold text-heroi-tinta" : "bg-cartao text-tinta"
+              credito === c
+                ? "bg-heroi font-semibold text-heroi-tinta"
+                : "bg-cartao text-tinta"
             }`}
           >
             {c ? "No crédito" : "Débito / Pix"}

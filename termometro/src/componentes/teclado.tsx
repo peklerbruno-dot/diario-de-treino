@@ -47,13 +47,21 @@ type Modo = "teclado" | "rolar";
 
 function lerModo(): Modo {
   try {
-    return window.localStorage.getItem(CHAVE_DO_MODO) === "rolar" ? "rolar" : "teclado";
+    return window.localStorage.getItem(CHAVE_DO_MODO) === "rolar"
+      ? "rolar"
+      : "teclado";
   } catch {
     return "teclado";
   }
 }
 
-export function Teclado({ valor, aoMudar }: { valor: string; aoMudar: (novo: string) => void }) {
+export function Teclado({
+  valor,
+  aoMudar,
+}: {
+  valor: string;
+  aoMudar: (novo: string) => void;
+}) {
   const conta = avaliar(valor);
   const varios = (conta?.parcelas.length ?? 0) > 1;
   // A roda vai até R$ 9.999: acima disso, mexer nela salvaria um valor menor.
@@ -75,7 +83,11 @@ export function Teclado({ valor, aoMudar }: { valor: string; aoMudar: (novo: str
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const alvo = e.target as HTMLElement | null;
-      if (alvo && (/^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName) || alvo.isContentEditable))
+      if (
+        alvo &&
+        (/^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName) ||
+          alvo.isContentEditable)
+      )
         return;
       const tecla = e.key === "Backspace" ? "⌫" : e.key;
       if (/^[0-9+\-*/]$/.test(tecla) || tecla === "⌫") {
@@ -112,7 +124,9 @@ export function Teclado({ valor, aoMudar }: { valor: string; aoMudar: (novo: str
                 aria-pressed={modo === m}
                 onClick={() => escolher(m)}
                 className={`min-h-[40px] rounded-full px-3.5 ${
-                  modo === m ? "bg-cartao font-semibold text-tinta shadow-baixa" : "text-fosco"
+                  modo === m
+                    ? "bg-cartao font-semibold text-tinta shadow-baixa"
+                    : "text-fosco"
                 }`}
               >
                 {m === "teclado" ? "Digitar" : "Rolar"}
@@ -131,7 +145,9 @@ export function Teclado({ valor, aoMudar }: { valor: string; aoMudar: (novo: str
             <>
               <span className="tabular">= {comCifrao(conta.totalCents)}</span>
               {modo === "rolar" && grande && (
-                <span className="text-fosco">{" · "}acima de R$ 9.999 só pelo teclado</span>
+                <span className="text-fosco">
+                  {" · "}acima de R$ 9.999 só pelo teclado
+                </span>
               )}
               {varios && (
                 <span className="text-fosco">
@@ -159,7 +175,8 @@ export function Teclado({ valor, aoMudar }: { valor: string; aoMudar: (novo: str
           />
           {varios && (
             <p className="mt-2 text-[12.5px] leading-snug text-fosco">
-              Mexer na roda troca a soma por um valor só. Para somar, volte para <b>Digitar</b>.
+              Mexer na roda troca a soma por um valor só. Para somar, volte para{" "}
+              <b>Digitar</b>.
             </p>
           )}
         </>
@@ -195,9 +212,9 @@ export function Teclado({ valor, aoMudar }: { valor: string; aoMudar: (novo: str
 export function ComoAsTeclasFuncionam() {
   return (
     <p className="mt-3 text-[12.5px] leading-snug text-fosco">
-      <b className="text-grafite">+</b> separa em vários lançamentos, como a planilha fazia dentro
-      da célula. <b className="text-grafite">× − ÷</b> são conta dentro de um valor só: "3 × 50" é
-      um lançamento de 150.
+      <b className="text-grafite">+</b> separa em vários lançamentos, como a
+      planilha fazia dentro da célula. <b className="text-grafite">× − ÷</b> são
+      conta dentro de um valor só: "3 × 50" é um lançamento de 150.
     </p>
   );
 }

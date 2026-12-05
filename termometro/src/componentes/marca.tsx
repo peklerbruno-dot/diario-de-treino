@@ -17,7 +17,11 @@ export function SeloBP({ tamanho = 28 }: { tamanho?: number }) {
       className="inline-flex shrink-0 items-center justify-center bg-[#111114] text-white ring-1 ring-white/10"
     >
       <span
-        style={{ fontSize: tamanho * 0.4, lineHeight: 1, letterSpacing: "-0.03em" }}
+        style={{
+          fontSize: tamanho * 0.4,
+          lineHeight: 1,
+          letterSpacing: "-0.03em",
+        }}
         className="font-titulo font-bold"
       >
         <span className="text-[#3fbf7f]">$</span>BP
@@ -26,7 +30,11 @@ export function SeloBP({ tamanho = 28 }: { tamanho?: number }) {
   );
 }
 
-export function Marca({ tamanho = "pequena" }: { tamanho?: "pequena" | "grande" }) {
+export function Marca({
+  tamanho = "pequena",
+}: {
+  tamanho?: "pequena" | "grande";
+}) {
   const grande = tamanho === "grande";
   return (
     <span className="inline-flex items-center gap-2.5">

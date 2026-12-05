@@ -17,6 +17,7 @@ import {
   IconeMais,
   IconeMes,
   IconeTotais,
+  IconeCredito,
   IconeBusca,
 } from "./icones";
 import { Botao } from "./pecas";
@@ -59,9 +60,10 @@ const ALTURA = {
 const DESTINOS = [
   { href: "/", rotulo: "Hoje", Icone: IconeHoje, naBarra: true },
   { href: "/mes", rotulo: "Mês", Icone: IconeMes, naBarra: true },
-  { href: "/totais", rotulo: "Totais", Icone: IconeTotais, naBarra: true },
+  { href: "/fatura", rotulo: "Crédito", Icone: IconeCredito, naBarra: true },
   { href: "/agenda", rotulo: "O que vem", Icone: IconeAgenda, naBarra: true },
   { href: "/mais", rotulo: "Mais", Icone: IconeMais, naBarra: true },
+  { href: "/totais", rotulo: "Totais", Icone: IconeTotais, naBarra: false },
   { href: "/buscar", rotulo: "Buscar", Icone: IconeBusca, naBarra: false },
   { href: "/ano", rotulo: "Ano", Icone: IconeAno, naBarra: false },
   { href: "/fixos", rotulo: "Fixos", Icone: IconeFixos, naBarra: false },
@@ -71,10 +73,10 @@ const DESTINOS = [
 /** "Mais" acende quando se está em qualquer uma das telas que ele guarda. */
 const GUARDADAS_POR_MAIS = [
   "/mais",
+  "/totais",
   "/buscar",
   "/ano",
   "/fixos",
-  "/fatura",
   "/ajustes",
   "/atalho",
   "/apple-pay",
@@ -87,12 +89,20 @@ const aqui = (href: string, caminho: string, naLateral: boolean) => {
   if (href === "/mais") {
     // Na lateral, Ano/Fixos/Ajustes têm item próprio e acendem sozinhos; "Mais"
     // só responde por si. Na barra, ele responde por todos.
-    return naLateral ? caminho === "/mais" : GUARDADAS_POR_MAIS.some((r) => caminho.startsWith(r));
+    return naLateral
+      ? caminho === "/mais"
+      : GUARDADAS_POR_MAIS.some((r) => caminho.startsWith(r));
   }
   return caminho.startsWith(href);
 };
 
-export function Casca({ children, usuario }: { children: React.ReactNode; usuario: QuemUsa }) {
+export function Casca({
+  children,
+  usuario,
+}: {
+  children: React.ReactNode;
+  usuario: QuemUsa;
+}) {
   useIniciarLoja(usuario);
   useRegistrarServiceWorker();
   const conferencia = useConferirVersao();
@@ -170,7 +180,11 @@ function Lateral({ caminho }: { caminho: string }) {
           <Marca />
         </p>
 
-        <Botao tipo="primario" onClick={() => setLancando(true)} className="mx-1 mt-5">
+        <Botao
+          tipo="primario"
+          onClick={() => setLancando(true)}
+          className="mx-1 mt-5"
+        >
           Lançar
         </Botao>
 
@@ -184,7 +198,9 @@ function Lateral({ caminho }: { caminho: string }) {
                     href={href}
                     aria-current={aceso ? "page" : undefined}
                     className={`flex items-center gap-3 rounded-folha px-3 py-2.5 text-[14.5px] ${
-                      aceso ? "bg-papel font-semibold text-tinta" : "text-grafite hover:bg-papel"
+                      aceso
+                        ? "bg-papel font-semibold text-tinta"
+                        : "text-grafite hover:bg-papel"
                     }`}
                   >
                     <Icone />
@@ -197,7 +213,9 @@ function Lateral({ caminho }: { caminho: string }) {
         </nav>
       </aside>
 
-      {lancando && <FolhaDeLancamento data={hoje()} aoFechar={() => setLancando(false)} />}
+      {lancando && (
+        <FolhaDeLancamento data={hoje()} aoFechar={() => setLancando(false)} />
+      )}
     </>
   );
 }
@@ -294,10 +312,12 @@ function ConviteParaInstalar() {
     const ua = navigator.userAgent;
     // O iPad novo se apresenta como Mac; o toque é o que o entrega.
     const ehIPhoneOuIPad =
-      /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+      /iphone|ipad|ipod/i.test(ua) ||
+      (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
 
     const comoApp =
-      ("standalone" in navigator && Boolean((navigator as { standalone?: boolean }).standalone)) ||
+      ("standalone" in navigator &&
+        Boolean((navigator as { standalone?: boolean }).standalone)) ||
       window.matchMedia("(display-mode: standalone)").matches;
 
     let dispensado = false;
@@ -344,19 +364,20 @@ function ConviteParaInstalar() {
           <p className="mt-1.5 flex items-start gap-2 text-[13.5px] leading-snug text-entrada">
             <span aria-hidden>✓</span>
             <span>
-              <b>Esta página já está na versão nova.</b> Pode instalar agora — o ícone vai nascer
-              certo.
+              <b>Esta página já está na versão nova.</b> Pode instalar agora — o
+              ícone vai nascer certo.
             </span>
           </p>
           <p className="mt-2 text-[14px] leading-relaxed text-grafite">
-            Toque em <b className="text-tinta">Compartilhar</b> (o quadradinho com a seta para cima,
-            na barra de baixo) e escolha <b className="text-tinta">Adicionar à Tela de Início</b>.
-            Depois abra sempre por esse ícone.
+            Toque em <b className="text-tinta">Compartilhar</b> (o quadradinho
+            com a seta para cima, na barra de baixo) e escolha{" "}
+            <b className="text-tinta">Adicionar à Tela de Início</b>. Depois
+            abra sempre por esse ícone.
           </p>
           <p className="mt-2 text-[12.5px] leading-snug text-fosco">
-            Já tem um ícone de antes? Apague ele primeiro. O iPhone copia os ajustes do app no
-            instante em que o ícone é criado, e um ícone antigo carrega os ajustes antigos para
-            sempre.
+            Já tem um ícone de antes? Apague ele primeiro. O iPhone copia os
+            ajustes do app no instante em que o ícone é criado, e um ícone
+            antigo carrega os ajustes antigos para sempre.
           </p>
         </>
       ) : (
@@ -364,21 +385,26 @@ function ConviteParaInstalar() {
           <p className="mt-1.5 flex items-start gap-2 text-[13.5px] leading-snug text-atencao">
             <span aria-hidden>▲</span>
             <span>
-              <b>Esta página ainda é a versão antiga.</b> Se você instalar agora, o ícone nasce
-              quebrado de novo.
+              <b>Esta página ainda é a versão antiga.</b> Se você instalar
+              agora, o ícone nasce quebrado de novo.
             </span>
           </p>
           <p className="mt-2 text-[14px] leading-relaxed text-grafite">
-            Toque abaixo para buscar a versão nova. Quando este aviso ficar verde, aí sim:{" "}
-            <b className="text-tinta">Compartilhar</b> →{" "}
+            Toque abaixo para buscar a versão nova. Quando este aviso ficar
+            verde, aí sim: <b className="text-tinta">Compartilhar</b> →{" "}
             <b className="text-tinta">Adicionar à Tela de Início</b>.
           </p>
-          <Botao tipo="primario" onClick={() => void buscarAVersaoNova()} className="mt-3 w-full">
+          <Botao
+            tipo="primario"
+            onClick={() => void buscarAVersaoNova()}
+            className="mt-3 w-full"
+          >
             Buscar a versão nova
           </Botao>
           <p className="mt-2 text-[12.5px] leading-snug text-fosco">
-            Isso só apaga o que estava guardado para abrir sem internet. Seus lançamentos não são
-            tocados — eles estão no servidor e voltam sozinhos.
+            Isso só apaga o que estava guardado para abrir sem internet. Seus
+            lançamentos não são tocados — eles estão no servidor e voltam
+            sozinhos.
           </p>
         </>
       )}
@@ -413,7 +439,11 @@ function Esqueleto({ atualizando = false }: { atualizando?: boolean }) {
       </div>
       {/* Só aparece quando há uma versão nova de verdade: num app em dia o
           esqueleto é breve e fica calado. */}
-      {atualizando && <p className="text-center text-[14px] text-grafite">Atualizando o app…</p>}
+      {atualizando && (
+        <p className="text-center text-[14px] text-grafite">
+          Atualizando o app…
+        </p>
+      )}
     </div>
   );
 }
@@ -433,12 +463,18 @@ function BarraDeLancar() {
         className="fixed inset-x-0 bottom-[var(--baixo)] z-20 px-4 lg:hidden"
       >
         <div className="mx-auto max-w-2xl">
-          <Botao tipo="primario" onClick={() => setLancando(true)} className="w-full">
+          <Botao
+            tipo="primario"
+            onClick={() => setLancando(true)}
+            className="w-full"
+          >
             Lançar
           </Botao>
         </div>
       </div>
-      {lancando && <FolhaDeLancamento data={hoje()} aoFechar={() => setLancando(false)} />}
+      {lancando && (
+        <FolhaDeLancamento data={hoje()} aoFechar={() => setLancando(false)} />
+      )}
     </>
   );
 }
@@ -461,7 +497,9 @@ function Desfazer({ acimaDaBarra }: { acimaDaBarra: boolean }) {
     <div
       style={
         {
-          "--baixo": acimaDaBarra ? ALTURA.avisoAcimaDaBarra : ALTURA.avisoSozinho,
+          "--baixo": acimaDaBarra
+            ? ALTURA.avisoAcimaDaBarra
+            : ALTURA.avisoSozinho,
         } as React.CSSProperties
       }
       // Acima da folha (z-50): apagar acontece DENTRO da folha do dia, e um
@@ -470,7 +508,8 @@ function Desfazer({ acimaDaBarra }: { acimaDaBarra: boolean }) {
     >
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-folha bg-heroi px-3.5 py-2.5 text-[13px] text-heroi-tinta shadow-cartao">
         <span className="min-w-0 truncate">
-          {ultimaAcao.tipo === "apagou" ? "Apagado" : "Lançado"}: {ultimaAcao.rotulo}
+          {ultimaAcao.tipo === "apagou" ? "Apagado" : "Lançado"}:{" "}
+          {ultimaAcao.rotulo}
         </span>
         <button
           type="button"
@@ -485,7 +524,8 @@ function Desfazer({ acimaDaBarra }: { acimaDaBarra: boolean }) {
 }
 
 function Situacao({ acimaDaBarra }: { acimaDaBarra: boolean }) {
-  const { situacao, pendentes, recusados, lancamentos, ultimaAcao } = useEstado();
+  const { situacao, pendentes, recusados, lancamentos, ultimaAcao } =
+    useEstado();
   if (situacao === "guardado" && recusados.length === 0) return null;
 
   const quantos = pendentes.length;
@@ -496,20 +536,26 @@ function Situacao({ acimaDaBarra }: { acimaDaBarra: boolean }) {
   if (situacao === "guardado") {
     const r = recusados[0];
     const l = lancamentos[r.id];
-    const quem = l ? `${l.data} · ${l.nota?.trim() || l.tipo.toLowerCase()}` : r.id;
+    const quem = l
+      ? `${l.data} · ${l.nota?.trim() || l.tipo.toLowerCase()}`
+      : r.id;
     return (
       <div
         style={
           {
-            "--baixo": acimaDaBarra ? ALTURA.avisoAcimaDaBarra : ALTURA.avisoSozinho,
+            "--baixo": acimaDaBarra
+              ? ALTURA.avisoAcimaDaBarra
+              : ALTURA.avisoSozinho,
           } as React.CSSProperties
         }
         className="fixed inset-x-0 bottom-[var(--baixo)] z-30 px-4 lg:bottom-5 lg:left-[236px]"
       >
         <div className="mx-auto max-w-2xl rounded-folha bg-cartao px-3.5 py-2.5 text-[12.5px] text-atencao shadow-cartao">
-          O servidor recusou {recusados.length === 1 ? "uma linha" : `${recusados.length} linhas`} (
-          {quem}: {r.motivo}). Ela{recusados.length === 1 ? " fica" : "s ficam"} só neste aparelho
-          até você abrir e corrigir, ou apagar.
+          O servidor recusou{" "}
+          {recusados.length === 1 ? "uma linha" : `${recusados.length} linhas`}{" "}
+          ({quem}: {r.motivo}). Ela
+          {recusados.length === 1 ? " fica" : "s ficam"} só neste aparelho até
+          você abrir e corrigir, ou apagar.
         </div>
       </div>
     );
@@ -519,7 +565,9 @@ function Situacao({ acimaDaBarra }: { acimaDaBarra: boolean }) {
     <div
       style={
         {
-          "--baixo": acimaDaBarra ? ALTURA.avisoAcimaDaBarra : ALTURA.avisoSozinho,
+          "--baixo": acimaDaBarra
+            ? ALTURA.avisoAcimaDaBarra
+            : ALTURA.avisoSozinho,
         } as React.CSSProperties
       }
       // Com o "Desfazer" na tela (seis segundos depois de lançar), este aviso
@@ -533,11 +581,15 @@ function Situacao({ acimaDaBarra }: { acimaDaBarra: boolean }) {
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-folha bg-cartao px-3.5 py-2.5 text-[12.5px] shadow-cartao">
         <span
           className={
-            situacao === "erro" || situacao === "sessao-vencida" ? "text-atencao" : "text-grafite"
+            situacao === "erro" || situacao === "sessao-vencida"
+              ? "text-atencao"
+              : "text-grafite"
           }
         >
           {RECADO_DA_SITUACAO[situacao]}
-          {quantos > 0 && situacao !== "enviando" ? ` · ${quantos} para enviar` : ""}
+          {quantos > 0 && situacao !== "enviando"
+            ? ` · ${quantos} para enviar`
+            : ""}
         </span>
         {situacao === "sessao-vencida" ? (
           // Entrar de novo é uma navegação de verdade — mas escolhida, não
@@ -572,7 +624,11 @@ function Situacao({ acimaDaBarra }: { acimaDaBarra: boolean }) {
 function useRegistrarServiceWorker() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
-    if (window.location.protocol !== "https:" && window.location.hostname !== "localhost") return;
+    if (
+      window.location.protocol !== "https:" &&
+      window.location.hostname !== "localhost"
+    )
+      return;
     navigator.serviceWorker.register("/sw.js").catch(() => {
       // Sem service worker o app continua inteiro; só não abre offline.
     });

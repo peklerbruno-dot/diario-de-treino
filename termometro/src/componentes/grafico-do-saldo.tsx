@@ -19,15 +19,31 @@ const LARGURA = 720;
 const ALTURA = 190;
 const MARGEM = { topo: 14, direita: 8, baixo: 20, esquerda: 52 };
 
-export function GraficoDoSaldo({ ano, hoje }: { ano: AnoCalculado; hoje: string }) {
+export function GraficoDoSaldo({
+  ano,
+  hoje,
+}: {
+  ano: AnoCalculado;
+  hoje: string;
+}) {
   const svg = useRef<SVGSVGElement>(null);
   const [indiceSobOToque, setIndiceSobOToque] = useState<number | null>(null);
 
   const pontos = useMemo(() => {
-    const lista: { data: string; saldoCents: number; mes: number; dia: number }[] = [];
+    const lista: {
+      data: string;
+      saldoCents: number;
+      mes: number;
+      dia: number;
+    }[] = [];
     for (const mes of ano.meses) {
       for (const dia of mes.dias) {
-        lista.push({ data: dia.data, saldoCents: dia.saldoCents, mes: mes.mes, dia: dia.dia });
+        lista.push({
+          data: dia.data,
+          saldoCents: dia.saldoCents,
+          mes: mes.mes,
+          dia: dia.dia,
+        });
       }
     }
     return lista;
@@ -51,7 +67,8 @@ export function GraficoDoSaldo({ ano, hoje }: { ano: AnoCalculado; hoje: string 
 
     const caminho = pontos
       .map(
-        (p, i) => `${i === 0 ? "M" : "L"}${paraX(i).toFixed(2)},${paraY(p.saldoCents).toFixed(2)}`,
+        (p, i) =>
+          `${i === 0 ? "M" : "L"}${paraX(i).toFixed(2)},${paraY(p.saldoCents).toFixed(2)}`,
       )
       .join(" ");
 
@@ -59,14 +76,16 @@ export function GraficoDoSaldo({ ano, hoje }: { ano: AnoCalculado; hoje: string 
   }, [pontos]);
 
   const indiceDeHoje = pontos.findIndex((p) => p.data === hoje);
-  const destacado = indiceSobOToque ?? (indiceDeHoje >= 0 ? indiceDeHoje : null);
+  const destacado =
+    indiceSobOToque ?? (indiceDeHoje >= 0 ? indiceDeHoje : null);
   const ponto = destacado !== null ? pontos[destacado] : null;
 
   function seguirODedo(e: React.PointerEvent<SVGSVGElement>) {
     const caixa = svg.current?.getBoundingClientRect();
     if (!caixa) return;
     const x = ((e.clientX - caixa.left) / caixa.width) * LARGURA;
-    const proporcao = (x - MARGEM.esquerda) / (LARGURA - MARGEM.esquerda - MARGEM.direita);
+    const proporcao =
+      (x - MARGEM.esquerda) / (LARGURA - MARGEM.esquerda - MARGEM.direita);
     const i = Math.round(proporcao * (pontos.length - 1));
     setIndiceSobOToque(Math.min(Math.max(i, 0), pontos.length - 1));
   }
@@ -81,7 +100,9 @@ export function GraficoDoSaldo({ ano, hoje }: { ano: AnoCalculado; hoje: string 
           <span className="text-[13px] text-grafite">
             <span className="tabular">{curta(ponto.data)}</span>
             {" · "}
-            <span className={`tabular ${ponto.saldoCents < 0 ? "text-atencao" : "text-tinta"}`}>
+            <span
+              className={`tabular ${ponto.saldoCents < 0 ? "text-atencao" : "text-tinta"}`}
+            >
               {comCifrao(ponto.saldoCents)}
             </span>
           </span>
@@ -104,7 +125,12 @@ export function GraficoDoSaldo({ ano, hoje }: { ano: AnoCalculado; hoje: string 
         <defs>
           {/* Só o que cai abaixo do zero é pintado de vermelho. */}
           <clipPath id="abaixoDoZero">
-            <rect x={0} y={yDoZero} width={LARGURA} height={Math.max(ALTURA - yDoZero, 0)} />
+            <rect
+              x={0}
+              y={yDoZero}
+              width={LARGURA}
+              height={Math.max(ALTURA - yDoZero, 0)}
+            />
           </clipPath>
         </defs>
 
@@ -118,7 +144,13 @@ export function GraficoDoSaldo({ ano, hoje }: { ano: AnoCalculado; hoje: string 
           strokeWidth={1}
         />
         {Math.abs(paraY(topo) - yDoZero) > 16 && (
-          <text x={0} y={paraY(topo) + 4} fontSize={11} fill="var(--fosco)" className="tabular">
+          <text
+            x={0}
+            y={paraY(topo) + 4}
+            fontSize={11}
+            fill="var(--fosco)"
+            className="tabular"
+          >
             {comCifrao(topo)}
           </text>
         )}
@@ -139,7 +171,13 @@ export function GraficoDoSaldo({ ano, hoje }: { ano: AnoCalculado; hoje: string 
         {/* O rótulo de baixo só aparece quando há espaço: com o saldo rente ao
             zero ele encostava no "R$ 0" e os dois viravam um borrão. */}
         {base < 0 && Math.abs(paraY(base) - yDoZero) > 16 && (
-          <text x={0} y={paraY(base) - 3} fontSize={11} fill="var(--fosco)" className="tabular">
+          <text
+            x={0}
+            y={paraY(base) - 3}
+            fontSize={11}
+            fill="var(--fosco)"
+            className="tabular"
+          >
             {comCifrao(base)}
           </text>
         )}
@@ -158,7 +196,12 @@ export function GraficoDoSaldo({ ano, hoje }: { ano: AnoCalculado; hoje: string 
                 stroke="var(--linha)"
                 strokeWidth={1}
               />
-              <text x={paraX(i) + 3} y={ALTURA - 6} fontSize={11} fill="var(--fosco)">
+              <text
+                x={paraX(i) + 3}
+                y={ALTURA - 6}
+                fontSize={11}
+                fill="var(--fosco)"
+              >
                 {MESES_CURTOS[mes.mes - 1]}
               </text>
             </g>
@@ -205,7 +248,8 @@ export function GraficoDoSaldo({ ano, hoje }: { ano: AnoCalculado; hoje: string 
       </svg>
 
       <p className="mt-1 text-[13px] text-fosco">
-        Arraste o dedo sobre a linha para ver um dia. O trecho vermelho é o que fica abaixo de zero.
+        Arraste o dedo sobre a linha para ver um dia. O trecho vermelho é o que
+        fica abaixo de zero.
       </p>
     </figure>
   );

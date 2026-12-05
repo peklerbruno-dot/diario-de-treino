@@ -36,7 +36,11 @@ export function Sobrescrito({
   className?: string;
 }) {
   return (
-    <p className={`sobrescrito ${escuro ? "!text-heroi-fosco" : ""} ${className}`}>{children}</p>
+    <p
+      className={`sobrescrito ${escuro ? "!text-heroi-fosco" : ""} ${className}`}
+    >
+      {children}
+    </p>
   );
 }
 
@@ -48,7 +52,9 @@ export function Titulo({
   className?: string;
 }) {
   return (
-    <h1 className={`font-titulo text-[27px] font-semibold tracking-tight ${className}`}>
+    <h1
+      className={`font-titulo text-[27px] font-semibold tracking-tight ${className}`}
+    >
       {children}
     </h1>
   );
@@ -62,7 +68,9 @@ export function Subtitulo({
   className?: string;
 }) {
   return (
-    <h2 className={`font-titulo text-[19px] font-semibold tracking-tight ${className}`}>
+    <h2
+      className={`font-titulo text-[19px] font-semibold tracking-tight ${className}`}
+    >
       {children}
     </h2>
   );
@@ -102,7 +110,12 @@ export function Dinheiro({
 
   // O sinal é a segunda pista, além da cor: quem não distingue verde de
   // vermelho continua lendo a tela.
-  const sinal = papel === "entrada" ? "+" : papel === "saida" || papel === "diario" ? "−" : "";
+  const sinal =
+    papel === "entrada"
+      ? "+"
+      : papel === "saida" || papel === "diario"
+        ? "−"
+        : "";
 
   return (
     <span className={`tabular ${cor} ${corpo} ${className}`}>
@@ -120,7 +133,8 @@ export function Selo({
   children: React.ReactNode;
   tom?: "azul" | "quieto";
 }) {
-  const estilo = tom === "azul" ? "bg-saldo text-white" : "bg-linha text-grafite";
+  const estilo =
+    tom === "azul" ? "bg-saldo text-white" : "bg-linha text-grafite";
   return (
     <span
       className={`ml-1.5 inline-block rounded-full px-[7px] py-[2px] align-[1px] text-[11px] font-bold uppercase tracking-wide ${estilo}`}
@@ -143,7 +157,9 @@ export function Campo({
     <label className="block">
       <span className="block text-[14px] text-grafite">{rotulo}</span>
       {children}
-      {dica && <span className="mt-1 block text-[12.5px] text-fosco">{dica}</span>}
+      {dica && (
+        <span className="mt-1 block text-[12.5px] text-fosco">{dica}</span>
+      )}
     </label>
   );
 }
@@ -315,7 +331,10 @@ export function Folha({
         if (e.shiftKey && (document.activeElement === primeiro || !dentro)) {
           e.preventDefault();
           ultimo.focus();
-        } else if (!e.shiftKey && (document.activeElement === ultimo || !dentro)) {
+        } else if (
+          !e.shiftKey &&
+          (document.activeElement === ultimo || !dentro)
+        ) {
           e.preventDefault();
           primeiro.focus();
         }
@@ -345,11 +364,16 @@ export function Folha({
         aria-modal="true"
         aria-labelledby={tituloId}
         className="relative max-h-[92svh] w-full max-w-2xl overflow-y-auto rounded-t-[26px] bg-papel px-4 pt-3"
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)" }}
+        style={{
+          paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
+        }}
       >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-regua" />
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id={tituloId} className="font-titulo text-[21px] font-semibold tracking-tight">
+          <h2
+            id={tituloId}
+            className="font-titulo text-[21px] font-semibold tracking-tight"
+          >
             {titulo}
           </h2>
           <button
@@ -390,7 +414,11 @@ export function Linha({
           linha, que é o que se lê. */}
       <span className="min-w-0 text-[14px] text-grafite">
         {rotulo}
-        {detalhe && <span className="block text-[12px] leading-snug text-fosco">{detalhe}</span>}
+        {detalhe && (
+          <span className="block text-[12px] leading-snug text-fosco">
+            {detalhe}
+          </span>
+        )}
       </span>
       {children}
     </div>
@@ -407,7 +435,9 @@ export function Aviso({
   return (
     <div
       className={`rounded-folha p-3.5 text-[14.5px] leading-relaxed shadow-baixa ${
-        tom === "atencao" ? "bg-cartao text-tinta ring-1 ring-atencao" : "bg-cartao text-grafite"
+        tom === "atencao"
+          ? "bg-cartao text-tinta ring-1 ring-atencao"
+          : "bg-cartao text-grafite"
       }`}
     >
       {children}

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  aindaNaFatura,
   cicloDaCompra,
+  nasceNoCredito,
   idDaSaidaDaFatura,
   escreverCartao,
   faturasDoCartao,
   lerCartao,
   planoDaFatura,
   type Cartao,
+  type Fatura,
 } from "./fatura";
 import type { Lancamento } from "./tipos";
 
@@ -55,7 +58,11 @@ describe("de qual fatura é a compra", () => {
 
   it("vencimento depois do fechamento cai no mesmo mês", () => {
     const c = cicloDaCompra("2026-10-03", { fechaDia: 5, venceDia: 12 });
-    expect(c).toEqual({ id: "2026-10", fechamento: "2026-10-05", vencimento: "2026-10-12" });
+    expect(c).toEqual({
+      id: "2026-10",
+      fechamento: "2026-10-05",
+      vencimento: "2026-10-12",
+    });
   });
 
   it("vira o ano", () => {
@@ -67,9 +74,9 @@ describe("de qual fatura é a compra", () => {
   });
 
   it("dia 31 num mês de 30 cai no último dia", () => {
-    expect(cicloDaCompra("2026-04-10", { fechaDia: 31, venceDia: 10 }).fechamento).toBe(
-      "2026-04-30",
-    );
+    expect(
+      cicloDaCompra("2026-04-10", { fechaDia: 31, venceDia: 10 }).fechamento,
+    ).toBe("2026-04-30");
   });
 });
 
@@ -93,10 +100,14 @@ describe("as faturas", () => {
 
   it("aberta até o fechamento, fechada depois", () => {
     expect(
-      faturasDoCartao(lista, nubank, "2026-10-21").find((x) => x.id === "2026-10")?.estado,
+      faturasDoCartao(lista, nubank, "2026-10-21").find(
+        (x) => x.id === "2026-10",
+      )?.estado,
     ).toBe("aberta");
     expect(
-      faturasDoCartao(lista, nubank, "2026-10-26").find((x) => x.id === "2026-10")?.estado,
+      faturasDoCartao(lista, nubank, "2026-10-26").find(
+        (x) => x.id === "2026-10",
+      )?.estado,
     ).toBe("fechada");
   });
 
@@ -109,8 +120,9 @@ describe("as faturas", () => {
       previsto: false,
     } as Lancamento;
     expect(
-      faturasDoCartao([...lista, paga], nubank, "2026-11-06").find((x) => x.id === "2026-10")
-        ?.estado,
+      faturasDoCartao([...lista, paga], nubank, "2026-11-06").find(
+        (x) => x.id === "2026-10",
+      )?.estado,
     ).toBe("paga");
   });
 });
@@ -124,8 +136,18 @@ describe("cada pessoa tem o seu id de fatura", () => {
 
   it("o plano de um convidado não mexe na fatura do dono", () => {
     const compras = [compra("a", "2026-10-05", 4000)];
-    const doDono = planoDaFatura(compras, nubank, "2026-10-21T12:00:00Z", "dono").salvar[0];
-    const doConvidado = planoDaFatura([...compras, doDono], nubank, "2026-10-21T12:00:00Z", "u1");
+    const doDono = planoDaFatura(
+      compras,
+      nubank,
+      "2026-10-21T12:00:00Z",
+      "dono",
+    ).salvar[0];
+    const doConvidado = planoDaFatura(
+      [...compras, doDono],
+      nubank,
+      "2026-10-21T12:00:00Z",
+      "u1",
+    );
     expect(doConvidado.salvar[0].id).toBe("fatura-u1-2026-10");
     expect(doConvidado.apagar).toEqual([]);
   });
@@ -133,7 +155,10 @@ describe("cada pessoa tem o seu id de fatura", () => {
 
 describe("a saída prevista da fatura", () => {
   const agora = "2026-10-21T12:00:00Z";
-  const compras = [compra("a", "2026-10-05", 4000), compra("b", "2026-10-20", 5000)];
+  const compras = [
+    compra("a", "2026-10-05", 4000),
+    compra("b", "2026-10-20", 5000),
+  ];
 
   it("nasce no vencimento com o total", () => {
     const { salvar, apagar } = planoDaFatura(compras, nubank, agora);
@@ -152,25 +177,35 @@ describe("a saída prevista da fatura", () => {
   it("acompanha as compras novas", () => {
     const existente = planoDaFatura(compras, nubank, agora).salvar[0];
     const mais = [...compras, compra("c", "2026-10-22", 1000), existente];
-    expect(planoDaFatura(mais, nubank, agora).salvar[0].valorCents).toBe(10_000);
+    expect(planoDaFatura(mais, nubank, agora).salvar[0].valorCents).toBe(
+      10_000,
+    );
   });
 
   it("não mexe se já está certa", () => {
     const existente = planoDaFatura(compras, nubank, agora).salvar[0];
-    expect(planoDaFatura([...compras, existente], nubank, agora).salvar).toEqual([]);
+    expect(
+      planoDaFatura([...compras, existente], nubank, agora).salvar,
+    ).toEqual([]);
   });
 
   it("não recria a que foi apagada nem mexe na que já foi paga", () => {
     const base = planoDaFatura(compras, nubank, agora).salvar[0];
     const apagada = { ...base, apagadoEm: "2026-10-22T00:00:00Z" };
     const paga = { ...base, previsto: false, valorCents: 8800 };
-    expect(planoDaFatura([...compras, apagada], nubank, agora).salvar).toEqual([]);
+    expect(planoDaFatura([...compras, apagada], nubank, agora).salvar).toEqual(
+      [],
+    );
     expect(planoDaFatura([...compras, paga], nubank, agora).salvar).toEqual([]);
   });
 
   it("a que o app apagou por ficar vazia volta quando houver compra de novo", () => {
     const base = planoDaFatura(compras, nubank, agora).salvar[0];
-    const vazia = { ...base, apagadoEm: "2026-10-22T00:00:00Z", fixoId: "fatura-vazia" };
+    const vazia = {
+      ...base,
+      apagadoEm: "2026-10-22T00:00:00Z",
+      fixoId: "fatura-vazia",
+    };
     const { salvar } = planoDaFatura([...compras, vazia], nubank, agora);
     expect(salvar).toHaveLength(1);
     expect(salvar[0]).toMatchObject({
@@ -183,9 +218,38 @@ describe("a saída prevista da fatura", () => {
 
   it("fatura que ficou sem compra perde a previsão", () => {
     const existente = planoDaFatura(compras, nubank, agora).salvar[0];
-    const semCompras = compras.map((c) => ({ ...c, apagadoEm: "2026-10-22T00:00:00Z" }));
-    expect(planoDaFatura([...semCompras, existente], nubank, agora).apagar).toEqual([
-      "fatura-2026-10",
-    ]);
+    const semCompras = compras.map((c) => ({
+      ...c,
+      apagadoEm: "2026-10-22T00:00:00Z",
+    }));
+    expect(
+      planoDaFatura([...semCompras, existente], nubank, agora).apagar,
+    ).toEqual(["fatura-2026-10"]);
+  });
+});
+
+describe("aindaNaFatura e nasceNoCredito", () => {
+  const f = (
+    vencimento: string,
+    totalCents: number,
+    estado: "aberta" | "fechada" | "paga",
+  ) => ({ vencimento, totalCents, estado, compras: [] }) as unknown as Fatura;
+
+  it("soma só o que ainda vai sair depois da data", () => {
+    const faturas = [
+      f("2026-12-05", 10000, "fechada"), // vence hoje: já está no saldo
+      f("2027-01-05", 25000, "aberta"),
+      f("2026-11-05", 99900, "paga"),
+    ];
+    expect(aindaNaFatura(faturas, "2026-12-05")).toBe(25000);
+    expect(aindaNaFatura(faturas, "2026-11-30")).toBe(35000);
+    expect(aindaNaFatura(faturas, "2027-01-31")).toBe(0);
+  });
+
+  it("o crédito só é o padrão com cartão cadastrado", () => {
+    expect(nasceNoCredito(undefined, false)).toBe(false);
+    expect(nasceNoCredito("credito", false)).toBe(false);
+    expect(nasceNoCredito(undefined, true)).toBe(true);
+    expect(nasceNoCredito("debito", true)).toBe(false);
   });
 });

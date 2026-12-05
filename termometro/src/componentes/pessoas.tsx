@@ -43,8 +43,8 @@ export function PessoasDoApp() {
     <section className="mt-6">
       <Subtitulo>Pessoas</Subtitulo>
       <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-        Convide alguém para usar o app com as próprias contas. A conta da pessoa começa do zero, e
-        ninguém vê a de ninguém — nem você a dela.
+        Convide alguém para usar o app com as próprias contas. A conta da pessoa
+        começa do zero, e ninguém vê a de ninguém — nem você a dela.
       </p>
 
       <form
@@ -71,7 +71,12 @@ export function PessoasDoApp() {
       >
         <div className="flex-1">
           <Campo rotulo="Nome de quem você vai convidar">
-            <CampoDeTexto valor={nome} aoMudar={setNome} maxLength={40} placeholder="Ana" />
+            <CampoDeTexto
+              valor={nome}
+              aoMudar={setNome}
+              maxLength={40}
+              placeholder="Ana"
+            />
           </Campo>
         </div>
         <Botao submit disabled={esperando || !nome.trim()}>
@@ -127,11 +132,15 @@ function UmaPessoa({
   return (
     <div className="border-b border-linha py-3 last:border-b-0">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate text-[16px] font-medium">{pessoa.nome}</span>
+        <span className="min-w-0 truncate text-[16px] font-medium">
+          {pessoa.nome}
+        </span>
         <span className="shrink-0 text-[13px] text-fosco">{situacao}</span>
       </div>
 
-      {mostrandoConvite && convite && <LinkDoConvite nome={pessoa.nome} token={convite.token} />}
+      {mostrandoConvite && convite && (
+        <LinkDoConvite nome={pessoa.nome} token={convite.token} />
+      )}
 
       {erro && (
         <p role="alert" className="mt-2 text-[14px] text-atencao">
@@ -142,7 +151,8 @@ function UmaPessoa({
       {removendo ? (
         <div className="mt-2">
           <p className="text-[14px] leading-relaxed text-atencao">
-            Remover {pessoa.nome} apaga a conta e tudo o que foi lançado nela. Não tem volta.
+            Remover {pessoa.nome} apaga a conta e tudo o que foi lançado nela.
+            Não tem volta.
           </p>
           <div className="mt-2 flex gap-2">
             <Botao
@@ -163,7 +173,10 @@ function UmaPessoa({
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
           {convite && !mostrandoConvite ? (
-            <Botao onClick={() => aoAbrir(convite.token)} className="!min-h-[40px] !text-[14.5px]">
+            <Botao
+              onClick={() => aoAbrir(convite.token)}
+              className="!min-h-[40px] !text-[14.5px]"
+            >
               Ver o convite
             </Botao>
           ) : (
@@ -182,7 +195,9 @@ function UmaPessoa({
                 }}
                 className="!min-h-[40px] !text-[14.5px]"
               >
-                {pessoa.ativa ? "Perdeu o código? Novo convite" : "Novo convite"}
+                {pessoa.ativa
+                  ? "Perdeu o código? Novo convite"
+                  : "Novo convite"}
               </Botao>
             )
           )}
@@ -203,7 +218,8 @@ function LinkDoConvite({ nome, token }: { nome: string; token: string }) {
   const [copiou, setCopiou] = useState(false);
   const endereco = `${window.location.origin}/convite/${token}`;
   const recado = `Oi, ${nome}! Te convidei para o Finanças do BP, o app que eu uso para as minhas contas. Abra este link no iPhone (no Safari) e toque em "Criar meu acesso": ${endereco}`;
-  const podeCompartilhar = typeof navigator !== "undefined" && "share" in navigator;
+  const podeCompartilhar =
+    typeof navigator !== "undefined" && "share" in navigator;
 
   return (
     <div className="mt-2 rounded-folha bg-papel p-3">
@@ -217,7 +233,9 @@ function LinkDoConvite({ nome, token }: { nome: string; token: string }) {
         {podeCompartilhar && (
           <Botao
             tipo="primario"
-            onClick={() => void navigator.share({ text: recado }).catch(() => {})}
+            onClick={() =>
+              void navigator.share({ text: recado }).catch(() => {})
+            }
             className="!min-h-[40px] !text-[14.5px]"
           >
             Mandar
@@ -257,8 +275,9 @@ export function MeuAcesso() {
     <section className="mt-6">
       <Subtitulo>Meu código de acesso</Subtitulo>
       <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-        É com ele que você entra em outro aparelho. Se perdeu, gere um novo aqui — o antigo deixa de
-        valer na hora, e se você montou o atalho da Siri, troque o código nele também.
+        É com ele que você entra em outro aparelho. Se perdeu, gere um novo aqui
+        — o antigo deixa de valer na hora, e se você montou o atalho da Siri,
+        troque o código nele também.
       </p>
       {codigo ? (
         <div className="mt-3">

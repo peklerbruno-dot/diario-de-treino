@@ -68,7 +68,9 @@ export function Calendario({
                 {dia.dia}
               </span>
 
-              <span className={`tabular mt-0.5 block leading-[1.35] ${futuro ? "opacity-60" : ""}`}>
+              <span
+                className={`tabular mt-0.5 block leading-[1.35] ${futuro ? "opacity-60" : ""}`}
+              >
                 {dia.entradaCents > 0 && (
                   <span className="block text-[10.5px] text-entrada lg:text-[11px]">
                     +{emReais(dia.entradaCents)}
@@ -92,7 +94,9 @@ export function Calendario({
                     encurtado é honesto sobre ser aproximado ("145 mil"), e o
                     exato está a um toque, na folha do dia. */}
                 <span className="lg:hidden">{curtinho(dia.saldoCents)}</span>
-                <span className="hidden lg:inline">{emReais(dia.saldoCents)}</span>
+                <span className="hidden lg:inline">
+                  {emReais(dia.saldoCents)}
+                </span>
               </span>
             </button>
           );
@@ -109,8 +113,10 @@ export function Calendario({
 function curtinho(centavos: number): string {
   const reais = Math.round(Math.abs(centavos) / 100);
   const sinal = centavos < 0 ? "−" : "";
-  if (reais >= 1_000_000) return `${sinal}${(reais / 1_000_000).toFixed(1).replace(".", ",")} mi`;
+  if (reais >= 1_000_000)
+    return `${sinal}${(reais / 1_000_000).toFixed(1).replace(".", ",")} mi`;
   if (reais >= 10_000) return `${sinal}${Math.round(reais / 1000)} mil`;
-  if (reais >= 1_000) return `${sinal}${(reais / 1000).toFixed(1).replace(".", ",")} mil`;
+  if (reais >= 1_000)
+    return `${sinal}${(reais / 1000).toFixed(1).replace(".", ",")} mil`;
   return `${sinal}${reais}`;
 }

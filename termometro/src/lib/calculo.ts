@@ -126,7 +126,8 @@ export function previstosSubstituidos(
   const ids = new Set<string>();
   for (const l of lancamentos) {
     if (!vivo(l) || l.tipo !== "DIARIO" || !l.previsto) continue;
-    if (comGastoReal.has(l.data) || (hoje !== undefined && l.data <= hoje)) ids.add(l.id);
+    if (comGastoReal.has(l.data) || (hoje !== undefined && l.data <= hoje))
+      ids.add(l.id);
   }
   return ids;
 }
@@ -183,7 +184,9 @@ export function calcularAno(opcoes: {
       let d = 0;
       let c = 0;
       let previstoNoDia = false;
-      const diarioSubstituido = doDia.some((l) => l.tipo === "DIARIO" && !l.previsto);
+      const diarioSubstituido = doDia.some(
+        (l) => l.tipo === "DIARIO" && !l.previsto,
+      );
       // A estimativa de um dia que já chegou (hoje, ontem) não gasta nada: só o
       // que foi lançado conta. Do dia seguinte em diante ela é a melhor
       // previsão que existe e volta a valer.
@@ -253,20 +256,27 @@ export function calcularAno(opcoes: {
         mediaDiariaCents: Math.round(diario / quantosDias),
         entradaPropriaCents: entradaPropria,
         investidoCents: investido,
-        investidoPercent: entradaPropria > 0 ? (investido / entradaPropria) * 100 : null,
+        investidoPercent:
+          entradaPropria > 0 ? (investido / entradaPropria) * 100 : null,
         performanceCents: entradas - saidaTotal,
         aptoCents: apto,
-        aptoParteDoOutroCents: Math.round((apto * ajustes.rateioAptoPercent) / 100),
+        aptoParteDoOutroCents: Math.round(
+          (apto * ajustes.rateioAptoPercent) / 100,
+        ),
         saldoAberturaCents: saldoAbertura,
         saldoFechamentoCents: saldo,
-        saldoMinimoCents: saldoMinimo === Number.POSITIVE_INFINITY ? saldoAbertura : saldoMinimo,
+        saldoMinimoCents:
+          saldoMinimo === Number.POSITIVE_INFINITY
+            ? saldoAbertura
+            : saldoMinimo,
         diaDoSaldoMinimo,
         temPrevisto,
       },
     });
   }
 
-  const soma = (pegar: (m: MesCalculado) => number) => meses.reduce((t, m) => t + pegar(m), 0);
+  const soma = (pegar: (m: MesCalculado) => number) =>
+    meses.reduce((t, m) => t + pegar(m), 0);
 
   return {
     ano,
@@ -336,7 +346,10 @@ export function calcularAnoEncadeado(opcoes: {
   let calculado = calcularAno({
     ano: primeiro,
     lancamentos,
-    ajustes: { saldoInicialCents: saldosIniciais[primeiro] ?? 0, rateioAptoPercent },
+    ajustes: {
+      saldoInicialCents: saldosIniciais[primeiro] ?? 0,
+      rateioAptoPercent,
+    },
     hoje,
   });
 
@@ -355,7 +368,10 @@ export function calcularAnoEncadeado(opcoes: {
   return calculado;
 }
 
-export function primeiroDiaNoVermelho(ano: AnoCalculado, apartirDe: string): DiaCalculado | null {
+export function primeiroDiaNoVermelho(
+  ano: AnoCalculado,
+  apartirDe: string,
+): DiaCalculado | null {
   for (const mes of ano.meses) {
     for (const dia of mes.dias) {
       if (dia.data < apartirDe) continue;
@@ -414,7 +430,9 @@ export function gerarPrevisao(opcoes: {
     mesJaTem.add(`${l.fixoId}|${l.data.slice(0, 7)}`);
   }
 
-  const fixos = opcoes.fixos.filter((f) => !f.apagadoEm && f.ativo !== false && f.valorCents > 0);
+  const fixos = opcoes.fixos.filter(
+    (f) => !f.apagadoEm && f.ativo !== false && f.valorCents > 0,
+  );
   const novos: Lancamento[] = [];
 
   const inicio = partesDaData(de);
@@ -436,7 +454,8 @@ export function gerarPrevisao(opcoes: {
           const data = montarData(ano, mes, dia);
           if (data < de || data > ate) continue;
           if (jaExiste.has(`${fixo.id}|${data}`)) continue;
-          if (umaPorMes && mesJaTem.has(`${fixo.id}|${data.slice(0, 7)}`)) continue;
+          if (umaPorMes && mesJaTem.has(`${fixo.id}|${data.slice(0, 7)}`))
+            continue;
           jaExiste.add(`${fixo.id}|${data}`);
           mesJaTem.add(`${fixo.id}|${data.slice(0, 7)}`);
 
@@ -486,7 +505,12 @@ export interface SobraPorDia {
   gastoDeHojeCents: number;
 }
 
-export function sobraPorDia(ano: AnoCalculado, hoje: string): SobraPorDia | null {
+export function sobraPorDia(
+  ano: AnoCalculado,
+  hoje: string,
+  /** O que já foi comprado no crédito e vai sair depois do fim do mês: não é dinheiro livre. */
+  comprometidoCents = 0,
+): SobraPorDia | null {
   const dia = diaDoAno(ano, hoje);
   if (!dia) return null;
   const { mes } = partesDaData(hoje);
@@ -504,14 +528,20 @@ export function sobraPorDia(ano: AnoCalculado, hoje: string): SobraPorDia | null
     .flatMap((d) => d.lancamentos)
     .filter((l) => l.tipo === "DIARIO" && l.previsto)
     .reduce((t, l) => t + l.valorCents, 0);
-  const fechamentoCents = doMes.totais.saldoFechamentoCents + diarioPrevistoRestante;
+  const fechamentoCents =
+    doMes.totais.saldoFechamentoCents +
+    diarioPrevistoRestante -
+    comprometidoCents;
 
   const gastoDeHojeCents = dia.lancamentos
     .filter((l) => l.tipo === "DIARIO" && !l.previsto && !l.credito)
     .reduce((t, l) => t + l.valorCents, 0);
 
   return {
-    porDiaCents: fechamentoCents > 0 ? Math.floor(fechamentoCents / diasRestantes / 100) * 100 : 0,
+    porDiaCents:
+      fechamentoCents > 0
+        ? Math.floor(fechamentoCents / diasRestantes / 100) * 100
+        : 0,
     diasRestantes,
     fechamentoCents,
     noVermelho: fechamentoCents < 0,
@@ -527,13 +557,18 @@ export function sobraPorDia(ano: AnoCalculado, hoje: string): SobraPorDia | null
  * conferência da tela Hoje — mais antigo primeiro, que é o que está mais
  * errado há mais tempo.
  */
-export function previstosVencidos(lancamentos: readonly Lancamento[], hoje: string): Lancamento[] {
+export function previstosVencidos(
+  lancamentos: readonly Lancamento[],
+  hoje: string,
+): Lancamento[] {
   // A estimativa do diário (os R$ 60) não entra aqui: ela já não conta no saldo
   // dos dias que passaram, então perguntar "aconteceu mesmo?" de cada um é só
   // barulho, e "aconteceram todos" viraria dezenas de gastos que ninguém fez.
   // Dá para confirmar um deles, se for o caso, na folha do dia.
   return lancamentos
-    .filter((l) => vivo(l) && l.previsto && l.tipo !== "DIARIO" && l.data <= hoje)
+    .filter(
+      (l) => vivo(l) && l.previsto && l.tipo !== "DIARIO" && l.data <= hoje,
+    )
     .sort((a, b) => a.data.localeCompare(b.data));
 }
 
