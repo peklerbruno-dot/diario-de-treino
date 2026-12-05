@@ -119,7 +119,7 @@ export function TelaDeHoje() {
         <div>
           <Cartao escuro className="mt-4 px-5 py-4">
             <Sobrescrito escuro>
-              {aindaAgora > 0 ? "Na conta" : "Saldo agora"}
+              {aindaAgora > 0 ? "Livre" : "Saldo agora"}
               {atualizando && (
                 <span className="ml-2 normal-case tracking-normal">
                   atualizando…
@@ -129,17 +129,20 @@ export function TelaDeHoje() {
             <p
               className={`mt-1 transition-opacity ${atualizando ? "opacity-40" : ""}`}
             >
-              <Dinheiro cents={doDia.saldoCents} tamanho="gigante" />
+              <Dinheiro
+                cents={aindaAgora > 0 ? livreAgoraCents : doDia.saldoCents}
+                tamanho="gigante"
+              />
             </p>
             {aindaAgora > 0 && (
-              <p className="mt-2 text-[14px] text-heroi-fosco">
-                Livre depois da fatura:{" "}
-                <b
-                  className={`tabular whitespace-nowrap text-[17px] ${
-                    livreAgoraCents < 0 ? "text-atencao" : "text-heroi-tinta"
-                  }`}
-                >
-                  {comCifrao(livreAgoraCents)}
+              <p className="mt-2 text-[13px] text-heroi-fosco">
+                Na conta{" "}
+                <b className="tabular whitespace-nowrap text-heroi-tinta">
+                  {comCifrao(doDia.saldoCents)}
+                </b>
+                {" · "}na fatura{" "}
+                <b className="tabular whitespace-nowrap text-heroi-tinta">
+                  {comCifrao(aindaAgora)}
                 </b>
               </p>
             )}

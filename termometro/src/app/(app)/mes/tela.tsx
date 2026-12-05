@@ -1,9 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Calendario } from "@/componentes/calendario";
-import { FolhaDeLancamento } from "@/componentes/folha-de-lancamento";
 import { FolhaDoDia } from "@/componentes/folha-do-dia";
 import { IconeCalendario, IconeLista } from "@/componentes/icones";
 import {
@@ -27,7 +25,12 @@ import {
 } from "@/lib/datas";
 import { comCifrao, emReais } from "@/lib/dinheiro";
 import { classeDoSaldo, corDoSaldo, faixaDoMes } from "@/lib/escala";
-import { CHAVE_DO_CARTAO, lerCartao } from "@/lib/fatura";
+import {
+  CHAVE_DO_CARTAO,
+  faturaPorDia,
+  lerCartao,
+  type DiaDeFatura,
+} from "@/lib/fatura";
 import { lancamentosVivos } from "@/lib/loja";
 
 type Visao = "lista" | "calendario";
@@ -44,12 +47,22 @@ export function TelaDoMes() {
   const [mes, setMes] = useState(inicial.mes);
   const [visao, setVisao] = useState<Visao>("lista");
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
-  const [creditoEm, setCreditoEm] = useState<string | null>(null);
-  const router = useRouter();
 
   const estado = useEstado();
   const anoCalculado = useAnoCalculado(ano);
   const doMes = anoCalculado.meses[mes - 1];
+  const cartao = lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor);
+  // Dia a dia: o que está na fatura em aberto e o que sobra livre. Sem cartão
+  // cadastrado não há fatura, e a tabela continua a de sempre.
+  const faturas = cartao
+    ? faturaPorDia(
+        doMes.dias.map((d) => d.data),
+        doMes.dias.map((d) => d.saldoCents),
+        lancamentosVivos(estado),
+        cartao,
+        estado.usuario?.id ?? "dono",
+      )
+    : null;
 
   const diaSelecionado = diaAberto
     ? doMes.dias.find((d) => d.data === diaAberto)
@@ -105,13 +118,7 @@ export function TelaDoMes() {
               mes={doMes}
               hoje={agora}
               aoAbrirDia={(d) => setDiaAberto(d.data)}
-              aoLancarCredito={(d) =>
-                // Sem cartão cadastrado a compra sumiria do saldo e de qualquer
-                // fatura: primeiro se cadastram os dias de fechamento e vencimento.
-                lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor)
-                  ? setCreditoEm(d.data)
-                  : router.push("/fatura")
-              }
+              faturas={faturas}
             />
           ) : (
             <Calendario
@@ -127,14 +134,6 @@ export function TelaDoMes() {
         </div>
       </div>
 
-      {creditoEm && (
-        <FolhaDeLancamento
-          data={creditoEm}
-          tipoInicial="DIARIO"
-          noCredito
-          aoFechar={() => setCreditoEm(null)}
-        />
-      )}
       {diaSelecionado && (
         <FolhaDoDia dia={diaSelecionado} aoFechar={() => setDiaAberto(null)} />
       )}
@@ -184,19 +183,59 @@ function AlternarVisao({
  * Célula vazia quer dizer zero, como na planilha. O travessão que havia ali
  * antes era ruído repetido trinta vezes: o olho já lê o branco como "não teve".
  */
+type UltimaColuna = "livre" | "conta" | "fatura";
+const CHAVE_DA_COLUNA = "financas-bp:coluna-final";
+const ROTULO_DA_COLUNA: Record<UltimaColuna, string> = {
+  livre: "Livre",
+  conta: "Conta",
+  fatura: "Fatura",
+};
+
+function lerColuna(): UltimaColuna {
+  try {
+    const v = window.localStorage.getItem(CHAVE_DA_COLUNA);
+    if (v === "livre" || v === "conta" || v === "fatura") return v;
+  } catch {
+    // Sem armazenamento, vale o padrão.
+  }
+  return "livre";
+}
+
 function ListaDeDias({
   mes,
   hoje: agora,
   aoAbrirDia,
-  aoLancarCredito,
+  faturas,
 }: {
   mes: MesCalculado;
   hoje: string;
   aoAbrirDia: (dia: DiaCalculado) => void;
-  aoLancarCredito: (dia: DiaCalculado) => void;
+  /** Nulo quando não há cartão cadastrado. */
+  faturas: DiaDeFatura[] | null;
 }) {
   const linhaDeHoje = useRef<HTMLTableRowElement>(null);
-  const faixa = faixaDoMes(mes.dias.map((d) => d.saldoCents));
+  const [escolhida, setEscolhida] = useState<UltimaColuna>("livre");
+  useEffect(() => setEscolhida(lerColuna()), []);
+  const ultima: UltimaColuna = faturas ? escolhida : "conta";
+
+  const valorDaUltima = (i: number) =>
+    ultima === "fatura"
+      ? faturas![i].faturaCents
+      : ultima === "livre"
+        ? faturas![i].livreCents
+        : mes.dias[i].saldoCents;
+  const faixa = faixaDoMes(
+    mes.dias.map((_, i) => (ultima === "fatura" ? 0 : valorDaUltima(i))),
+  );
+
+  function escolher(c: UltimaColuna) {
+    setEscolhida(c);
+    try {
+      window.localStorage.setItem(CHAVE_DA_COLUNA, c);
+    } catch {
+      // A escolha vale até fechar a tela.
+    }
+  }
 
   // A lista abre no dia de hoje, e não no dia 1º: quem abre o app está quase
   // sempre olhando para agora, e rolar dezessete linhas toda vez cansa.
@@ -204,154 +243,177 @@ function ListaDeDias({
     linhaDeHoje.current?.scrollIntoView({ block: "center" });
   }, [mes.mes, mes.ano]);
 
+  const naFatura = faturas ? faturas[faturas.length - 1].faturaCents : 0;
+
   return (
-    // Rola de lado quando não cabe: em 320px a coluna Saldo ficava cortada
-    // fora da tela, sem nenhum jeito de alcançá-la.
-    <div className="fileira overflow-y-hidden rounded-cartao bg-cartao px-2 pb-1 pt-2.5 shadow-cartao">
-      {/* Larguras em proporção, e não conforme o conteúdo. Deixada solta, a
-          coluna do dia engolia toda a sobra numa tela de computador e os
-          números acabavam espalhados na borda direita, longe do dia a que
-          pertencem. Em proporção, a tabela tem a mesma forma no celular e na
-          tela grande. */}
-      {/* 360 px é o piso para as proporções acima caberem sem espremer nada: o
-          maior saldo ("196.438") pede uns 79 px, que são os 22% da coluna. Numa
-          tela mais estreita a tabela rola por dentro do cartão, e o resto do app
-          fica parado. */}
-      <table className="tabular w-full min-w-[340px] table-fixed border-collapse">
-        <colgroup>
-          <col className="w-[17%]" />
-          <col className="w-[15%]" />
-          <col className="w-[15%]" />
-          <col className="w-[13%]" />
-          <col className="w-[14%]" />
-          <col className="w-[26%]" />
-        </colgroup>
-        <thead>
-          <tr className="text-[10px] uppercase tracking-wide text-fosco">
-            <th scope="col" className="pb-2 pl-1.5 text-left font-medium">
-              Dia
-            </th>
-            <th scope="col" className="pb-2 pl-1 text-right font-medium">
-              Entrada
-            </th>
-            <th scope="col" className="pb-2 pl-1 text-right font-medium">
-              Saída
-            </th>
-            <th scope="col" className="pb-2 pl-1 text-right font-medium">
-              Diário
-            </th>
-            <th scope="col" className="pb-2 pl-1 text-right font-medium">
-              Crédito
-            </th>
-            <th scope="col" className="pb-2 pl-1 pr-1.5 text-right font-medium">
-              Saldo
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {mes.dias.map((dia) => {
-            const ehHoje = dia.data === agora;
-            const futuro = dia.data > agora;
-            const cor = classeDoSaldo(corDoSaldo(dia.saldoCents, faixa));
-            return (
-              // A linha inteira abre o dia — o número, qualquer valor, o saldo,
-              // e o branco entre eles. Quando só dois pedaços respondiam ao
-              // toque, o resto da linha parecia app quebrado: a mesma linha,
-              // dois lugares que funcionam e três que não.
-              //
-              // O clique mora aqui, e o botão do dia fica sem ação própria: ele
-              // existe para o teclado e o leitor de tela terem um alvo com
-              // nome, e o clique dele sobe até a linha. Cinco botões por linha
-              // fariam o leitor de tela anunciar cinco vezes a mesma coisa.
-              <tr
-                key={dia.data}
-                ref={ehHoje ? linhaDeHoje : undefined}
-                onClick={() => aoAbrirDia(dia)}
-                className="cursor-pointer hover:bg-papel"
+    <>
+      {faturas && (
+        <div
+          className="mb-2 flex items-center gap-2 text-[12.5px] text-fosco"
+          role="group"
+          aria-label="O que mostrar na última coluna"
+        >
+          <span>Última coluna</span>
+          {(["livre", "conta", "fatura"] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={ultima === c}
+              onClick={() => escolher(c)}
+              className={`min-h-[44px] rounded-full px-3.5 text-[13.5px] shadow-baixa ${
+                ultima === c
+                  ? "bg-heroi font-semibold text-heroi-tinta"
+                  : "bg-cartao text-tinta"
+              }`}
+            >
+              {ROTULO_DA_COLUNA[c]}
+            </button>
+          ))}
+        </div>
+      )}
+      {/* Rola de lado quando não cabe: em 320px a última coluna ficava cortada
+          fora da tela, sem nenhum jeito de alcançá-la. */}
+      <div className="fileira overflow-y-hidden rounded-cartao bg-cartao px-2 pb-1 pt-2.5 shadow-cartao">
+        {/* Larguras em proporção, e não conforme o conteúdo: deixada solta, a
+            coluna do dia engolia toda a sobra numa tela de computador. */}
+        <table className="tabular w-full min-w-[340px] table-fixed border-collapse">
+          <colgroup>
+            {(faturas
+              ? [
+                  "w-[17%]",
+                  "w-[15%]",
+                  "w-[15%]",
+                  "w-[13%]",
+                  "w-[14%]",
+                  "w-[26%]",
+                ]
+              : ["w-[23%]", "w-[19%]", "w-[19%]", "w-[17%]", "w-[22%]"]
+            ).map((w, i) => (
+              <col key={i} className={w} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr
+              className={`text-[10px] uppercase text-fosco ${faturas ? "tracking-tight" : "tracking-wide"}`}
+            >
+              <th scope="col" className="pb-2 pl-1.5 text-left font-medium">
+                Dia
+              </th>
+              <th scope="col" className="pb-2 pl-1 text-right font-medium">
+                Entrada
+              </th>
+              <th scope="col" className="pb-2 pl-1 text-right font-medium">
+                Saída
+              </th>
+              <th scope="col" className="pb-2 pl-1 text-right font-medium">
+                {faturas ? "Pix/Déb" : "Diário"}
+              </th>
+              {faturas && (
+                <th scope="col" className="pb-2 pl-1 text-right font-medium">
+                  Crédito
+                </th>
+              )}
+              <th
+                scope="col"
+                className="pb-2 pl-1 pr-1.5 text-right font-medium"
               >
-                <td className="py-[3px] pl-1.5 pr-1">
-                  <button
-                    type="button"
-                    aria-label={`${ehHoje ? "Hoje, dia" : "Dia"} ${dia.dia}, ${nomeDoDiaDaSemana(
-                      dia.data,
-                    )}. Saldo ${comCifrao(dia.saldoCents)}. Abrir para lançar ou conferir.`}
-                    className="flex w-full py-1 text-left text-[13.5px]"
-                  >
+                {ROTULO_DA_COLUNA[ultima]}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {mes.dias.map((dia, i) => {
+              const ehHoje = dia.data === agora;
+              const futuro = dia.data > agora;
+              const valor = valorDaUltima(i);
+              const cor = classeDoSaldo(corDoSaldo(valor, faixa));
+              return (
+                // A linha inteira abre o dia — o número, qualquer valor, o saldo,
+                // e o branco entre eles. O clique mora aqui, e o botão do dia fica
+                // sem ação própria: ele existe para o teclado e o leitor de tela
+                // terem um alvo com nome, e o clique dele sobe até a linha.
+                <tr
+                  key={dia.data}
+                  ref={ehHoje ? linhaDeHoje : undefined}
+                  onClick={() => aoAbrirDia(dia)}
+                  className="cursor-pointer hover:bg-papel"
+                >
+                  <td className="py-[3px] pl-1.5 pr-1">
+                    <button
+                      type="button"
+                      aria-label={`${ehHoje ? "Hoje, dia" : "Dia"} ${dia.dia}, ${nomeDoDiaDaSemana(
+                        dia.data,
+                      )}. ${ROTULO_DA_COLUNA[ultima]} ${comCifrao(valor)}. Abrir para lançar ou conferir.`}
+                      className="flex w-full py-1 text-left text-[13.5px]"
+                    >
+                      <span
+                        className={`flex items-baseline gap-1 whitespace-nowrap rounded-[8px] px-1.5 py-0.5 ${
+                          ehHoje
+                            ? "bg-saldo font-bold text-white"
+                            : futuro
+                              ? "text-fosco"
+                              : ""
+                        }`}
+                      >
+                        <span className={ehHoje ? "" : "font-medium"}>
+                          {dia.dia}
+                        </span>
+                        <span
+                          className={`text-[10.5px] ${ehHoje ? "text-white/75" : "text-fosco"}`}
+                        >
+                          {nomeDoDiaDaSemana(dia.data, true)}
+                        </span>
+                      </span>
+                    </button>
+                  </td>
+                  <Valor
+                    cents={dia.entradaCents}
+                    classe="text-entrada"
+                    fraco={futuro}
+                  />
+                  <Valor
+                    cents={dia.saidaCents}
+                    classe="text-saida"
+                    fraco={futuro}
+                  />
+                  <Valor
+                    cents={dia.diarioCents}
+                    classe="text-diario"
+                    fraco={futuro}
+                  />
+                  {faturas && (
+                    <Valor
+                      cents={dia.creditoCents}
+                      classe="text-grafite"
+                      fraco={futuro}
+                    />
+                  )}
+                  <td className="py-[3px] pl-1 pr-1.5">
                     <span
-                      className={`flex items-baseline gap-1 whitespace-nowrap rounded-[8px] px-1.5 py-0.5 ${
-                        ehHoje
-                          ? "bg-saldo font-bold text-white"
-                          : futuro
-                            ? "text-fosco"
-                            : ""
+                      className={`block w-full rounded-[8px] px-1.5 py-1 text-right text-[13.5px] ${
+                        ultima === "fatura"
+                          ? `text-grafite ${valor > 0 ? "font-semibold" : "text-fosco"}`
+                          : `font-semibold ${cor}`
                       }`}
                     >
-                      <span className={ehHoje ? "" : "font-medium"}>
-                        {dia.dia}
-                      </span>
-                      <span
-                        className={`text-[10.5px] ${ehHoje ? "text-white/75" : "text-fosco"}`}
-                      >
-                        {nomeDoDiaDaSemana(dia.data, true)}
-                      </span>
+                      {ultima === "fatura" && valor === 0
+                        ? "–"
+                        : emReais(valor)}
                     </span>
-                  </button>
-                </td>
-                <Valor
-                  cents={dia.entradaCents}
-                  classe="text-entrada"
-                  fraco={futuro}
-                />
-                <Valor
-                  cents={dia.saidaCents}
-                  classe="text-saida"
-                  fraco={futuro}
-                />
-                <Valor
-                  cents={dia.diarioCents}
-                  classe="text-diario"
-                  fraco={futuro}
-                />
-                {/* A coluna que se preenche tocando: a célula abre o lançamento
-                    já no crédito, naquele dia. O toque não sobe para a linha. */}
-                <td className="py-[3px] pl-1 text-right">
-                  <button
-                    type="button"
-                    aria-label={`Lançar no crédito em ${curta(dia.data)}${
-                      dia.creditoCents > 0
-                        ? `. Já tem ${comCifrao(dia.creditoCents)}`
-                        : ""
-                    }`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      aoLancarCredito(dia);
-                    }}
-                    className={`tabular block min-h-[28px] w-full whitespace-nowrap rounded-[8px] text-right text-[12.5px] text-grafite ${
-                      futuro ? "opacity-80" : ""
-                    }`}
-                  >
-                    {dia.creditoCents > 0 ? (
-                      emReais(dia.creditoCents)
-                    ) : (
-                      <span aria-hidden className="text-fosco opacity-50">
-                        +
-                      </span>
-                    )}
-                  </button>
-                </td>
-                <td className="py-[3px] pl-1 pr-1.5">
-                  <span
-                    className={`block w-full rounded-[8px] px-1.5 py-1 text-right text-[13.5px] font-semibold ${cor}`}
-                  >
-                    {emReais(dia.saldoCents)}
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {faturas && (
+        <p className="mt-2 text-[13px] text-grafite">
+          Na fatura, no fim do mês:{" "}
+          <b className="tabular">{comCifrao(naFatura)}</b>
+        </p>
+      )}
+    </>
   );
 }
 
