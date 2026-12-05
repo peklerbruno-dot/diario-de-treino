@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aindaNaFatura,
+  faturaPorDia,
   cicloDaCompra,
   nasceNoCredito,
   idDaSaidaDaFatura,
@@ -251,5 +252,58 @@ describe("aindaNaFatura e nasceNoCredito", () => {
     expect(nasceNoCredito("credito", false)).toBe(false);
     expect(nasceNoCredito(undefined, true)).toBe(true);
     expect(nasceNoCredito("debito", true)).toBe(false);
+  });
+});
+
+describe("faturaPorDia", () => {
+  const cartao: Cartao = { fechaDia: 25, venceDia: 5 };
+  const compra = (id: string, data: string, valorCents: number): Lancamento =>
+    ({
+      id,
+      data,
+      tipo: "DIARIO",
+      valorCents,
+      credito: true,
+      previsto: false,
+      apagadoEm: null,
+    }) as unknown as Lancamento;
+
+  it("a fatura cresce a cada compra e o livre cai junto", () => {
+    const datas = ["2026-12-01", "2026-12-02", "2026-12-03"];
+    const saldos = [10000, 10000, 10000];
+    const r = faturaPorDia(
+      datas,
+      saldos,
+      [compra("a", "2026-12-02", 3000), compra("b", "2026-12-03", 500)],
+      cartao,
+    );
+    expect(r.map((d) => d.faturaCents)).toEqual([0, 3000, 3500]);
+    expect(r.map((d) => d.livreCents)).toEqual([10000, 7000, 6500]);
+  });
+
+  it("pagar no vencimento zera a fatura e não muda o livre", () => {
+    // Compra de 20/11 vai para a fatura que vence em 05/12.
+    const lancs = [compra("a", "2026-11-20", 3000)];
+    const datas = ["2026-12-04", "2026-12-05"];
+    // Na conta, os 3000 saem no dia 5.
+    const r = faturaPorDia(datas, [10000, 7000], lancs, cartao);
+    expect(r[0]).toEqual({ faturaCents: 3000, livreCents: 7000 });
+    expect(r[1]).toEqual({ faturaCents: 0, livreCents: 7000 });
+  });
+
+  it("pagar antes do vencimento tira da fatura na data do pagamento", () => {
+    const paga = {
+      id: "fatura-2026-11",
+      data: "2026-12-02",
+      apagadoEm: null,
+      previsto: false,
+    } as unknown as Lancamento;
+    const r = faturaPorDia(
+      ["2026-12-01", "2026-12-02"],
+      [10000, 7000],
+      [compra("a", "2026-11-20", 3000), paga],
+      cartao,
+    );
+    expect(r.map((d) => d.faturaCents)).toEqual([3000, 0]);
   });
 });

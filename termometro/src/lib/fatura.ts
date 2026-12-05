@@ -254,3 +254,47 @@ export function aindaNaFatura(
     .filter((f) => f.estado !== "paga" && f.vencimento > data)
     .reduce((t, f) => t + f.totalCents, 0);
 }
+
+export interface DiaDeFatura {
+  /** Quanto das compras no crédito já feitas ainda não saiu da conta, ao fim do dia. */
+  faturaCents: number;
+  /** O que resta de verdade: a conta menos a fatura em aberto. */
+  livreCents: number;
+}
+
+/**
+ * Dia a dia, quanto está na fatura em aberto e quanto sobra livre.
+ *
+ * A compra entra na fatura no dia em que é feita e sai no dia em que a fatura é
+ * paga — a saída da fatura na conta, real ou prevista (por isso pagar não muda
+ * o livre: a conta e a fatura caem juntas). `saldos` é o saldo da conta de cada
+ * dia, em ordem; `datas` são os mesmos dias.
+ */
+export function faturaPorDia(
+  datas: readonly string[],
+  saldos: readonly number[],
+  lancamentos: readonly Lancamento[],
+  cartao: Cartao,
+  usuarioId: string = "dono",
+): DiaDeFatura[] {
+  const saidas = new Map(
+    lancamentos
+      .filter((l) => vivo(l) && l.id.startsWith("fatura-"))
+      .map((l) => [l.id, l.data]),
+  );
+  const compras = lancamentos.filter(ehCompraNoCredito).map((c) => {
+    const ciclo = cicloDaCompra(c.data, cartao);
+    return {
+      de: c.data,
+      ate:
+        saidas.get(idDaSaidaDaFatura(ciclo.id, usuarioId)) ?? ciclo.vencimento,
+      valor: c.valorCents,
+    };
+  });
+  return datas.map((data, i) => {
+    const faturaCents = compras
+      .filter((c) => c.de <= data && data < c.ate)
+      .reduce((t, c) => t + c.valor, 0);
+    return { faturaCents, livreCents: saldos[i] - faturaCents };
+  });
+}
