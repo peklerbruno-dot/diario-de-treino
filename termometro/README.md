@@ -230,7 +230,8 @@ Quem abre o app está com o celular na mão depois de gastar e quer uma resposta
 não um relatório. O cartão preto responde em três linhas:
 
 - **Saldo agora** — o de ontem mais o que entrou menos o que saiu. Com cartão cadastrado e fatura em aberto, o número grande passa a ser a **Sobra** (a conta menos a fatura em aberto), e o saldo da conta fica logo abaixo.
-- **Mês com cartão** — as colunas são Entrada, Saída, Pix/Déb, Crédito e Fatura (o acumulado em aberto, que cresce a cada compra no crédito) e **Sobra** (a conta menos a fatura). Pagar a fatura não muda a Sobra: a conta e a fatura caem juntas (`faturaPorDia`, em `lib/fatura.ts`).
+- **Mês com cartão** — as colunas são Entra, Sai (tudo o que não foi no crédito: contas, Pix e débito), Créd., Fatura (o acumulado em aberto, que cresce a cada compra no crédito) e **Sobra** (a conta menos a fatura). Pagar a fatura não muda a Sobra: a conta e a fatura caem juntas (`faturaPorDia`, em `lib/fatura.ts`).
+- **Previsão do gasto do dia** — o botão Ligada/Desligada (abaixo da tabela do Mês e na aba Crédito) liga e desliga o fixo do tipo Diário. Desligado, os dias futuros deixam de contar a estimativa (os R$ 60) e só entra o que é lançado.
 - **No fim do mês, se nada mudar** — com fixos e previstos já descontados.
 - **Dá R$ X por dia até o fim do mês** — o fechamento previsto dividido pelos
   dias que faltam (hoje incluso), e quanto já foi hoje. É `sobraPorDia` em
