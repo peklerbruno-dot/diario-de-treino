@@ -198,10 +198,9 @@ function ListaDeDias({
 }) {
   const linhaDeHoje = useRef<HTMLTableRowElement>(null);
 
-  // Com cartão, o número que fecha a linha é a Sobra (a conta menos a fatura em
-  // aberto); sem cartão, é o saldo de sempre.
-  const valorDe = (i: number) =>
-    faturas ? faturas[i].livreCents : mes.dias[i].saldoCents;
+  // A última coluna é o dinheiro na conta, como no app do banco. A Sobra (a
+  // conta menos a fatura em aberto) vem em uma linha de resumo abaixo.
+  const valorDe = (i: number) => mes.dias[i].saldoCents;
   const faixa = faixaDoMes(mes.dias.map((_, i) => valorDe(i)));
 
   // A lista abre no dia de hoje, e não no dia 1º: quem abre o app está quase
@@ -211,6 +210,7 @@ function ListaDeDias({
   }, [mes.mes, mes.ano]);
 
   const naFatura = faturas ? faturas[faturas.length - 1].faturaCents : 0;
+  const sobraNoFim = faturas ? faturas[faturas.length - 1].livreCents : 0;
   const cab = "pb-2 pl-1 text-right font-medium";
 
   return (
@@ -269,7 +269,7 @@ function ListaDeDias({
                 scope="col"
                 className="pb-2 pl-1 pr-1.5 text-right font-medium"
               >
-                {faturas ? "Sobra" : "Saldo"}
+                {faturas ? "Conta" : "Saldo"}
               </th>
             </tr>
           </thead>
@@ -295,7 +295,7 @@ function ListaDeDias({
                       type="button"
                       aria-label={`${ehHoje ? "Hoje, dia" : "Dia"} ${dia.dia}, ${nomeDoDiaDaSemana(
                         dia.data,
-                      )}. ${faturas ? "Sobra" : "Saldo"} ${comCifrao(valor)}. Abrir para lançar ou conferir.`}
+                      )}. ${faturas ? "Conta" : "Saldo"} ${comCifrao(valor)}. Abrir para lançar ou conferir.`}
                       className="flex w-full py-1 text-left text-[13px]"
                     >
                       <span
@@ -366,14 +366,19 @@ function ListaDeDias({
       {faturas && (
         <div className="mt-2 space-y-1 text-[12.5px] leading-snug text-fosco">
           <p className="text-[13px] text-grafite">
-            Na fatura, no fim do mês:{" "}
-            <b className="tabular">{comCifrao(naFatura)}</b>
+            No fim do mês: na conta{" "}
+            <b className="tabular">
+              {comCifrao(mes.dias[mes.dias.length - 1].saldoCents)}
+            </b>
+            , na fatura <b className="tabular">{comCifrao(naFatura)}</b>. Sobra,
+            depois de pagar a fatura:{" "}
+            <b className="tabular">{comCifrao(sobraNoFim)}</b>.
           </p>
           <p>
             <b>Sai</b>: tudo o que saiu da conta (contas, Pix, débito).{" "}
             <b>Créd.</b>: o que você comprou no cartão no dia. <b>Fatura</b>:
             tudo o que já foi no cartão e ainda não pagou, e que vai crescendo.{" "}
-            <b>Sobra</b>: o dinheiro da conta depois de pagar a fatura.
+            <b>Conta</b>: o dinheiro na conta, como no app do banco.
           </p>
         </div>
       )}
