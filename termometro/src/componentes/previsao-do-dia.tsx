@@ -2,6 +2,8 @@
 
 import { Subtitulo } from "./pecas";
 import { useEstado } from "./usar-loja";
+import { gerarPrevisao } from "@/lib/calculo";
+import { hoje, partesDaData } from "@/lib/datas";
 import { fixosVivos, loja } from "@/lib/loja";
 
 /**
@@ -15,7 +17,39 @@ export function PrevisaoDoDia() {
   if (diarios.length === 0) return null;
   const ligada = diarios.some((f) => f.ativo !== false);
   function trocar(liga: boolean) {
+    const agora = hoje();
     for (const f of diarios) loja.salvarFixo({ ...f, ativo: liga });
+    if (!liga) {
+      // Além do fixo, some toda estimativa de gasto que ainda vai chegar, de
+      // qualquer origem: uma sobra de um fixo antigo também é "os R$ 60".
+      const quando = new Date().toISOString();
+      loja.salvarVariosLancamentos(
+        Object.values(estado.lancamentos)
+          .filter(
+            (l) =>
+              l.tipo === "DIARIO" &&
+              l.previsto &&
+              !l.apagadoEm &&
+              l.data >= agora,
+          )
+          .map((l) => ({
+            ...l,
+            fixoId: null,
+            apagadoEm: quando,
+            atualizadoEm: quando,
+          })),
+      );
+    } else {
+      // Ligar escreve a estimativa de novo, de hoje até o fim do ano que vem.
+      loja.salvarVariosLancamentos(
+        gerarPrevisao({
+          fixos: diarios.map((f) => ({ ...f, ativo: true })),
+          de: agora,
+          ate: `${partesDaData(agora).ano + 1}-12-31`,
+          existentes: Object.values(estado.lancamentos),
+        }),
+      );
+    }
   }
   return (
     <section className="mt-6">
