@@ -14,8 +14,16 @@ import { fixosVivos, loja } from "@/lib/loja";
 export function PrevisaoDoDia() {
   const estado = useEstado();
   const diarios = fixosVivos(estado).filter((f) => f.tipo === "DIARIO");
-  if (diarios.length === 0) return null;
-  const ligada = diarios.some((f) => f.ativo !== false);
+  // Estimativas que ainda vão chegar, de qualquer origem: um fixo, uma planilha
+  // importada, uma sobra. É por elas que o botão aparece, e não só pelo fixo.
+  const hojeStr = hoje();
+  const estimativas = Object.values(estado.lancamentos).filter(
+    (l) =>
+      l.tipo === "DIARIO" && l.previsto && !l.apagadoEm && l.data >= hojeStr,
+  );
+  if (diarios.length === 0 && estimativas.length === 0) return null;
+  const ligada =
+    diarios.length > 0 ? diarios.some((f) => f.ativo !== false) : true;
   function trocar(liga: boolean) {
     const agora = hoje();
     for (const f of diarios) loja.salvarFixo({ ...f, ativo: liga });
