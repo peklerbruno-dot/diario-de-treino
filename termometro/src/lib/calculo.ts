@@ -103,6 +103,18 @@ export interface AnoCalculado {
 const vivo = (l: Lancamento) => !l.apagadoEm;
 
 /**
+ * O que conta como "gasto de verdade do dia" e, por isso, tira a estimativa do
+ * lugar. Uma compra no crédito com data que ainda vai chegar — uma parcela de
+ * daqui a três meses — não é gasto daquele dia: a pessoa ainda não gastou nada
+ * nele, e a estimativa continua valendo até ele chegar.
+ */
+const gastoDeVerdade = (l: Lancamento, hoje?: string) =>
+  vivo(l) &&
+  l.tipo === "DIARIO" &&
+  !l.previsto &&
+  !(l.credito && hoje !== undefined && l.data > hoje);
+
+/**
  * Os previstos do diário que o gasto de verdade já substituiu.
  *
  * O fixo "gasto do dia" escreve, para cada dia que vem, uma estimativa (R$ 60).
@@ -121,7 +133,7 @@ export function previstosSubstituidos(
 ): Set<string> {
   const comGastoReal = new Set<string>();
   for (const l of lancamentos) {
-    if (vivo(l) && l.tipo === "DIARIO" && !l.previsto) comGastoReal.add(l.data);
+    if (gastoDeVerdade(l, hoje)) comGastoReal.add(l.data);
   }
   const ids = new Set<string>();
   for (const l of lancamentos) {
@@ -184,8 +196,8 @@ export function calcularAno(opcoes: {
       let d = 0;
       let c = 0;
       let previstoNoDia = false;
-      const diarioSubstituido = doDia.some(
-        (l) => l.tipo === "DIARIO" && !l.previsto,
+      const diarioSubstituido = doDia.some((l) =>
+        gastoDeVerdade(l, opcoes.hoje),
       );
       // A estimativa de um dia que já chegou (hoje, ontem) não gasta nada: só o
       // que foi lançado conta. Do dia seguinte em diante ela é a melhor

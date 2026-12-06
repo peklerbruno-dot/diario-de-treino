@@ -79,6 +79,11 @@ export function TelaDaFatura() {
     [...emAndamento].reverse().find((f) => f.estado === "aberta") ?? null;
   const fechadas = emAndamento.filter((f) => f.estado === "fechada");
   const pagas = faturas.filter((f) => f.estado === "paga");
+  // As que ainda vão abrir: compras e parcelas já lançadas com data futura.
+  const proximas = emAndamento
+    .filter((f) => f.estado === "aberta" && f.id !== aAberta?.id)
+    .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  const comprometido = proximas.reduce((t, f) => t + f.totalCents, 0);
 
   return (
     <div className="pb-4">
@@ -123,6 +128,33 @@ export function TelaDaFatura() {
           fatura={aAberta}
           aoAbrir={setAberta}
         />
+      )}
+
+      {proximas.length > 0 && (
+        <section className="mt-6">
+          <Subtitulo className="mb-2">Próximas faturas</Subtitulo>
+          <Cartao className="px-4 py-1">
+            {proximas.map((f) => (
+              <div
+                key={f.id}
+                className="flex items-baseline justify-between gap-3 border-b border-linha py-2.5 last:border-b-0"
+              >
+                <span className="text-[14.5px]">
+                  Vence em {curta(f.vencimento)}
+                  <span className="ml-2 text-[12.5px] text-fosco">
+                    {quantasCompras(f.compras.length)}
+                  </span>
+                </span>
+                <Dinheiro cents={f.totalCents} papel="neutro" />
+              </div>
+            ))}
+          </Cartao>
+          <p className="mt-2 text-[13px] text-fosco">
+            Já comprometido nos próximos meses (parcelas e compras que ainda vão
+            cair):{" "}
+            <b className="tabular text-grafite">{comCifrao(comprometido)}</b>
+          </p>
+        </section>
       )}
 
       {pagas.length > 0 && (

@@ -648,6 +648,35 @@ describe("o gasto real substitui o previsto do diário", () => {
     expect(ano.meses[9].dias[6].diarioCents).toBe(6000);
   });
 
+  it("uma parcela no crédito com data futura não tira a estimativa daquele dia", () => {
+    const estimativa = lancamento("2027-02-10", "DIARIO", 60, {
+      previsto: true,
+      fixoId: "f",
+    });
+    const parcela = lancamento("2027-02-10", "DIARIO", 120, { credito: true });
+    const lista = [estimativa, parcela];
+    // Em dezembro de 2026, fevereiro ainda não chegou: a estimativa vale.
+    expect(previstosSubstituidos(lista, "2026-12-06").has(estimativa.id)).toBe(
+      false,
+    );
+    // No dia, a estimativa sai do caminho (o dia já chegou).
+    expect(previstosSubstituidos(lista, "2027-02-10").has(estimativa.id)).toBe(
+      true,
+    );
+    // Uma compra no crédito de hoje ou de antes substitui, como sempre.
+    const deHoje = lancamento("2026-12-06", "DIARIO", 30, { credito: true });
+    const estHoje = lancamento("2026-12-07", "DIARIO", 60, {
+      previsto: true,
+      fixoId: "f",
+    });
+    const ontem = lancamento("2026-12-07", "DIARIO", 10, { credito: true });
+    expect(
+      previstosSubstituidos([deHoje, estHoje, ontem], "2026-12-07").has(
+        estHoje.id,
+      ),
+    ).toBe(true);
+  });
+
   it("previstosSubstituidos e previstosVencidos concordam", () => {
     const lista = [
       dia("p", "DIARIO", 6000, true),

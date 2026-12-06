@@ -5,7 +5,7 @@ import type { PartidaDoAtalho } from "@/lib/atalhos";
 import { avaliar } from "@/lib/calculadora";
 import { categoriaPelaNota } from "@/lib/busca";
 import { categoriasDoTipo, nomeDaCategoria } from "@/lib/categorias";
-import { paraOTeclado } from "@/lib/dinheiro";
+import { comCifrao, paraOTeclado } from "@/lib/dinheiro";
 import { curta, dataExiste, hoje, mesesDepois, porExtenso } from "@/lib/datas";
 import {
   categoriasDe,
@@ -81,6 +81,11 @@ export function FolhaDeLancamento({
   // Em quantas vezes (só saída nova): 1 é à vista; 10 grava dez lançamentos,
   // um por mês, os futuros como previstos — dívida assumida é previsão.
   const [vezes, setVezes] = useState(1);
+  // Parcela quem gasta uma saída ou uma compra no crédito (cada parcela cai na
+  // fatura do seu mês). No débito, à vista, não há o que parcelar.
+  const parcelavel =
+    !editando && (tipo === "SAIDA" || (tipo === "DIARIO" && marcado.credito));
+  const parcelar = parcelavel && vezes > 1;
 
   const conta = avaliar(valor);
   const dataOk = dataExiste(quando);
@@ -106,7 +111,7 @@ export function FolhaDeLancamento({
       setErro("Digite um valor.");
       return;
     }
-    if (tipo === "SAIDA" && vezes > 1 && conta.parcelas.length > 1) {
+    if (parcelar && conta.parcelas.length > 1) {
       setErro(
         "Parcelado não combina com soma de valores: digite só o valor da parcela.",
       );
@@ -139,7 +144,7 @@ export function FolhaDeLancamento({
         id: lancamento.id,
         valorCents: conta.totalCents,
       });
-    } else if (tipo === "SAIDA" && vezes > 1) {
+    } else if (parcelar) {
       // Parcelado: o valor digitado é o DA PARCELA — é assim que a loja fala
       // ("10x de 39,90"). Um lançamento por mês, no mesmo dia; os futuros
       // nascem previstos, porque dívida assumida é previsão, e o cartão
@@ -151,7 +156,9 @@ export function FolhaDeLancamento({
             ...comum,
             data: mesesDepois(quando, k),
             nota: `${base} (${k + 1}/${vezes})`,
-            previsto: k > 0,
+            // Na saída, as futuras são previsão. No crédito a compra já foi feita:
+            // cada parcela é real e entra na fatura do seu mês.
+            previsto: tipo === "SAIDA" && k > 0,
             valorCents: conta.totalCents,
           },
           // Uma parcela é uma dívida nova, e não a confirmação de um fixo.
@@ -265,7 +272,7 @@ export function FolhaDeLancamento({
           </Marcacoes>
         )}
 
-        {tipo === "SAIDA" && !editando && (
+        {parcelavel && (
           <Marcacoes>
             <label className="flex items-center gap-2 text-[14px] text-grafite">
               Em
@@ -274,7 +281,7 @@ export function FolhaDeLancamento({
                 onChange={(e) => setVezes(Number(e.target.value))}
                 className="rounded-folha border border-regua bg-cartao px-2 py-2 text-[15px]"
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => (
                   <option key={n} value={n}>
                     {n === 1 ? "1 vez" : `${n}x`}
                   </option>
@@ -283,9 +290,14 @@ export function FolhaDeLancamento({
             </label>
             {vezes > 1 && (
               <span className="text-[12.5px] leading-snug text-fosco">
-                O valor é o de cada parcela. Uma por mês a partir de{" "}
-                {dataOk ? curta(quando) : "…"}; as futuras entram como
-                previstas.
+                O valor é o de cada parcela
+                {conta
+                  ? ` (${vezes}x ${comCifrao(conta.totalCents)} = ${comCifrao(conta.totalCents * vezes)})`
+                  : ""}
+                . Uma por mês a partir de {dataOk ? curta(quando) : "…"}
+                {tipo === "SAIDA"
+                  ? "; as futuras entram como previstas."
+                  : ", cada uma na fatura do seu mês."}
               </span>
             )}
           </Marcacoes>

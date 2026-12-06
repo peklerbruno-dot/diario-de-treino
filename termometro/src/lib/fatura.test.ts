@@ -306,4 +306,18 @@ describe("faturaPorDia", () => {
     );
     expect(r.map((d) => d.faturaCents)).toEqual([3000, 0]);
   });
+
+  it("uma parcela futura só pesa no dia em que cai", () => {
+    const lancs = [
+      compra("p1", "2026-12-02", 1000),
+      compra("p2", "2027-01-02", 1000),
+    ];
+    const r = faturaPorDia(
+      ["2026-12-02", "2027-01-01", "2027-01-02"],
+      [5000, 5000, 5000],
+      lancs,
+      cartao,
+    );
+    expect(r.map((d) => d.faturaCents)).toEqual([1000, 1000, 2000]);
+  });
 });
