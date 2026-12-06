@@ -231,6 +231,7 @@ não um relatório. O cartão preto responde em três linhas:
 
 - **Saldo agora** — o de ontem mais o que entrou menos o que saiu. Com cartão cadastrado e fatura em aberto, o número grande passa a ser a **Sobra** (a conta menos a fatura em aberto), e o saldo da conta fica logo abaixo.
 - **Mês com cartão** — as colunas são Entra, Sai (tudo o que não foi no crédito: contas, Pix e débito), Créd., Fatura (o acumulado em aberto, que cresce a cada compra no crédito) e **Sobra** (a conta menos a fatura). Pagar a fatura não muda a Sobra: a conta e a fatura caem juntas (`faturaPorDia`, em `lib/fatura.ts`).
+- **Parcelado no crédito** — ao lançar um gasto marcado "No crédito", o seletor "Em Nx" cria uma compra por mês (o valor digitado é o de cada parcela), cada uma na fatura do seu mês. As parcelas futuras não tiram a estimativa do dia delas, e só pesam na Sobra a partir da data em que caem. A aba Crédito lista as próximas faturas e o total já comprometido.
 - **Previsão do gasto do dia** — o botão Ligada/Desligada (abaixo da tabela do Mês e na aba Crédito) liga e desliga o fixo do tipo Diário. Desligado, os dias futuros deixam de contar a estimativa (os R$ 60) e só entra o que é lançado.
 - **No fim do mês, se nada mudar** — com fixos e previstos já descontados.
 - **Dá R$ X por dia até o fim do mês** — o fechamento previsto dividido pelos

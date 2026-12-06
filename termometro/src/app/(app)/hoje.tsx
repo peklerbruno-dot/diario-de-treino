@@ -42,7 +42,7 @@ import {
 import Link from "next/link";
 import { useEstado } from "@/componentes/usar-loja";
 import {
-  aindaNaFatura,
+  faturaPorDia,
   CHAVE_DO_CARTAO,
   faturasDoCartao,
   lerCartao,
@@ -86,19 +86,20 @@ export function TelaDeHoje() {
   // O que já foi comprado no crédito e ainda vai sair da conta: o "Na conta"
   // continua sendo o extrato do banco, e o livre é o que sobra depois disso.
   const cartao = lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor);
-  const faturas = cartao
-    ? faturasDoCartao(
+  // Só conta o que já foi comprado: uma parcela de daqui a três meses ainda não
+  // pesa na sobra de hoje (ela entra no dia em que cai).
+  const fimDoMes = montarData(ano, mes, diasNoMes(ano, mes));
+  const [naFaturaAgora, naFaturaNoFim] = cartao
+    ? faturaPorDia(
+        [agora, fimDoMes],
+        [doDia.saldoCents, doMes.totais.saldoFechamentoCents],
         lancamentosVivos(estado),
         cartao,
-        agora,
         estado.usuario?.id ?? "dono",
       )
-    : [];
-  const aindaAgora = aindaNaFatura(faturas, agora);
-  const aindaNoFim = aindaNaFatura(
-    faturas,
-    montarData(ano, mes, diasNoMes(ano, mes)),
-  );
+    : [{ faturaCents: 0 }, { faturaCents: 0 }];
+  const aindaAgora = naFaturaAgora.faturaCents;
+  const aindaNoFim = naFaturaNoFim.faturaCents;
   const livreAgoraCents = doDia.saldoCents - aindaAgora;
   const livreNoFimCents = doMes.totais.saldoFechamentoCents - aindaNoFim;
 
