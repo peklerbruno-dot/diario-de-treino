@@ -286,8 +286,11 @@ export function faturaPorDia(
     const ciclo = cicloDaCompra(c.data, cartao);
     return {
       de: c.data,
-      ate:
-        saidas.get(idDaSaidaDaFatura(ciclo.id, usuarioId)) ?? ciclo.vencimento,
+      // A fatura só sai da lista quando sai da conta: na data da saída dela,
+      // prevista ou paga. Sem saída viva (a pessoa a apagou, ou pagou por fora),
+      // ela continua devida — soltar a fatura sem a conta cair era mostrar uma
+      // sobra que não existe.
+      ate: saidas.get(idDaSaidaDaFatura(ciclo.id, usuarioId)) ?? "9999-12-31",
       valor: c.valorCents,
     };
   });

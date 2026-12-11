@@ -369,17 +369,18 @@ export class Loja {
   }
 
   /**
-   * Pagar a fatura: a saída acontece hoje, com o total de agora. Escreve a
+   * Pagar a fatura: por padrão a saída é hoje e com o total de agora; dia e
+   * valor podem ser os que o banco cobrou de fato. Escreve a
    * saída direto (e não confirma a prevista), para não depender de a previsão
    * estar em dia nem de ninguém a ter apagado antes.
    */
-  pagarFatura(fatura: Fatura, dia: string) {
+  pagarFatura(fatura: Fatura, dia: string, valorCents?: number) {
     const id = idDaSaidaDaFatura(fatura.id, this.estado.usuario?.id ?? "dono");
     this.salvarLancamento({
       id,
       data: dia,
       tipo: "SAIDA",
-      valorCents: fatura.totalCents,
+      valorCents: valorCents ?? fatura.totalCents,
       nota: NOTA_DA_FATURA,
       categoria: "fatura",
       previsto: false,
