@@ -19,7 +19,9 @@ export default function manifest(): MetadataRoute.Manifest {
     // O nome embaixo do ícone: o iPhone corta o que passa de uns 12 caracteres.
     short_name: "Finanças BP",
     description: "Entradas, saídas e o saldo de cada dia.",
-    start_url: "/",
+    // O app abre no Mês (a tela de olhar o dia a dia); a raiz continua sendo o
+    // Hoje, a um toque na barra. Quem instalou antes é levado pelo próprio app.
+    start_url: "/mes",
     scope: "/",
     display: "standalone",
     background_color: "#f2f2f6",
@@ -28,9 +30,24 @@ export default function manifest(): MetadataRoute.Manifest {
     dir: "ltr",
     orientation: "portrait",
     icons: [
-      { src: "/icone-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icone-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icone-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      {
+        src: "/icone-192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/icone-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/icone-maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
     ],
   };
 }

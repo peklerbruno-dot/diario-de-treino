@@ -11,6 +11,7 @@ import {
   Subtitulo,
   Titulo,
 } from "@/componentes/pecas";
+import { PagarFatura } from "@/componentes/pagar-fatura";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
 import { useEstado } from "@/componentes/usar-loja";
 import { nomeDaCategoria } from "@/lib/categorias";
@@ -20,6 +21,7 @@ import {
   CHAVE_DO_CARTAO,
   CHAVE_DO_PAGAMENTO_PADRAO,
   escreverCartao,
+  idDaSaidaDaFatura,
   faturasDoCartao,
   lerCartao,
   type Fatura,
@@ -161,20 +163,35 @@ export function TelaDaFatura() {
         <section className="mt-6">
           <Subtitulo className="mb-2">Pagas</Subtitulo>
           <Cartao className="px-4 py-1">
-            {pagas.slice(0, 6).map((f) => (
-              <div
-                key={f.id}
-                className="flex items-baseline justify-between gap-3 border-b border-linha py-2.5 last:border-b-0"
-              >
-                <span className="text-[14.5px]">
-                  Vencia em {curta(f.vencimento)}
-                  <span className="ml-2 text-[12.5px] text-fosco">
-                    {quantasCompras(f.compras.length)}
+            {pagas.slice(0, 6).map((f) => {
+              // O pagamento de verdade: o dia e o valor que saíram da conta.
+              // Tocar abre a saída, para corrigir o dia, o valor ou desfazer.
+              const saida =
+                estado.lancamentos[
+                  idDaSaidaDaFatura(f.id, estado.usuario?.id ?? "dono")
+                ];
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => saida && setAberta(saida)}
+                  className="flex min-h-[44px] w-full items-baseline justify-between gap-3 border-b border-linha py-2.5 text-left last:border-b-0"
+                >
+                  <span className="text-[14.5px]">
+                    Vencia em {curta(f.vencimento)}
+                    <span className="ml-2 text-[12.5px] text-fosco">
+                      {saida ? `paga em ${curta(saida.data)}` : ""}
+                      {" · "}
+                      {quantasCompras(f.compras.length)}
+                    </span>
                   </span>
-                </span>
-                <Dinheiro cents={f.totalCents} papel="neutro" />
-              </div>
-            ))}
+                  <Dinheiro
+                    cents={saida?.valorCents ?? f.totalCents}
+                    papel="neutro"
+                  />
+                </button>
+              );
+            })}
           </Cartao>
         </section>
       )}
@@ -263,6 +280,7 @@ function FaturaFechada({
   aoAbrir: (l: Lancamento) => void;
 }) {
   const estado = useEstado();
+  const [pagando, setPagando] = useState(false);
   const categorias = categoriasDe(estado);
   const maiorGasto = nomeDoMaiorGasto(fatura, (id) =>
     nomeDaCategoria(categorias, id),
@@ -282,13 +300,16 @@ function FaturaFechada({
           {maiorGasto ? `Maior parte em ${maiorGasto}. ` : ""}
           Ao pagar, {comCifrao(fatura.totalCents)} saem da conta.
         </p>
-        <div className="mt-3">
+        <div className="mt-3 space-y-2">
           <Botao
             tipo="primario"
             onClick={() => loja.pagarFatura(fatura, hoje())}
             className="w-full"
           >
             Paguei a fatura
+          </Botao>
+          <Botao onClick={() => setPagando(true)} className="w-full">
+            Outro dia ou valor, ou já lancei
           </Botao>
         </div>
       </Cartao>
@@ -297,6 +318,9 @@ function FaturaFechada({
         fatura={fatura}
         aoAbrir={aoAbrir}
       />
+      {pagando && (
+        <PagarFatura fatura={fatura} aoFechar={() => setPagando(false)} />
+      )}
     </section>
   );
 }

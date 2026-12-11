@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import { hoje } from "@/lib/datas";
 import { loja, RECADO_DA_SITUACAO } from "@/lib/loja";
@@ -96,6 +96,33 @@ const aqui = (href: string, caminho: string, naLateral: boolean) => {
   return caminho.startsWith(href);
 };
 
+const CHAVE_DA_ABERTURA = "financas-bp:abriu";
+
+/**
+ * O app abre no Mês, não no Hoje.
+ *
+ * O ícone da tela de início abre a raiz (é o que o iPhone guardou ao instalar),
+ * então a primeira vez que a raiz aparece nesta abertura do app, ela leva ao
+ * Mês. Depois disso Hoje é um toque na barra como outro qualquer: a marca fica
+ * na sessão, que morre quando o app é fechado de vez, e abrir de novo repete.
+ */
+function useAbrirNoMes(caminho: string) {
+  const router = useRouter();
+  useEffect(() => {
+    let jaAbriu = false;
+    try {
+      jaAbriu = window.sessionStorage.getItem(CHAVE_DA_ABERTURA) === "1";
+      window.sessionStorage.setItem(CHAVE_DA_ABERTURA, "1");
+    } catch {
+      // Sem armazenamento, não há como lembrar: fica onde está.
+      return;
+    }
+    if (!jaAbriu && caminho === "/") router.replace("/mes");
+    // Só na primeira vez que a casca monta: trocar de aba não repete.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
 export function Casca({
   children,
   usuario,
@@ -108,6 +135,7 @@ export function Casca({
   const conferencia = useConferirVersao();
   const montado = useMontado();
   const caminho = usePathname();
+  useAbrirNoMes(caminho);
 
   // Um app aberto às 23:59 e olhado às 00:01 continuava no dia de ontem: o
   // "hoje" só era lido quando algo mandava desenhar a tela. Aqui a data é

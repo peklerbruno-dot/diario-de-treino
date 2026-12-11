@@ -282,13 +282,31 @@ describe("faturaPorDia", () => {
   });
 
   it("pagar no vencimento zera a fatura e não muda o livre", () => {
-    // Compra de 20/11 vai para a fatura que vence em 05/12.
-    const lancs = [compra("a", "2026-11-20", 3000)];
+    // Compra de 20/11 vai para a fatura que vence em 05/12, com a saída prevista.
+    const prevista = {
+      id: "fatura-2026-11",
+      data: "2026-12-05",
+      apagadoEm: null,
+      previsto: true,
+    } as unknown as Lancamento;
+    const lancs = [compra("a", "2026-11-20", 3000), prevista];
     const datas = ["2026-12-04", "2026-12-05"];
     // Na conta, os 3000 saem no dia 5.
     const r = faturaPorDia(datas, [10000, 7000], lancs, cartao);
     expect(r[0]).toEqual({ faturaCents: 3000, livreCents: 7000 });
     expect(r[1]).toEqual({ faturaCents: 0, livreCents: 7000 });
+  });
+
+  it("sem saída da fatura, ela continua devida: não some sem a conta cair", () => {
+    const lancs = [compra("a", "2026-11-20", 3000)];
+    const r = faturaPorDia(
+      ["2026-12-04", "2026-12-06", "2027-01-20"],
+      [10000, 10000, 10000],
+      lancs,
+      cartao,
+    );
+    expect(r.map((d) => d.faturaCents)).toEqual([3000, 3000, 3000]);
+    expect(r.map((d) => d.livreCents)).toEqual([7000, 7000, 7000]);
   });
 
   it("pagar antes do vencimento tira da fatura na data do pagamento", () => {
