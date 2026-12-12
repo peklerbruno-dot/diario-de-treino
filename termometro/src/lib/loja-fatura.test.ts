@@ -43,3 +43,40 @@ describe("a saída da fatura só vira 'acertada' quando a pessoa a muda", () => 
     );
   });
 });
+
+describe("conferir com o banco", () => {
+  const fechada = {
+    id: "2026-11",
+    fechamento: "2026-11-25",
+    vencimento: "2026-12-05",
+    totalCents: 98000,
+    compras: [],
+    estado: "fechada" as const,
+  };
+
+  it("usar o valor do banco acerta a saída da fatura fechada", () => {
+    loja.acertarFatura(fechada, 105000);
+    const l = loja.instantaneo().lancamentos["fatura-2026-11"];
+    expect(l.valorCents).toBe(105000);
+    expect(l.previsto).toBe(true);
+    expect(l.fixoId).toBe(FATURA_AJUSTADA);
+    expect(loja.instantaneo().ajustes["conferencia"]).toBeDefined();
+  });
+
+  it("a diferença vira uma compra de ajuste no crédito, dentro do ciclo", () => {
+    const aberta = {
+      ...fechada,
+      id: "2026-12",
+      fechamento: "2026-12-25",
+      vencimento: "2027-01-05",
+      estado: "aberta" as const,
+    };
+    loja.lancarDiferencaDaFatura(aberta, 73912);
+    const ajuste = Object.values(loja.instantaneo().lancamentos).find(
+      (x) => x.nota === "Ajuste com o banco",
+    );
+    expect(ajuste?.credito).toBe(true);
+    expect(ajuste?.tipo).toBe("DIARIO");
+    expect(ajuste?.valorCents).toBe(73900); // R$ 739,12 vira R$ 739 (o app guarda reais inteiros)
+  });
+});

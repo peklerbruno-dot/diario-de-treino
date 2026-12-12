@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   aindaNaFatura,
+  diasSemConferir,
+  lerConferencia,
+  limiteUsado,
   FATURA_AJUSTADA,
   faturaPorDia,
   cicloDaCompra,
@@ -475,5 +478,40 @@ describe("o app não cria previsão para o que já passou", () => {
     expect(
       planoDaFatura([compra], cartao, "2026-12-12T00:00:00Z").salvar,
     ).toHaveLength(1);
+  });
+});
+
+describe("limite do cartão e conferência", () => {
+  it("lê e escreve o limite, e ignora um limite inválido", () => {
+    const c = lerCartao(
+      escreverCartao({ fechaDia: 5, venceDia: 12, limiteCents: 510000 }),
+    );
+    expect(c).toEqual({ fechaDia: 5, venceDia: 12, limiteCents: 510000 });
+    expect(
+      lerCartao(JSON.stringify({ fecha: 5, vence: 12, limite: -3 })),
+    ).toEqual({ fechaDia: 5, venceDia: 12 });
+    expect(escreverCartao({ fechaDia: 5, venceDia: 12 })).toBe(
+      '{"fecha":5,"vence":12}',
+    );
+  });
+
+  it("o limite usado soma o que ainda não foi pago, parcelas futuras incluídas", () => {
+    const f = (estado: "aberta" | "fechada" | "paga", totalCents: number) =>
+      ({ estado, totalCents }) as unknown as Fatura;
+    expect(
+      limiteUsado([
+        f("fechada", 1000),
+        f("aberta", 500),
+        f("paga", 9999),
+        f("aberta", 250),
+      ]),
+    ).toBe(1750);
+  });
+
+  it("conta os dias desde a última conferência", () => {
+    expect(lerConferencia("2026-12-01")).toBe("2026-12-01");
+    expect(lerConferencia("lixo")).toBeNull();
+    expect(diasSemConferir("2026-12-01", "2026-12-09")).toBe(8);
+    expect(diasSemConferir(null, "2026-12-09")).toBeNull();
   });
 });

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { FolhaDeLancamento } from "@/componentes/folha-de-lancamento";
 import {
   Botao,
+  CampoDeValor,
   Cartao,
   Dinheiro,
   Selo,
@@ -11,13 +12,14 @@ import {
   Subtitulo,
   Titulo,
 } from "@/componentes/pecas";
+import { ConferirComOBanco } from "@/componentes/conferir-com-o-banco";
 import { PagarFatura } from "@/componentes/pagar-fatura";
 import { PagamentoPadrao } from "@/componentes/pagamento-padrao";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
 import { useEstado } from "@/componentes/usar-loja";
 import { nomeDaCategoria } from "@/lib/categorias";
 import { curta, hoje } from "@/lib/datas";
-import { comCifrao } from "@/lib/dinheiro";
+import { aoReal, comCifrao, paraCentavos, paraOTeclado } from "@/lib/dinheiro";
 import {
   CHAVE_DO_CARTAO,
   CHAVE_DO_PAGAMENTO_PADRAO,
@@ -25,6 +27,7 @@ import {
   idDaSaidaDaFatura,
   faturasDoCartao,
   lerCartao,
+  limiteUsado,
   type Fatura,
 } from "@/lib/fatura";
 import {
@@ -59,6 +62,7 @@ export function TelaDaFatura() {
   const [editandoCartao, setEditandoCartao] = useState(false);
   const [aberta, setAberta] = useState<Lancamento | null>(null);
   const [comprando, setComprando] = useState(false);
+  const [conferindo, setConferindo] = useState(false);
 
   if (!estado.carregado) return null;
 
@@ -111,7 +115,28 @@ export function TelaDaFatura() {
             "Nenhuma compra no crédito nesta fatura ainda."
           )}
         </p>
+        {cartao.limiteCents ? (
+          <LimiteDoCartao
+            limiteCents={cartao.limiteCents}
+            usadoCents={limiteUsado(faturas)}
+          />
+        ) : null}
+        {aAberta && (
+          <button
+            type="button"
+            onClick={() => setConferindo(true)}
+            className="mt-3 inline-flex min-h-[44px] items-center text-[0.875rem] font-medium text-heroi-tinta underline"
+          >
+            Conferir com o banco
+          </button>
+        )}
       </Cartao>
+      {conferindo && aAberta && (
+        <ConferirComOBanco
+          fatura={aAberta}
+          aoFechar={() => setConferindo(false)}
+        />
+      )}
 
       <Botao
         tipo="primario"
@@ -232,6 +257,45 @@ export function TelaDaFatura() {
   );
 }
 
+/** A barra do limite: quanto já está comprometido e quanto ainda está livre. */
+function LimiteDoCartao({
+  limiteCents,
+  usadoCents,
+}: {
+  limiteCents: number;
+  usadoCents: number;
+}) {
+  const pct = Math.max(
+    0,
+    Math.min(100, Math.round((usadoCents / limiteCents) * 100)),
+  );
+  const livre = limiteCents - usadoCents;
+  return (
+    <div className="mt-4">
+      <div
+        className="h-2 w-full overflow-hidden rounded-full"
+        style={{
+          background: "color-mix(in srgb, var(--heroi-fosco) 35%, transparent)",
+        }}
+        role="img"
+        aria-label={`${pct}% do limite usado`}
+      >
+        <div
+          className={`h-full rounded-full ${pct >= 100 ? "bg-atencao" : "bg-heroi-tinta"}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <p className="mt-1.5 text-[0.8125rem] text-heroi-fosco">
+        {pct}% do limite usado ·{" "}
+        <b className={livre < 0 ? "text-atencao" : "text-heroi-tinta"}>
+          {comCifrao(livre)}
+        </b>{" "}
+        livre
+      </p>
+    </div>
+  );
+}
+
 function FaturaFechada({
   fatura,
   aoAbrir,
@@ -241,6 +305,7 @@ function FaturaFechada({
 }) {
   const estado = useEstado();
   const [pagando, setPagando] = useState(false);
+  const [conferindo, setConferindo] = useState(false);
   const categorias = categoriasDe(estado);
   const maiorGasto = nomeDoMaiorGasto(fatura, (id) =>
     nomeDaCategoria(categorias, id),
@@ -271,6 +336,9 @@ function FaturaFechada({
           <Botao onClick={() => setPagando(true)} className="w-full">
             Outro dia ou valor, ou já lancei
           </Botao>
+          <Botao onClick={() => setConferindo(true)} className="w-full">
+            Conferir com o banco
+          </Botao>
         </div>
       </Cartao>
       <ListaDeCompras
@@ -280,6 +348,9 @@ function FaturaFechada({
       />
       {pagando && (
         <PagarFatura fatura={fatura} aoFechar={() => setPagando(false)} />
+      )}
+      {conferindo && (
+        <ConferirComOBanco fatura={fatura} aoFechar={() => setConferindo(false)} />
       )}
     </section>
   );
@@ -339,12 +410,18 @@ function CadastroDoCartao({
   aoSalvar,
   aoCancelar,
 }: {
-  inicial: { fechaDia: number; venceDia: number } | null;
+  inicial: { fechaDia: number; venceDia: number; limiteCents?: number } | null;
   aoSalvar: () => void;
   aoCancelar?: () => void;
 }) {
   const [fecha, setFecha] = useState(String(inicial?.fechaDia ?? ""));
   const [vence, setVence] = useState(String(inicial?.venceDia ?? ""));
+  const [limite, setLimite] = useState(
+    inicial?.limiteCents ? paraOTeclado(inicial.limiteCents) : "",
+  );
+  const limiteCents = limite.trim() ? paraCentavos(limite) : null;
+  const limiteOk =
+    limite.trim() === "" || (limiteCents !== null && limiteCents > 0);
   const f = Number(fecha);
   const v = Number(vence);
   const ok =
@@ -387,6 +464,12 @@ function CadastroDoCartao({
             className="tabular mt-1 w-full rounded-folha border border-regua bg-cartao px-3 py-3 text-[1.0625rem] outline-none focus:border-saldo"
           />
         </label>
+        <label className="block">
+          <span className="text-[0.8125rem] text-fosco">
+            Limite do cartão (opcional)
+          </span>
+          <CampoDeValor valor={limite} aoMudar={setLimite} />
+        </label>
         <p className="text-[0.7812rem] leading-snug text-fosco">
           Compra feita no dia do fechamento já entra na fatura seguinte, como no
           Nubank.
@@ -399,12 +482,16 @@ function CadastroDoCartao({
         <div className="flex gap-2">
           <Botao
             tipo="primario"
-            disabled={!ok}
+            disabled={!ok || !limiteOk}
             onClick={() => {
-              if (!ok) return;
+              if (!ok || !limiteOk) return;
               loja.definirAjuste(
                 CHAVE_DO_CARTAO,
-                escreverCartao({ fechaDia: f, venceDia: v }),
+                escreverCartao({
+                  fechaDia: f,
+                  venceDia: v,
+                  ...(limiteCents ? { limiteCents: aoReal(limiteCents) } : {}),
+                }),
               );
               aoSalvar();
             }}

@@ -17,6 +17,7 @@ import {
   Titulo,
 } from "@/componentes/pecas";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
+import { LembreteDeConferencia } from "@/componentes/conferir-com-o-banco";
 import { Vencidos } from "@/componentes/vencidos";
 import { useAnoCalculado, useEstado } from "@/componentes/usar-loja";
 import type { DiaCalculado, MesCalculado } from "@/lib/calculo";
@@ -34,6 +35,7 @@ import {
   faturaPorDia,
   faturasDoCartao,
   lerCartao,
+  limiteUsado,
   type DiaDeFatura,
 } from "@/lib/fatura";
 import { lancamentosVivos } from "@/lib/loja";
@@ -70,19 +72,18 @@ export function TelaDoMes() {
       )
     : null;
 
-  // Quando vence a próxima fatura a pagar (a de vencimento mais perto).
-  const vencimento = cartao
-    ? ([
-        ...faturasDoCartao(
-          lancamentosVivos(estado),
-          cartao,
-          agora,
-          estado.usuario?.id ?? "dono",
-        ),
-      ]
-        .filter((f) => f.estado !== "paga")
-        .map((f) => f.vencimento)
-        .sort()[0] ?? null)
+  // As faturas ainda não pagas: de lá saem o vencimento mais perto e o limite livre.
+  const aPagar = cartao
+    ? faturasDoCartao(
+        lancamentosVivos(estado),
+        cartao,
+        agora,
+        estado.usuario?.id ?? "dono",
+      ).filter((f) => f.estado !== "paga")
+    : [];
+  const vencimento = aPagar.map((f) => f.vencimento).sort()[0] ?? null;
+  const limiteLivreCents = cartao?.limiteCents
+    ? cartao.limiteCents - limiteUsado(aPagar)
     : null;
 
   const diaSelecionado = diaAberto
@@ -139,6 +140,7 @@ export function TelaDoMes() {
       <div className="mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_352px] lg:items-start lg:gap-6">
         <div>
           <Vencidos agora={agora} />
+          <LembreteDeConferencia agora={agora} />
           {visao === "lista" ? (
             <ListaDeDias
               mes={doMes}
@@ -146,6 +148,7 @@ export function TelaDoMes() {
               aoAbrirDia={(d) => setDiaAberto(d.data)}
               faturas={faturas}
               vencimento={vencimento}
+              limiteLivreCents={limiteLivreCents}
             />
           ) : (
             <Calendario
@@ -219,6 +222,7 @@ function ListaDeDias({
   aoAbrirDia,
   faturas,
   vencimento,
+  limiteLivreCents,
 }: {
   mes: MesCalculado;
   hoje: string;
@@ -227,6 +231,8 @@ function ListaDeDias({
   faturas: DiaDeFatura[] | null;
   /** Quando vence a próxima fatura a pagar, se houver. */
   vencimento: string | null;
+  /** O limite que ainda está livre, quando o cartão tem limite cadastrado. */
+  limiteLivreCents: number | null;
 }) {
   const linhaDeHoje = useRef<HTMLTableRowElement>(null);
   const comCartao = faturas !== null;
@@ -427,6 +433,23 @@ function ListaDeDias({
                     {comCifrao(ultimo.livreCents)}
                   </td>
                 </tr>
+                {limiteLivreCents !== null && (
+                  <tr>
+                    <th
+                      scope="row"
+                      colSpan={3}
+                      className="pb-2 pl-1.5 text-left text-[0.7812rem] font-normal text-fosco"
+                    >
+                      Limite livre do cartão
+                    </th>
+                    <td
+                      colSpan={2}
+                      className="pb-2 pr-1.5 text-right text-[0.8438rem] font-semibold text-grafite"
+                    >
+                      {comCifrao(limiteLivreCents)}
+                    </td>
+                  </tr>
+                )}
               </>
             )}
           </tfoot>

@@ -18,13 +18,15 @@ import {
   lerCategorias,
   type Categoria,
 } from "./categorias";
-import { hoje as dataDeHoje } from "./datas";
+import { hoje as dataDeHoje, somarDias } from "./datas";
 import { aoReal, comCifrao } from "./dinheiro";
 import { previstoParaConfirmar } from "./conciliar";
 import { reajustarPrevistos } from "./previsao-do-fixo";
 import {
   APAGADA_PELO_APP,
   FATURA_AJUSTADA,
+  CHAVE_DA_CONFERENCIA,
+  DIAS_ENTRE_CONFERENCIAS,
   CHAVE_DO_CARTAO,
   CHAVE_DO_PAGAMENTO_PADRAO,
   nasceNoCredito,
@@ -416,6 +418,73 @@ export class Loja {
       credito: false,
       fixoId: null,
     });
+  }
+
+  /**
+   * Usar o valor do banco numa fatura que ainda não foi paga. Vira a saída
+   * prevista "acertada": a Conta, a coluna Fatura, a Sobra e o "Paguei a
+   * fatura" passam a falar do valor do banco. Pensado para a fatura que já
+   * fechou (o valor é final); na aberta, novas compras não entrariam.
+   */
+  acertarFatura(fatura: Fatura, valorCents: number) {
+    const id = idDaSaidaDaFatura(fatura.id, this.estado.usuario?.id ?? "dono");
+    const atual = this.estado.lancamentos[id];
+    if (atual && !atual.apagadoEm && !atual.previsto) return; // já paga
+    this.salvarLancamento({
+      id,
+      data: atual && !atual.apagadoEm ? atual.data : fatura.vencimento,
+      tipo: "SAIDA",
+      valorCents,
+      nota: NOTA_DA_FATURA,
+      categoria: "fatura",
+      previsto: true,
+      rendaPropria: false,
+      investimento: false,
+      apartamento: false,
+      credito: false,
+      fixoId: FATURA_AJUSTADA,
+    });
+    this.registrarConferencia();
+  }
+
+  /**
+   * A diferença entre o banco e o app, lançada como uma compra no crédito
+   * ("Ajuste com o banco") dentro do ciclo da fatura. Serve para a fatura
+   * aberta: as compras novas continuam somando por cima.
+   */
+  lancarDiferencaDaFatura(fatura: Fatura, diferencaCents: number) {
+    if (diferencaCents <= 0) return;
+    const dia =
+      fatura.estado === "aberta"
+        ? dataDeHoje()
+        : somarDias(fatura.fechamento, -1);
+    this.salvarLancamento({
+      data: dia,
+      tipo: "DIARIO",
+      valorCents: diferencaCents,
+      nota: "Ajuste com o banco",
+      categoria: null,
+      previsto: false,
+      rendaPropria: false,
+      investimento: false,
+      apartamento: false,
+      credito: true,
+      fixoId: null,
+    });
+    this.registrarConferencia();
+  }
+
+  /** Marca hoje como o dia em que a fatura foi conferida com o banco. */
+  registrarConferencia() {
+    this.definirAjuste(CHAVE_DA_CONFERENCIA, dataDeHoje());
+  }
+
+  /** "Depois": o lembrete volta em dois dias, e não amanhã nem na semana que vem. */
+  adiarConferencia() {
+    this.definirAjuste(
+      CHAVE_DA_CONFERENCIA,
+      somarDias(dataDeHoje(), -(DIAS_ENTRE_CONFERENCIAS - 2)),
+    );
   }
 
   /** Vários de uma vez (a importação, a previsão do ano inteiro). */
