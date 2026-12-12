@@ -16,7 +16,8 @@ async function esquecerPaginasGuardadas() {
     if (!nome.startsWith("termometro-")) continue;
     const cache = await caches.open(nome);
     for (const pedido of await cache.keys()) {
-      if (!new URL(pedido.url).pathname.startsWith("/_next/static/")) await cache.delete(pedido);
+      if (!new URL(pedido.url).pathname.startsWith("/_next/static/"))
+        await cache.delete(pedido);
     }
   }
 }
@@ -30,7 +31,7 @@ export function FormularioDeEntrada() {
 
   return (
     <form action={agir} className="mt-8">
-      <label htmlFor="codigo" className="block text-[15px] text-grafite">
+      <label htmlFor="codigo" className="block text-[0.9375rem] text-grafite">
         Código de acesso
       </label>
       <input
@@ -44,7 +45,7 @@ export function FormularioDeEntrada() {
       />
 
       {estado?.erro && (
-        <p role="alert" className="mt-3 text-[15px] text-atencao">
+        <p role="alert" className="mt-3 text-[0.9375rem] text-atencao">
           {estado.erro}
         </p>
       )}
@@ -52,7 +53,7 @@ export function FormularioDeEntrada() {
       <button
         type="submit"
         disabled={esperando}
-        className="mt-5 w-full rounded-folha bg-tinta px-4 py-3 text-[17px] font-medium text-papel disabled:opacity-60"
+        className="mt-5 w-full rounded-folha bg-tinta px-4 py-3 text-[1.0625rem] font-medium text-papel disabled:opacity-60"
       >
         {esperando ? "Entrando…" : "Entrar"}
       </button>

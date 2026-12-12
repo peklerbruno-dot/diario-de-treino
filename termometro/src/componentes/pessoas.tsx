@@ -42,7 +42,7 @@ export function PessoasDoApp() {
   return (
     <section className="mt-6">
       <Subtitulo>Pessoas</Subtitulo>
-      <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+      <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
         Convide alguém para usar o app com as próprias contas. A conta da pessoa
         começa do zero, e ninguém vê a de ninguém — nem você a dela.
       </p>
@@ -85,7 +85,7 @@ export function PessoasDoApp() {
       </form>
 
       {erro && (
-        <p role="alert" className="mt-2 text-[14px] text-atencao">
+        <p role="alert" className="mt-2 text-[0.875rem] text-atencao">
           {erro}
         </p>
       )}
@@ -132,10 +132,10 @@ function UmaPessoa({
   return (
     <div className="border-b border-linha py-3 last:border-b-0">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate text-[16px] font-medium">
+        <span className="min-w-0 truncate text-[1rem] font-medium">
           {pessoa.nome}
         </span>
-        <span className="shrink-0 text-[13px] text-fosco">{situacao}</span>
+        <span className="shrink-0 text-[0.8125rem] text-fosco">{situacao}</span>
       </div>
 
       {mostrandoConvite && convite && (
@@ -143,14 +143,14 @@ function UmaPessoa({
       )}
 
       {erro && (
-        <p role="alert" className="mt-2 text-[14px] text-atencao">
+        <p role="alert" className="mt-2 text-[0.875rem] text-atencao">
           {erro}
         </p>
       )}
 
       {removendo ? (
         <div className="mt-2">
-          <p className="text-[14px] leading-relaxed text-atencao">
+          <p className="text-[0.875rem] leading-relaxed text-atencao">
             Remover {pessoa.nome} apaga a conta e tudo o que foi lançado nela.
             Não tem volta.
           </p>
@@ -175,7 +175,7 @@ function UmaPessoa({
           {convite && !mostrandoConvite ? (
             <Botao
               onClick={() => aoAbrir(convite.token)}
-              className="!min-h-[40px] !text-[14.5px]"
+              className="!min-h-[40px] !text-[0.9062rem]"
             >
               Ver o convite
             </Botao>
@@ -193,7 +193,7 @@ function UmaPessoa({
                     aoAbrir(r.token);
                   }
                 }}
-                className="!min-h-[40px] !text-[14.5px]"
+                className="!min-h-[40px] !text-[0.9062rem]"
               >
                 {pessoa.ativa
                   ? "Perdeu o código? Novo convite"
@@ -204,7 +204,7 @@ function UmaPessoa({
           <Botao
             tipo="perigo"
             onClick={() => setRemovendo(true)}
-            className="!min-h-[40px] !text-[14.5px]"
+            className="!min-h-[40px] !text-[0.9062rem]"
           >
             Remover
           </Botao>
@@ -223,10 +223,10 @@ function LinkDoConvite({ nome, token }: { nome: string; token: string }) {
 
   return (
     <div className="mt-2 rounded-folha bg-papel p-3">
-      <p className="text-[13px] text-grafite">
+      <p className="text-[0.8125rem] text-grafite">
         Mande este link para {nome}. Vale por sete dias e funciona uma vez só.
       </p>
-      <p data-convite className="mt-1 select-all break-all text-[14px]">
+      <p data-convite className="mt-1 select-all break-all text-[0.875rem]">
         {endereco}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -236,7 +236,7 @@ function LinkDoConvite({ nome, token }: { nome: string; token: string }) {
             onClick={() =>
               void navigator.share({ text: recado }).catch(() => {})
             }
-            className="!min-h-[40px] !text-[14.5px]"
+            className="!min-h-[40px] !text-[0.9062rem]"
           >
             Mandar
           </Botao>
@@ -250,7 +250,7 @@ function LinkDoConvite({ nome, token }: { nome: string; token: string }) {
               setCopiou(false);
             }
           }}
-          className="!min-h-[40px] !text-[14.5px]"
+          className="!min-h-[40px] !text-[0.9062rem]"
         >
           {copiou ? "Copiado" : "Copiar"}
         </Botao>
@@ -274,7 +274,7 @@ export function MeuAcesso() {
   return (
     <section className="mt-6">
       <Subtitulo>Meu código de acesso</Subtitulo>
-      <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+      <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
         É com ele que você entra em outro aparelho. Se perdeu, gere um novo aqui
         — o antigo deixa de valer na hora, e se você montou o atalho da Siri,
         troque o código nele também.
@@ -307,7 +307,7 @@ export function MeuAcesso() {
         </Botao>
       )}
       {erro && (
-        <p role="alert" className="mt-2 text-[14px] text-atencao">
+        <p role="alert" className="mt-2 text-[0.875rem] text-atencao">
           {erro}
         </p>
       )}

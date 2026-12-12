@@ -61,7 +61,7 @@ export function RodaDeValor({
       />
       <span
         aria-hidden
-        className="z-10 flex items-center pr-1 text-[15px] font-medium text-fosco"
+        className="z-10 flex items-center pr-1 text-[0.9375rem] font-medium text-fosco"
         style={{ height: ALTURA * LINHAS }}
       >
         R$
@@ -145,7 +145,7 @@ function Coluna({
             onClick={() =>
               ref.current?.scrollTo({ top: d * ALTURA, behavior: "smooth" })
             }
-            className={`tabular flex w-full snap-center items-center justify-center text-[26px] ${
+            className={`tabular flex w-full snap-center items-center justify-center text-[1.625rem] ${
               d === digito
                 ? zeroAEsquerda
                   ? "text-fosco opacity-40"

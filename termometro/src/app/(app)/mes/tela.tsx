@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Calendario } from "@/componentes/calendario";
+import { FolhaDeLancamento } from "@/componentes/folha-de-lancamento";
 import { FolhaDoDia } from "@/componentes/folha-do-dia";
 import { IconeCalendario, IconeLista } from "@/componentes/icones";
 import {
   Aviso,
+  Botao,
   Cartao,
   Dinheiro,
   Linha,
@@ -30,6 +32,7 @@ import { classeDoSaldo, corDoSaldo, faixaDoMes } from "@/lib/escala";
 import {
   CHAVE_DO_CARTAO,
   faturaPorDia,
+  faturasDoCartao,
   lerCartao,
   type DiaDeFatura,
 } from "@/lib/fatura";
@@ -49,6 +52,7 @@ export function TelaDoMes() {
   const [mes, setMes] = useState(inicial.mes);
   const [visao, setVisao] = useState<Visao>("lista");
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
+  const [lancando, setLancando] = useState(false);
 
   const estado = useEstado();
   const anoCalculado = useAnoCalculado(ano);
@@ -64,6 +68,21 @@ export function TelaDoMes() {
         cartao,
         estado.usuario?.id ?? "dono",
       )
+    : null;
+
+  // Quando vence a próxima fatura a pagar (a de vencimento mais perto).
+  const vencimento = cartao
+    ? ([
+        ...faturasDoCartao(
+          lancamentosVivos(estado),
+          cartao,
+          agora,
+          estado.usuario?.id ?? "dono",
+        ),
+      ]
+        .filter((f) => f.estado !== "paga")
+        .map((f) => f.vencimento)
+        .sort()[0] ?? null)
     : null;
 
   const diaSelecionado = diaAberto
@@ -103,10 +122,14 @@ export function TelaDoMes() {
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between">
-        <Sobrescrito>
-          {visao === "lista" ? "Dia a dia" : "O mês inteiro"}
-        </Sobrescrito>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <Botao
+          tipo="primario"
+          onClick={() => setLancando(true)}
+          className="!px-5"
+        >
+          + Lançar
+        </Botao>
         <AlternarVisao visao={visao} aoTrocar={setVisao} />
       </div>
 
@@ -122,6 +145,7 @@ export function TelaDoMes() {
               hoje={agora}
               aoAbrirDia={(d) => setDiaAberto(d.data)}
               faturas={faturas}
+              vencimento={vencimento}
             />
           ) : (
             <Calendario
@@ -137,6 +161,9 @@ export function TelaDoMes() {
         </div>
       </div>
 
+      {lancando && (
+        <FolhaDeLancamento data={agora} aoFechar={() => setLancando(false)} />
+      )}
       {diaSelecionado && (
         <FolhaDoDia dia={diaSelecionado} aoFechar={() => setDiaAberto(null)} />
       )}
@@ -191,17 +218,20 @@ function ListaDeDias({
   hoje: agora,
   aoAbrirDia,
   faturas,
+  vencimento,
 }: {
   mes: MesCalculado;
   hoje: string;
   aoAbrirDia: (dia: DiaCalculado) => void;
   /** Nulo quando não há cartão cadastrado. */
   faturas: DiaDeFatura[] | null;
+  /** Quando vence a próxima fatura a pagar, se houver. */
+  vencimento: string | null;
 }) {
   const linhaDeHoje = useRef<HTMLTableRowElement>(null);
+  const comCartao = faturas !== null;
 
-  // A última coluna é o dinheiro na conta, como no app do banco. A Sobra (a
-  // conta menos a fatura em aberto) vem em uma linha de resumo abaixo.
+  // A última coluna é o dinheiro na conta, como no app do banco.
   const valorDe = (i: number) => mes.dias[i].saldoCents;
   const faixa = faixaDoMes(mes.dias.map((_, i) => valorDe(i)));
 
@@ -211,9 +241,17 @@ function ListaDeDias({
     linhaDeHoje.current?.scrollIntoView({ block: "center" });
   }, [mes.mes, mes.ano]);
 
-  const naFatura = faturas ? faturas[faturas.length - 1].faturaCents : 0;
-  const sobraNoFim = faturas ? faturas[faturas.length - 1].livreCents : 0;
-  const cab = "pb-2 pl-1 text-right font-medium";
+  const t = mes.totais;
+  const ultimo = faturas ? faturas[faturas.length - 1] : null;
+  const cab = "pb-2 pl-1 text-right text-[0.6875rem] font-medium";
+  // Com cartão, "Déb/Pix" é tudo o que saiu da conta (contas, Pix, débito) e
+  // "Diário" é o que foi no cartão. Sem cartão, são as duas colunas de sempre.
+  const debitoDoDia = (d: DiaCalculado) =>
+    d.saidaCents + (comCartao ? d.diarioCents : 0);
+  const diarioDoDia = (d: DiaCalculado) =>
+    comCartao ? d.creditoCents : d.diarioCents;
+  const totalDebito = t.saidasCents + (comCartao ? t.diarioCents : 0);
+  const totalDiario = comCartao ? t.creditoCents : t.diarioCents;
 
   return (
     <>
@@ -222,56 +260,36 @@ function ListaDeDias({
       <div className="fileira overflow-y-hidden rounded-cartao bg-cartao px-2 pb-1 pt-2.5 shadow-cartao">
         {/* Larguras em proporção, e não conforme o conteúdo: deixada solta, a
             coluna do dia engolia toda a sobra numa tela de computador. */}
-        <table
-          className={`tabular w-full table-fixed border-collapse ${faturas ? "min-w-[350px]" : "min-w-[340px]"}`}
-        >
+        <table className="tabular w-full min-w-[340px] table-fixed border-collapse">
           <colgroup>
-            {(faturas
-              ? [
-                  "w-[16%]",
-                  "w-[15%]",
-                  "w-[15%]",
-                  "w-[14%]",
-                  "w-[15%]",
-                  "w-[25%]",
-                ]
-              : ["w-[23%]", "w-[19%]", "w-[19%]", "w-[17%]", "w-[22%]"]
-            ).map((w, i) => (
-              <col key={i} className={w} />
-            ))}
+            {["w-[21%]", "w-[19%]", "w-[19%]", "w-[18%]", "w-[23%]"].map(
+              (w) => (
+                <col key={w} className={w} />
+              ),
+            )}
           </colgroup>
           <thead>
-            <tr
-              className={`text-[9.5px] uppercase text-fosco ${faturas ? "tracking-tight" : "tracking-wide"}`}
-            >
-              <th scope="col" className="pb-2 pl-1.5 text-left font-medium">
+            <tr className="uppercase tracking-wide text-fosco">
+              <th
+                scope="col"
+                className="pb-2 pl-1.5 text-left text-[0.6875rem] font-medium"
+              >
                 Dia
               </th>
               <th scope="col" className={cab}>
                 Entra
               </th>
               <th scope="col" className={cab}>
-                Sai
+                Déb/Pix
               </th>
-              {faturas ? (
-                <>
-                  <th scope="col" className={cab}>
-                    Créd.
-                  </th>
-                  <th scope="col" className={cab}>
-                    Fatura
-                  </th>
-                </>
-              ) : (
-                <th scope="col" className={cab}>
-                  Diário
-                </th>
-              )}
+              <th scope="col" className={cab}>
+                Diário
+              </th>
               <th
                 scope="col"
-                className="pb-2 pl-1 pr-1.5 text-right font-medium"
+                className="pb-2 pl-1 pr-1.5 text-right text-[0.6875rem] font-medium"
               >
-                {faturas ? "Conta" : "Saldo"}
+                {comCartao ? "Conta" : "Saldo"}
               </th>
             </tr>
           </thead>
@@ -280,7 +298,12 @@ function ListaDeDias({
               const ehHoje = dia.data === agora;
               const futuro = dia.data > agora;
               const valor = valorDe(i);
-              const cor = classeDoSaldo(corDoSaldo(valor, faixa));
+              // Só destaca a Conta quando há o que destacar: no vermelho. Uma
+              // faixa verde igual de cima a baixo parecia botão e não dizia nada.
+              const cor =
+                valor < 0
+                  ? classeDoSaldo(corDoSaldo(valor, faixa))
+                  : "bg-transparent";
               return (
                 // A linha inteira abre o dia — o número, qualquer valor, o saldo,
                 // e o branco entre eles. O clique mora aqui, e o botão do dia fica
@@ -297,13 +320,13 @@ function ListaDeDias({
                       type="button"
                       aria-label={`${ehHoje ? "Hoje, dia" : "Dia"} ${dia.dia}, ${nomeDoDiaDaSemana(
                         dia.data,
-                      )}. ${faturas ? "Conta" : "Saldo"} ${comCifrao(valor)}. Abrir para lançar ou conferir.`}
-                      className="flex w-full py-1 text-left text-[13px]"
+                      )}. ${comCartao ? "Conta" : "Saldo"} ${comCifrao(valor)}. Abrir para lançar ou conferir.`}
+                      className="flex w-full py-1 text-left text-[0.8125rem]"
                     >
                       <span
                         className={`flex items-baseline gap-0.5 whitespace-nowrap rounded-[8px] px-1 py-0.5 ${
                           ehHoje
-                            ? "bg-saldo font-bold text-white"
+                            ? "bg-saldo font-bold text-saldo-tinta"
                             : futuro
                               ? "text-fosco"
                               : ""
@@ -313,7 +336,7 @@ function ListaDeDias({
                           {dia.dia}
                         </span>
                         <span
-                          className={`text-[10px] ${ehHoje ? "text-white/75" : "text-fosco"}`}
+                          className={`text-[0.625rem] ${ehHoje ? "text-saldo-tinta opacity-75" : "text-fosco"}`}
                         >
                           {nomeDoDiaDaSemana(dia.data, true)}
                         </span>
@@ -325,36 +348,19 @@ function ListaDeDias({
                     classe="text-entrada"
                     fraco={futuro}
                   />
-                  {/* Com cartão, "Sai" é tudo o que não foi no crédito: contas, Pix e débito. */}
                   <Valor
-                    cents={dia.saidaCents + (faturas ? dia.diarioCents : 0)}
+                    cents={debitoDoDia(dia)}
                     classe="text-saida"
                     fraco={futuro}
                   />
-                  {!faturas && (
-                    <Valor
-                      cents={dia.diarioCents}
-                      classe="text-diario"
-                      fraco={futuro}
-                    />
-                  )}
-                  {faturas && (
-                    <>
-                      <Valor
-                        cents={dia.creditoCents}
-                        classe="text-grafite"
-                        fraco={futuro}
-                      />
-                      <Valor
-                        cents={faturas[i].faturaCents}
-                        classe="text-grafite"
-                        fraco={futuro}
-                      />
-                    </>
-                  )}
+                  <Valor
+                    cents={diarioDoDia(dia)}
+                    classe={comCartao ? "text-grafite" : "text-diario"}
+                    fraco={futuro}
+                  />
                   <td className="py-[3px] pl-1 pr-1.5">
                     <span
-                      className={`block w-full rounded-[8px] px-1 py-1 text-right text-[12.5px] font-semibold ${cor}`}
+                      className={`block w-full rounded-[8px] px-1 py-1 text-right text-[0.7812rem] font-semibold ${cor}`}
                     >
                       {emReais(valor)}
                     </span>
@@ -363,29 +369,89 @@ function ListaDeDias({
               );
             })}
           </tbody>
+          {/* O total, colado na tabela: a soma de cada coluna e, com cartão, a
+              fatura e a sobra — os números que se procura ao fim de olhar os dias. */}
+          <tfoot className="border-t-2 border-regua">
+            <tr className="font-semibold">
+              <th
+                scope="row"
+                className="py-2 pl-1.5 text-left text-[0.7812rem] font-semibold"
+              >
+                Total
+              </th>
+              <TotalDaColuna cents={t.entradasCents} classe="text-entrada" />
+              <TotalDaColuna cents={totalDebito} classe="text-saida" />
+              <TotalDaColuna
+                cents={totalDiario}
+                classe={comCartao ? "text-grafite" : "text-diario"}
+              />
+              <TotalDaColuna
+                cents={t.saldoFechamentoCents}
+                classe="text-tinta"
+              />
+            </tr>
+            {comCartao && ultimo && (
+              <>
+                <tr>
+                  <th
+                    scope="row"
+                    colSpan={3}
+                    className="pb-1 pl-1.5 text-left text-[0.8438rem] font-semibold"
+                  >
+                    Fatura do cartão
+                    {vencimento && (
+                      <span className="ml-1.5 text-[0.75rem] font-normal text-fosco">
+                        vence {curta(vencimento)}
+                      </span>
+                    )}
+                  </th>
+                  <td
+                    colSpan={2}
+                    className="pb-1 pr-1.5 text-right text-[1rem] font-bold"
+                  >
+                    {comCifrao(ultimo.faturaCents)}
+                  </td>
+                </tr>
+                <tr>
+                  <th
+                    scope="row"
+                    colSpan={3}
+                    className="pb-2 pl-1.5 text-left text-[0.7812rem] font-normal text-fosco"
+                  >
+                    Sobra, depois de pagar a fatura
+                  </th>
+                  <td
+                    colSpan={2}
+                    className="pb-2 pr-1.5 text-right text-[0.8438rem] font-semibold text-grafite"
+                  >
+                    {comCifrao(ultimo.livreCents)}
+                  </td>
+                </tr>
+              </>
+            )}
+          </tfoot>
         </table>
       </div>
-      {faturas && (
-        <div className="mt-2 space-y-1 text-[12.5px] leading-snug text-fosco">
-          <p className="text-[13px] text-grafite">
-            No fim do mês: na conta{" "}
-            <b className="tabular">
-              {comCifrao(mes.dias[mes.dias.length - 1].saldoCents)}
-            </b>
-            , na fatura <b className="tabular">{comCifrao(naFatura)}</b>. Sobra,
-            depois de pagar a fatura:{" "}
-            <b className="tabular">{comCifrao(sobraNoFim)}</b>.
-          </p>
-          <p>
-            <b>Sai</b>: tudo o que saiu da conta (contas, Pix, débito).{" "}
-            <b>Créd.</b>: o que você comprou no cartão no dia. <b>Fatura</b>:
-            tudo o que já foi no cartão e ainda não pagou, e que vai crescendo.{" "}
-            <b>Conta</b>: o dinheiro na conta, como no app do banco.
-          </p>
-        </div>
+      {comCartao && (
+        <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
+          <b>Déb/Pix</b>: tudo o que saiu da conta (contas, Pix, débito).{" "}
+          <b>Diário</b>: o que foi no cartão no dia. <b>Conta</b>: o dinheiro na
+          conta, como no app do banco. A fatura é a soma do que já foi no cartão
+          e ainda não foi paga.
+        </p>
       )}
-      {faturas && <PrevisaoDoDia />}
+      {comCartao && <PrevisaoDoDia />}
     </>
+  );
+}
+
+function TotalDaColuna({ cents, classe }: { cents: number; classe: string }) {
+  return (
+    <td
+      className={`whitespace-nowrap py-2 pl-1 pr-0.5 text-right text-[0.7812rem] ${classe}`}
+    >
+      {emReais(cents)}
+    </td>
   );
 }
 
@@ -404,7 +470,7 @@ function Valor({
 }) {
   return (
     <td
-      className={`whitespace-nowrap py-[3px] pl-1 text-right text-[12.5px] ${classe} ${
+      className={`whitespace-nowrap py-[3px] pl-1 text-right text-[0.7812rem] ${classe} ${
         fraco ? "opacity-80" : ""
       }`}
     >
@@ -430,29 +496,29 @@ function Rodape({ mes }: { mes: MesCalculado }) {
           <Dinheiro cents={t.diarioCents} papel="diario" />
         </Linha>
         <Linha rotulo="Saiu no total" detalhe="débito/Pix + diário">
-          <span className="tabular text-[15px]">
+          <span className="tabular text-[0.9375rem]">
             {comCifrao(t.saidaTotalCents)}
           </span>
         </Linha>
         <Linha rotulo="Média por dia" detalhe={`${mes.dias.length} dias`}>
-          <span className="tabular text-[15px]">
+          <span className="tabular text-[0.9375rem]">
             {comCifrao(t.mediaDiariaCents)}
           </span>
         </Linha>
         {t.creditoCents > 0 && (
           <Linha rotulo="No crédito" detalhe="vai para a fatura, fora do saldo">
-            <span className="tabular text-[15px]">
+            <span className="tabular text-[0.9375rem]">
               {comCifrao(t.creditoCents)}
             </span>
           </Linha>
         )}
         <Linha rotulo="Entrada sua" detalhe="sem repasse de fora">
-          <span className="tabular text-[15px]">
+          <span className="tabular text-[0.9375rem]">
             {comCifrao(t.entradaPropriaCents)}
           </span>
         </Linha>
         <Linha rotulo="Investido">
-          <span className="tabular text-[15px]">
+          <span className="tabular text-[0.9375rem]">
             {comCifrao(t.investidoCents)}
             {t.investidoPercent !== null && (
               <span className="ml-2 text-fosco">
@@ -463,7 +529,7 @@ function Rodape({ mes }: { mes: MesCalculado }) {
         </Linha>
         {t.aptoCents > 0 && (
           <Linha rotulo="Apartamento" detalhe="parte da outra pessoa">
-            <span className="tabular text-[15px]">
+            <span className="tabular text-[0.9375rem]">
               {comCifrao(t.aptoCents)}
               <span className="ml-2 text-fosco">
                 {comCifrao(t.aptoParteDoOutroCents)}
@@ -478,7 +544,7 @@ function Rodape({ mes }: { mes: MesCalculado }) {
       </Cartao>
 
       {t.investidoPercent === null && t.investidoCents > 0 && (
-        <p className="mt-2 px-1 text-[12.5px] leading-snug text-fosco">
+        <p className="mt-2 px-1 text-[0.7812rem] leading-snug text-fosco">
           O percentual investido é medido sobre a sua entrada. Este mês não tem
           nenhuma entrada marcada como dinheiro seu, então não há sobre o que
           medir.
@@ -524,7 +590,7 @@ function CopiarAcerto({ mes }: { mes: MesCalculado }) {
       <button
         type="button"
         onClick={copiar}
-        className="text-[13.5px] text-grafite underline"
+        className="text-[0.8438rem] text-grafite underline"
       >
         {copiado
           ? "Copiado — é só colar na conversa"

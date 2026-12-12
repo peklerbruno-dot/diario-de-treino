@@ -55,7 +55,7 @@ export function EditorDeAtalhos({ estado }: { estado: Estado }) {
   return (
     <section className="mt-6">
       <Subtitulo>Atalhos com nome</Subtitulo>
-      <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+      <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
         O jeito rápido da aba <strong>Hoje</strong> são os botões de valor, em
         “Gastei”. Estes aqui são para o gasto que se repete com nome e categoria
         — o “Almoço FFLCH” — e aparecem em Hoje, acima dos valores, assim que
@@ -85,15 +85,17 @@ export function EditorDeAtalhos({ estado }: { estado: Estado }) {
                 className="flex items-center justify-between gap-3 border-b border-linha py-3 last:border-b-0"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-[15px] font-medium">{a.titulo}</p>
-                  <p className="mt-0.5 truncate text-[12.5px] text-fosco">
+                  <p className="truncate text-[0.9375rem] font-medium">
+                    {a.titulo}
+                  </p>
+                  <p className="mt-0.5 truncate text-[0.7812rem] text-fosco">
                     {resumo(a, categorias)}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setAberto(a.id)}
-                  className="shrink-0 text-[13px] text-grafite underline"
+                  className="shrink-0 text-[0.8125rem] text-grafite underline"
                 >
                   Editar
                 </button>
@@ -119,7 +121,7 @@ export function EditorDeAtalhos({ estado }: { estado: Estado }) {
         </Botao>
       )}
 
-      <p className="mt-2 text-[12.5px] leading-snug text-fosco">
+      <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
         Apagar um atalho não mexe no que já foi lançado por ele: some o botão,
         ficam os lançamentos.
       </p>
@@ -216,7 +218,7 @@ function Formulario({
       </Campo>
 
       <div>
-        <span className="block text-[14px] text-grafite">Coluna</span>
+        <span className="block text-[0.875rem] text-grafite">Coluna</span>
         <div className="mt-1.5 flex gap-1.5">
           {TIPOS.map((t) => (
             <button
@@ -224,9 +226,9 @@ function Formulario({
               type="button"
               aria-pressed={tipo === t}
               onClick={() => setTipo(t)}
-              className={`min-h-[44px] flex-1 rounded-full text-[13.5px] ${
+              className={`min-h-[44px] flex-1 rounded-full text-[0.8438rem] ${
                 tipo === t
-                  ? "bg-saldo font-medium text-white"
+                  ? "bg-saldo font-medium text-saldo-tinta"
                   : "bg-papel text-grafite"
               }`}
             >
@@ -238,7 +240,7 @@ function Formulario({
 
       {daColuna.length > 0 && (
         <div>
-          <span className="block text-[14px] text-grafite">Categoria</span>
+          <span className="block text-[0.875rem] text-grafite">Categoria</span>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {daColuna.map((c) => (
               <button
@@ -246,9 +248,9 @@ function Formulario({
                 type="button"
                 aria-pressed={escolhida === c.id}
                 onClick={() => setCategoriaId(escolhida === c.id ? null : c.id)}
-                className={`min-h-[44px] rounded-full px-3.5 text-[13.5px] ${
+                className={`min-h-[44px] rounded-full px-3.5 text-[0.8438rem] ${
                   escolhida === c.id
-                    ? "bg-saldo font-medium text-white"
+                    ? "bg-saldo font-medium text-saldo-tinta"
                     : "bg-papel text-grafite"
                 }`}
               >
@@ -279,7 +281,7 @@ function Formulario({
       </Campo>
 
       {erro && (
-        <p role="alert" className="text-[14px] text-atencao">
+        <p role="alert" className="text-[0.875rem] text-atencao">
           {erro}
         </p>
       )}

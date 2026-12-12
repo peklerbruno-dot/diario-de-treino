@@ -85,7 +85,7 @@ export function PagarFatura({
 
   return (
     <Folha titulo="Pagar a fatura" aoFechar={aoFechar}>
-      <p className="text-[13.5px] leading-snug text-fosco">
+      <p className="text-[0.8438rem] leading-snug text-fosco">
         Fatura que vence em {curta(fatura.vencimento)}. O app soma{" "}
         <b className="text-grafite">{comCifrao(fatura.totalCents)}</b>; coloque
         o que o banco cobrou, se for diferente.
@@ -102,11 +102,11 @@ export function PagarFatura({
           type="date"
           value={dia}
           onChange={(e) => setDia(e.target.value)}
-          className="tabular mt-1.5 w-full rounded-folha border border-regua bg-cartao px-4 py-3 text-[17px] outline-none focus:border-saldo"
+          className="tabular mt-1.5 w-full rounded-folha border border-regua bg-cartao px-4 py-3 text-[1.0625rem] outline-none focus:border-saldo"
         />
       </label>
 
-      {erro && <p className="mt-2 text-[13px] text-atencao">{erro}</p>}
+      {erro && <p className="mt-2 text-[0.8125rem] text-atencao">{erro}</p>}
 
       <Botao tipo="primario" onClick={pagar} className="mt-4 w-full">
         Registrar o pagamento
@@ -115,7 +115,7 @@ export function PagarFatura({
       {candidatas.length > 0 && (
         <div className="mt-6">
           <Sobrescrito>Já lancei esse pagamento (Débito/Pix)</Sobrescrito>
-          <p className="mt-1 text-[12.5px] leading-snug text-fosco">
+          <p className="mt-1 text-[0.7812rem] leading-snug text-fosco">
             Toque na saída que foi o pagamento: ela vira o pagamento da fatura,
             sem descontar duas vezes.
           </p>
@@ -127,13 +127,13 @@ export function PagarFatura({
                 onClick={() => usarEstaSaida(l.id)}
                 className="flex min-h-[44px] w-full items-baseline justify-between gap-3 border-b border-linha py-2.5 text-left last:border-b-0"
               >
-                <span className="min-w-0 truncate text-[14.5px]">
+                <span className="min-w-0 truncate text-[0.9062rem]">
                   {l.nota || "Débito/Pix"}
-                  <span className="ml-2 text-[12.5px] text-fosco">
+                  <span className="ml-2 text-[0.7812rem] text-fosco">
                     {curta(l.data)}
                   </span>
                 </span>
-                <span className="tabular text-[14.5px]">
+                <span className="tabular text-[0.9062rem]">
                   {comCifrao(l.valorCents)}
                 </span>
               </button>

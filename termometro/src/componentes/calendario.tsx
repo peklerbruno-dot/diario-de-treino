@@ -35,7 +35,7 @@ export function Calendario({
     <div className="rounded-cartao bg-cartao p-2 shadow-cartao">
       <div className="grid grid-cols-7 gap-[3px]">
         {CABECALHO.map((d) => (
-          <div key={d} className="pb-1 text-center text-[10px] text-fosco">
+          <div key={d} className="pb-1 text-center text-[0.625rem] text-fosco">
             {d}
           </div>
         ))}
@@ -61,7 +61,7 @@ export function Calendario({
               } ${ehHoje ? "ring-[2px] ring-saldo" : ""}`}
             >
               <span
-                className={`block text-[12.5px] ${
+                className={`block text-[0.7812rem] ${
                   ehHoje ? "font-bold" : futuro ? "text-fosco" : "font-medium"
                 }`}
               >
@@ -72,23 +72,23 @@ export function Calendario({
                 className={`tabular mt-0.5 block leading-[1.35] ${futuro ? "opacity-60" : ""}`}
               >
                 {dia.entradaCents > 0 && (
-                  <span className="block text-[10.5px] text-entrada lg:text-[11px]">
+                  <span className="block text-[0.6562rem] text-entrada lg:text-[0.6875rem]">
                     +{emReais(dia.entradaCents)}
                   </span>
                 )}
                 {dia.saidaCents > 0 && (
-                  <span className="block text-[10.5px] text-saida lg:text-[11px]">
+                  <span className="block text-[0.6562rem] text-saida lg:text-[0.6875rem]">
                     −{emReais(dia.saidaCents)}
                   </span>
                 )}
                 {dia.diarioCents > 0 && (
-                  <span className="block text-[10.5px] text-diario lg:text-[11px]">
+                  <span className="block text-[0.6562rem] text-diario lg:text-[0.6875rem]">
                     −{emReais(dia.diarioCents)}
                   </span>
                 )}
               </span>
 
-              <span className="tabular absolute inset-x-1 bottom-1 text-right text-[11px] font-semibold lg:inset-x-2 lg:text-[13px]">
+              <span className="tabular absolute inset-x-1 bottom-1 text-right text-[0.6875rem] font-semibold lg:inset-x-2 lg:text-[0.8125rem]">
                 {/* No celular a célula tem ~34px úteis e "145.405" não cabe:
                     o último dígito era cortado e o saldo lido errado. O valor
                     encurtado é honesto sobre ser aproximado ("145 mil"), e o

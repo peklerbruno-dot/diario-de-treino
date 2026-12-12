@@ -2,10 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Aviso, Cartao, Sobrescrito, Subtitulo, Titulo } from "@/componentes/pecas";
+import {
+  Aviso,
+  Cartao,
+  Sobrescrito,
+  Subtitulo,
+  Titulo,
+} from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
 import { categoriasDoTipo } from "@/lib/categorias";
-import { aClassificar, quantosSemCategoria, type GrupoSemCategoria } from "@/lib/classificar";
+import {
+  aClassificar,
+  quantosSemCategoria,
+  type GrupoSemCategoria,
+} from "@/lib/classificar";
 import { comCifrao } from "@/lib/dinheiro";
 import { categoriasDe, lancamentosVivos, loja } from "@/lib/loja";
 import { NOME_DO_TIPO } from "@/lib/tipos";
@@ -63,30 +73,35 @@ export function TelaDeClassificar() {
         </div>
       ) : (
         <>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-grafite">
-            Faltam <b>{faltam}</b> lançamentos sem categoria, em <b>{grupos.length}</b> grupos. Um
-            toque classifica o grupo inteiro — a planilha repetia “aluguel” doze vezes, e quem diz
-            “aluguel” uma vez está dizendo das doze.
+          <p className="mt-2 text-[0.9062rem] leading-relaxed text-grafite">
+            Faltam <b>{faltam}</b> lançamentos sem categoria, em{" "}
+            <b>{grupos.length}</b> grupos. Um toque classifica o grupo inteiro —
+            a planilha repetia “aluguel” doze vezes, e quem diz “aluguel” uma
+            vez está dizendo das doze.
           </p>
           {feitos > 0 && (
-            <p className="mt-1.5 text-[13px] text-entrada" role="status">
+            <p className="mt-1.5 text-[0.8125rem] text-entrada" role="status">
               {feitos} classificado{feitos === 1 ? "" : "s"} até agora.
             </p>
           )}
 
           <div className="mt-4 space-y-2 lg:columns-2 lg:gap-4 lg:space-y-0">
             {grupos.map((g) => (
-              <Cartao key={g.chave} className="mb-4 break-inside-avoid px-4 py-3.5 lg:mb-4">
+              <Cartao
+                key={g.chave}
+                className="mb-4 break-inside-avoid px-4 py-3.5 lg:mb-4"
+              >
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate text-[15.5px] font-medium">
+                  <span className="min-w-0 truncate text-[0.9688rem] font-medium">
                     {g.nota ?? <span className="text-fosco">sem nota</span>}
                   </span>
-                  <span className="tabular shrink-0 text-[15px] font-semibold">
+                  <span className="tabular shrink-0 text-[0.9375rem] font-semibold">
                     {comCifrao(g.totalCents)}
                   </span>
                 </div>
-                <p className="mt-0.5 text-[12.5px] text-fosco">
-                  {NOME_DO_TIPO[g.tipo]} · {g.quantos} lançamento{g.quantos === 1 ? "" : "s"}
+                <p className="mt-0.5 text-[0.7812rem] text-fosco">
+                  {NOME_DO_TIPO[g.tipo]} · {g.quantos} lançamento
+                  {g.quantos === 1 ? "" : "s"}
                 </p>
 
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -95,7 +110,7 @@ export function TelaDeClassificar() {
                       key={c.id}
                       type="button"
                       onClick={() => classificar(g, c.id)}
-                      className="min-h-[44px] rounded-full bg-papel px-3.5 text-[13.5px] text-tinta"
+                      className="min-h-[44px] rounded-full bg-papel px-3.5 text-[0.8438rem] text-tinta"
                     >
                       {c.nome}
                     </button>
@@ -105,9 +120,10 @@ export function TelaDeClassificar() {
             ))}
           </div>
 
-          <p className="mt-4 px-1 text-[12.5px] leading-snug text-fosco">
-            Dá para parar no meio e voltar depois: o que já foi classificado fica. E dá para mudar
-            um lançamento sozinho a qualquer momento, abrindo o dia.
+          <p className="mt-4 px-1 text-[0.7812rem] leading-snug text-fosco">
+            Dá para parar no meio e voltar depois: o que já foi classificado
+            fica. E dá para mudar um lançamento sozinho a qualquer momento,
+            abrindo o dia.
           </p>
         </>
       )}

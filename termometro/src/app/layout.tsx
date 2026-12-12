@@ -3,7 +3,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Finanças do BP",
-  description: "Entradas, saídas e o saldo de cada dia — o seu, em qualquer aparelho.",
+  description:
+    "Entradas, saídas e o saldo de cada dia — o seu, em qualquer aparelho.",
   icons: {
     icon: [{ url: "/icone-192.png", sizes: "192x192", type: "image/png" }],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],

@@ -6,7 +6,11 @@ import { useEstado } from "@/componentes/usar-loja";
 import { MESES_CURTOS, hoje } from "@/lib/datas";
 import { comCifrao, emReais } from "@/lib/dinheiro";
 import { guardarSaldoInicial, lancamentosVivos, loja } from "@/lib/loja";
-import { abasDeAno, lerPlanilha, type ResultadoImportacao } from "@/lib/planilha";
+import {
+  abasDeAno,
+  lerPlanilha,
+  type ResultadoImportacao,
+} from "@/lib/planilha";
 import { lerBackup, type BackupLido } from "@/lib/backup";
 
 /**
@@ -29,7 +33,9 @@ export function TelaDeImportacao() {
   const [backup, setBackup] = useState<BackupLido | null>(null);
 
   const jaExistentes = lido
-    ? lancamentosVivos(estado).filter((l) => l.data.startsWith(String(lido.ano)))
+    ? lancamentosVivos(estado).filter((l) =>
+        l.data.startsWith(String(lido.ano)),
+      )
     : [];
 
   async function abrirArquivo(entrada: File) {
@@ -90,7 +96,9 @@ export function TelaDeImportacao() {
     // esse carimbo novo que faz a linha restaurada GANHAR no servidor da
     // versão apagada/editada que está lá. Com o carimbo do backup, o servidor
     // ignorava tudo em silêncio e o aparelho jurava "Tudo sincronizado".
-    loja.salvarVariosLancamentos(backup.lancamentos.map(({ atualizadoEm: _, ...l }) => l));
+    loja.salvarVariosLancamentos(
+      backup.lancamentos.map(({ atualizadoEm: _, ...l }) => l),
+    );
     // Um fixo que estava apagado no backup continua apagado: `salvarFixo` o
     // reviveria, e a próxima previsão escreveria treze meses dele.
     for (const f of backup.fixos) if (!f.apagadoEm) loja.salvarFixo(f);
@@ -98,7 +106,9 @@ export function TelaDeImportacao() {
     setPronto(
       `Backup restaurado: ${backup.lancamentos.length} lançamentos, ${backup.fixos.length} fixos ` +
         `e ${backup.ajustes.length} ajustes. Tudo já está subindo para o servidor.` +
-        (backup.ignoradas > 0 ? ` ${backup.ignoradas} linha(s) quebradas foram ignoradas.` : ""),
+        (backup.ignoradas > 0
+          ? ` ${backup.ignoradas} linha(s) quebradas foram ignoradas.`
+          : ""),
     );
     setBackup(null);
   }
@@ -120,17 +130,19 @@ export function TelaDeImportacao() {
 
   return (
     <div>
-      <h1 className="text-[22px] font-semibold tracking-tight">Importar planilha</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-grafite">
-        Escolha a planilha do Termômetro (.xlsx) — o app lê a aba do ano, separa cada valor em um
-        lançamento e traz junto os comentários das células — ou um backup baixado em Ajustes
-        (.json), que volta inteiro.
+      <h1 className="text-[1.375rem] font-semibold tracking-tight">
+        Importar planilha
+      </h1>
+      <p className="mt-2 text-[0.9375rem] leading-relaxed text-grafite">
+        Escolha a planilha do Termômetro (.xlsx) — o app lê a aba do ano, separa
+        cada valor em um lançamento e traz junto os comentários das células — ou
+        um backup baixado em Ajustes (.json), que volta inteiro.
       </p>
 
       {/* O botão nativo de arquivo escreve "Choose File" em inglês em boa parte
           dos navegadores. Aqui ele fica escondido atrás de um rótulo que diz, em
           português, o que vai acontecer. */}
-      <label className="mt-4 flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-folha border border-tinta bg-tinta px-4 py-2.5 text-[17px] text-papel">
+      <label className="mt-4 flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-folha border border-tinta bg-tinta px-4 py-2.5 text-[1.0625rem] text-papel">
         Escolher a planilha ou o backup
         <input
           type="file"
@@ -147,10 +159,14 @@ export function TelaDeImportacao() {
         />
       </label>
       {nomeDoArquivo && (
-        <p className="mt-2 text-[13px] text-fosco">Arquivo escolhido: {nomeDoArquivo}</p>
+        <p className="mt-2 text-[0.8125rem] text-fosco">
+          Arquivo escolhido: {nomeDoArquivo}
+        </p>
       )}
 
-      {lendo && <p className="mt-3 text-[15px] text-grafite">Lendo a planilha…</p>}
+      {lendo && (
+        <p className="mt-3 text-[0.9375rem] text-grafite">Lendo a planilha…</p>
+      )}
 
       {erro && (
         <div className="mt-4">
@@ -160,13 +176,17 @@ export function TelaDeImportacao() {
 
       {backup && (
         <section className="mt-5 rounded-cartao bg-cartao px-4 py-4 shadow-cartao">
-          <h2 className="text-[17px] font-semibold">O que tem neste backup</h2>
-          <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-            {backup.lancamentos.length} lançamentos, {backup.fixos.length} fixos e{" "}
-            {backup.ajustes.length} ajustes
-            {backup.ignoradas > 0 ? ` (${backup.ignoradas} linhas quebradas serão ignoradas)` : ""}.
-            Restaurar escreve por cima do que houver com o mesmo registro; o que só existe aqui no
-            aparelho continua intocado.
+          <h2 className="text-[1.0625rem] font-semibold">
+            O que tem neste backup
+          </h2>
+          <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
+            {backup.lancamentos.length} lançamentos, {backup.fixos.length} fixos
+            e {backup.ajustes.length} ajustes
+            {backup.ignoradas > 0
+              ? ` (${backup.ignoradas} linhas quebradas serão ignoradas)`
+              : ""}
+            . Restaurar escreve por cima do que houver com o mesmo registro; o
+            que só existe aqui no aparelho continua intocado.
           </p>
           <div className="mt-3 flex gap-2">
             <Botao tipo="primario" onClick={restaurarBackup}>
@@ -186,7 +206,7 @@ export function TelaDeImportacao() {
       {lido && (
         <section className="mt-5">
           {abas.length > 1 && (
-            <label className="mb-3 block text-[15px] text-grafite">
+            <label className="mb-3 block text-[0.9375rem] text-grafite">
               Qual ano
               <select
                 value={lido.aba}
@@ -202,18 +222,23 @@ export function TelaDeImportacao() {
             </label>
           )}
 
-          <h2 className="text-[17px] font-semibold tracking-tight">Confira antes de trazer</h2>
+          <h2 className="text-[1.0625rem] font-semibold tracking-tight">
+            Confira antes de trazer
+          </h2>
           <div className="mt-2 rounded-folha bg-cartao shadow-baixa p-4">
-            <p className="text-[15px]">
+            <p className="text-[0.9375rem]">
               <strong>{lido.lancamentos.length}</strong> lançamentos da aba{" "}
               <strong>{lido.aba}</strong>, começando com{" "}
-              <span className="tabular">{comCifrao(lido.saldoInicialCents)}</span> de saldo.
+              <span className="tabular">
+                {comCifrao(lido.saldoInicialCents)}
+              </span>{" "}
+              de saldo.
             </p>
 
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full border-collapse whitespace-nowrap text-[15px]">
+              <table className="w-full border-collapse whitespace-nowrap text-[0.9375rem]">
                 <thead>
-                  <tr className="border-b border-regua text-[13px] text-fosco">
+                  <tr className="border-b border-regua text-[0.8125rem] text-fosco">
                     <th scope="col" className="py-2 text-left font-normal">
                       Mês
                     </th>
@@ -230,7 +255,10 @@ export function TelaDeImportacao() {
                 </thead>
                 <tbody>
                   {lido.resumoPorMes.map((m) => (
-                    <tr key={m.mes} className="border-b border-linha last:border-b-0">
+                    <tr
+                      key={m.mes}
+                      className="border-b border-linha last:border-b-0"
+                    >
                       <th scope="row" className="py-1.5 text-left font-normal">
                         {MESES_CURTOS[m.mes - 1]}
                       </th>
@@ -248,13 +276,17 @@ export function TelaDeImportacao() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-[13px] text-fosco">Valores em reais.</p>
+            <p className="mt-2 text-[0.8125rem] text-fosco">
+              Valores em reais.
+            </p>
           </div>
 
           {lido.avisos.length > 0 && (
             <div className="mt-3">
               <Aviso tom="atencao">
-                <span className="mb-1 block font-medium text-tinta">O que eu ajustei:</span>
+                <span className="mb-1 block font-medium text-tinta">
+                  O que eu ajustei:
+                </span>
                 <span className="block">
                   {[...new Set(lido.avisos)].map((a) => (
                     <span key={a} className="block">
@@ -275,11 +307,13 @@ export function TelaDeImportacao() {
                 className="mt-1 h-5 w-5 shrink-0 accent-[var(--saldo)]"
               />
               <span>
-                <span className="block text-[17px]">
-                  Apagar os {jaExistentes.length} lançamentos que já existem em {lido.ano}
+                <span className="block text-[1.0625rem]">
+                  Apagar os {jaExistentes.length} lançamentos que já existem em{" "}
+                  {lido.ano}
                 </span>
-                <span className="block text-[13px] leading-snug text-fosco">
-                  Sem isso, a planilha entra por cima do que já está lá e tudo conta duas vezes.
+                <span className="block text-[0.8125rem] leading-snug text-fosco">
+                  Sem isso, a planilha entra por cima do que já está lá e tudo
+                  conta duas vezes.
                 </span>
               </span>
             </label>

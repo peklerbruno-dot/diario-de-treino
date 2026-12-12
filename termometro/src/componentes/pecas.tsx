@@ -53,7 +53,7 @@ export function Titulo({
 }) {
   return (
     <h1
-      className={`font-titulo text-[27px] font-semibold tracking-tight ${className}`}
+      className={`font-titulo text-[1.6875rem] font-semibold tracking-tight ${className}`}
     >
       {children}
     </h1>
@@ -69,7 +69,7 @@ export function Subtitulo({
 }) {
   return (
     <h2
-      className={`font-titulo text-[19px] font-semibold tracking-tight ${className}`}
+      className={`font-titulo text-[1.1875rem] font-semibold tracking-tight ${className}`}
     >
       {children}
     </h2>
@@ -103,10 +103,10 @@ export function Dinheiro({
 
   const corpo =
     tamanho === "gigante"
-      ? "text-[38px] leading-[1.05] font-bold tracking-[-0.025em]"
+      ? "text-[2.375rem] leading-[1.05] font-bold tracking-[-0.025em]"
       : tamanho === "grande"
-        ? "text-[21px] leading-tight font-semibold"
-        : "text-[15px]";
+        ? "text-[1.3125rem] leading-tight font-semibold"
+        : "text-[0.9375rem]";
 
   // O sinal é a segunda pista, além da cor: quem não distingue verde de
   // vermelho continua lendo a tela.
@@ -134,10 +134,10 @@ export function Selo({
   tom?: "azul" | "quieto";
 }) {
   const estilo =
-    tom === "azul" ? "bg-saldo text-white" : "bg-linha text-grafite";
+    tom === "azul" ? "bg-saldo text-saldo-tinta" : "bg-linha text-grafite";
   return (
     <span
-      className={`ml-1.5 inline-block rounded-full px-[7px] py-[2px] align-[1px] text-[11px] font-bold uppercase tracking-wide ${estilo}`}
+      className={`ml-1.5 inline-block rounded-full px-[7px] py-[2px] align-[1px] text-[0.6875rem] font-bold uppercase tracking-wide ${estilo}`}
     >
       {children}
     </span>
@@ -155,10 +155,10 @@ export function Campo({
 }) {
   return (
     <label className="block">
-      <span className="block text-[14px] text-grafite">{rotulo}</span>
+      <span className="block text-[0.875rem] text-grafite">{rotulo}</span>
       {children}
       {dica && (
-        <span className="mt-1 block text-[12.5px] text-fosco">{dica}</span>
+        <span className="mt-1 block text-[0.7812rem] text-fosco">{dica}</span>
       )}
     </label>
   );
@@ -193,7 +193,7 @@ export function CampoDeValor({
       placeholder="0"
       value={valor}
       onChange={(e) => aoMudar(e.target.value)}
-      className="tabular mt-1.5 w-full rounded-folha border border-regua bg-cartao px-4 py-3 text-[21px] outline-none focus:border-saldo"
+      className="tabular mt-1.5 w-full rounded-folha border border-regua bg-cartao px-4 py-3 text-[1.3125rem] outline-none focus:border-saldo"
     />
   );
 }
@@ -254,7 +254,7 @@ export function Botao({
       type={submit ? "submit" : "button"}
       onClick={onClick}
       disabled={disabled}
-      className={`min-h-[46px] rounded-folha px-4 py-2.5 text-[16px] disabled:opacity-50 ${estilo} ${className}`}
+      className={`min-h-[46px] rounded-folha px-4 py-2.5 text-[1rem] disabled:opacity-50 ${estilo} ${className}`}
     >
       {children}
     </button>
@@ -276,7 +276,7 @@ export function Seta({
       type="button"
       aria-label={rotulo}
       onClick={onClick}
-      className="flex h-[44px] w-[44px] items-center justify-center rounded-full bg-cartao text-[19px] text-grafite shadow-baixa"
+      className="flex h-[44px] w-[44px] items-center justify-center rounded-full bg-cartao text-[1.1875rem] text-grafite shadow-baixa"
     >
       {children}
     </button>
@@ -372,14 +372,14 @@ export function Folha({
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2
             id={tituloId}
-            className="font-titulo text-[21px] font-semibold tracking-tight"
+            className="font-titulo text-[1.3125rem] font-semibold tracking-tight"
           >
             {titulo}
           </h2>
           <button
             type="button"
             onClick={aoFechar}
-            className="min-h-[44px] rounded-full bg-cartao px-4 text-[14px] text-grafite shadow-baixa"
+            className="min-h-[44px] rounded-full bg-cartao px-4 text-[0.875rem] text-grafite shadow-baixa"
           >
             Fechar
           </button>
@@ -412,10 +412,10 @@ export function Linha({
           repasse de fora" empurrava o valor e quebrava a cifra em duas linhas
           numa coluna estreita. Embaixo, o rótulo e o valor ficam na mesma
           linha, que é o que se lê. */}
-      <span className="min-w-0 text-[14px] text-grafite">
+      <span className="min-w-0 text-[0.875rem] text-grafite">
         {rotulo}
         {detalhe && (
-          <span className="block text-[12px] leading-snug text-fosco">
+          <span className="block text-[0.75rem] leading-snug text-fosco">
             {detalhe}
           </span>
         )}
@@ -434,7 +434,7 @@ export function Aviso({
 }) {
   return (
     <div
-      className={`rounded-folha p-3.5 text-[14.5px] leading-relaxed shadow-baixa ${
+      className={`rounded-folha p-3.5 text-[0.9062rem] leading-relaxed shadow-baixa ${
         tom === "atencao"
           ? "bg-cartao text-tinta ring-1 ring-atencao"
           : "bg-cartao text-grafite"

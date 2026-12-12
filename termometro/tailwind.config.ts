@@ -35,6 +35,7 @@ export default {
         saida: "var(--saida)",
         diario: "var(--diario)",
         saldo: "var(--saldo)",
+        "saldo-tinta": "var(--saldo-tinta)",
         atencao: "var(--atencao)",
         // A escala do saldo. Os nomes são escritos por extenso, e não montados
         // com template, porque o Tailwind lê o código como texto: uma classe

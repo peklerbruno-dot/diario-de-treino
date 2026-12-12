@@ -26,7 +26,13 @@ import { gerarPrevisao, somaDosFixosNoMes } from "@/lib/calculo";
 import { hoje, nomeDoMes, partesDaData } from "@/lib/datas";
 import { comCifrao, parcelas } from "@/lib/dinheiro";
 import { categoriasDe, fixosVivos, lancamentosVivos, loja } from "@/lib/loja";
-import { EXPLICACAO_DO_TIPO, NOME_DO_TIPO, TIPOS, type Fixo, type Tipo } from "@/lib/tipos";
+import {
+  EXPLICACAO_DO_TIPO,
+  NOME_DO_TIPO,
+  TIPOS,
+  type Fixo,
+  type Tipo,
+} from "@/lib/tipos";
 
 /**
  * O que se repete todo mês. É daqui que sai a previsão — e é a previsão que faz
@@ -79,22 +85,24 @@ export function TelaDosFixos() {
       </header>
 
       {fixos.length > 0 && (soma.entraCents > 0 || soma.saiCents > 0) && (
-        <p className="tabular mt-2 text-[13.5px] leading-snug text-grafite">
+        <p className="tabular mt-2 text-[0.8438rem] leading-snug text-grafite">
           Num mês como {nomeDoMes(mesDeAgora)}: entra{" "}
           <b className="text-tinta">{comCifrao(soma.entraCents)}</b>, sai{" "}
-          <b className="text-tinta">{comCifrao(soma.saiCents)}</b> — o todo-dia contado dia a dia.
+          <b className="text-tinta">{comCifrao(soma.saiCents)}</b> — o todo-dia
+          contado dia a dia.
         </p>
       )}
 
-      <p className="mt-2 text-[15px] leading-relaxed text-grafite">
-        O salário do dia 5, a fatura do dia 10, os 60 reais de todo dia. O app usa esses valores
-        para preencher os dias que ainda não chegaram.
+      <p className="mt-2 text-[0.9375rem] leading-relaxed text-grafite">
+        O salário do dia 5, a fatura do dia 10, os 60 reais de todo dia. O app
+        usa esses valores para preencher os dias que ainda não chegaram.
       </p>
 
       {fixos.length === 0 ? (
         <div className="mt-4">
           <Aviso>
-            Nenhum fixo ainda. Sem eles o app só mostra o que já aconteceu — que é metade da graça.
+            Nenhum fixo ainda. Sem eles o app só mostra o que já aconteceu — que
+            é metade da graça.
           </Aviso>
         </div>
       ) : (
@@ -107,14 +115,14 @@ export function TelaDosFixos() {
                   onClick={() => setEditando(f)}
                   className="flex w-full items-center gap-3 px-3 py-3 text-left"
                 >
-                  <span className="w-[88px] shrink-0 text-[12.5px] leading-snug text-fosco">
+                  <span className="w-[88px] shrink-0 text-[0.7812rem] leading-snug text-fosco">
                     {descreverRepeticao(lerRepeticao(f))}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px]">
+                    <span className="block truncate text-[0.9375rem]">
                       {f.nota || NOME_DO_TIPO[f.tipo]}
                     </span>
-                    <span className="block text-[13px] text-fosco">
+                    <span className="block text-[0.8125rem] text-fosco">
                       {[
                         NOME_DO_TIPO[f.tipo],
                         f.ativo === false ? "desligado" : null,
@@ -129,7 +137,11 @@ export function TelaDosFixos() {
                   <Dinheiro
                     cents={f.valorCents}
                     papel={
-                      f.tipo === "ENTRADA" ? "entrada" : f.tipo === "SAIDA" ? "saida" : "diario"
+                      f.tipo === "ENTRADA"
+                        ? "entrada"
+                        : f.tipo === "SAIDA"
+                          ? "saida"
+                          : "diario"
                     }
                   />
                 </button>
@@ -141,18 +153,22 @@ export function TelaDosFixos() {
 
       {fixos.length > 0 && (
         <div className="mt-5">
-          <Botao tipo="primario" onClick={preencherAPrevisao} className="w-full">
+          <Botao
+            tipo="primario"
+            onClick={preencherAPrevisao}
+            className="w-full"
+          >
             Preencher previsão até dezembro de {ateQuando}
           </Botao>
-          <p className="mt-2 text-[13px] leading-snug text-fosco">
-            Escreve os fixos nos dias de hoje em diante que ainda estiverem vazios. Não mexe no
-            passado e não repete o que já está lançado.
+          <p className="mt-2 text-[0.8125rem] leading-snug text-fosco">
+            Escreve os fixos nos dias de hoje em diante que ainda estiverem
+            vazios. Não mexe no passado e não repete o que já está lançado.
           </p>
         </div>
       )}
 
       {recado && (
-        <p className="mt-3 text-[15px] text-grafite" role="status">
+        <p className="mt-3 text-[0.9375rem] text-grafite" role="status">
           {recado}
         </p>
       )}
@@ -167,7 +183,13 @@ export function TelaDosFixos() {
   );
 }
 
-function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) {
+function FolhaDeFixo({
+  fixo,
+  aoFechar,
+}: {
+  fixo?: Fixo;
+  aoFechar: () => void;
+}) {
   const estadoDaFolha = useEstado();
   const categorias = categoriasDe(estadoDaFolha);
   const [tipo, setTipo] = useState<Tipo>(fixo?.tipo ?? "SAIDA");
@@ -178,7 +200,9 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
     fixo ? (fixo.valorCents / 100).toFixed(2).replace(".", ",") : "",
   );
   const [nota, setNota] = useState(fixo?.nota ?? "");
-  const [categoria, setCategoria] = useState<string | null>(fixo?.categoria ?? null);
+  const [categoria, setCategoria] = useState<string | null>(
+    fixo?.categoria ?? null,
+  );
   const [ativo, setAtivo] = useState(fixo?.ativo !== false);
   const [rendaPropria, setRendaPropria] = useState(!!fixo?.rendaPropria);
   const [investimento, setInvestimento] = useState(!!fixo?.investimento);
@@ -188,7 +212,11 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
   const daColuna = categoriasDoTipo(categorias, tipo);
   const previstosFuturos = fixo
     ? Object.values(estadoDaFolha.lancamentos).filter(
-        (l) => l.fixoId === fixo.id && l.previsto && !l.apagadoEm && l.data >= hoje(),
+        (l) =>
+          l.fixoId === fixo.id &&
+          l.previsto &&
+          !l.apagadoEm &&
+          l.data >= hoje(),
       ).length
     : 0;
 
@@ -223,7 +251,9 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
     <Folha titulo={fixo ? "Editar fixo" : "Novo fixo"} aoFechar={aoFechar}>
       <div className="space-y-4">
         <div>
-          <span className="block text-[15px] text-grafite">Em qual coluna</span>
+          <span className="block text-[0.9375rem] text-grafite">
+            Em qual coluna
+          </span>
           <div className="mt-1 flex gap-2">
             {TIPOS.map((t) => (
               <button
@@ -231,15 +261,19 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
                 type="button"
                 onClick={() => setTipo(t)}
                 aria-pressed={tipo === t}
-                className={`min-h-[44px] flex-1 rounded-folha px-2 text-[17px] ${
-                  tipo === t ? "bg-heroi text-heroi-tinta" : "bg-cartao text-tinta shadow-baixa"
+                className={`min-h-[44px] flex-1 rounded-folha px-2 text-[1.0625rem] ${
+                  tipo === t
+                    ? "bg-heroi text-heroi-tinta"
+                    : "bg-cartao text-tinta shadow-baixa"
                 }`}
               >
                 {NOME_DO_TIPO[t]}
               </button>
             ))}
           </div>
-          <p className="mt-1 text-[13px] leading-snug text-fosco">{EXPLICACAO_DO_TIPO[tipo]}</p>
+          <p className="mt-1 text-[0.8125rem] leading-snug text-fosco">
+            {EXPLICACAO_DO_TIPO[tipo]}
+          </p>
         </div>
 
         <Campo rotulo="Valor">
@@ -254,9 +288,9 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
 
         {daColuna.length > 0 && (
           <div>
-            <span className="block text-[15px] text-grafite">
+            <span className="block text-[0.9375rem] text-grafite">
               Para onde vai
-              <span className="ml-2 text-[13px] text-fosco">
+              <span className="ml-2 text-[0.8125rem] text-fosco">
                 os lançamentos previstos herdam esta
               </span>
             </span>
@@ -267,9 +301,9 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
                   type="button"
                   aria-pressed={categoria === c.id}
                   onClick={() => setCategoria(categoria === c.id ? null : c.id)}
-                  className={`min-h-[44px] rounded-full px-4 text-[14px] shadow-baixa ${
+                  className={`min-h-[44px] rounded-full px-4 text-[0.875rem] shadow-baixa ${
                     categoria === c.id
-                      ? "bg-saldo font-semibold text-white"
+                      ? "bg-saldo font-semibold text-saldo-tinta"
                       : "bg-cartao text-grafite"
                   }`}
                 >
@@ -288,7 +322,7 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
             onChange={(e) => setAtivo(e.target.checked)}
             className="h-5 w-5 accent-[var(--saldo)]"
           />
-          <span className="text-[17px]">Ligado</span>
+          <span className="text-[1.0625rem]">Ligado</span>
         </label>
 
         {tipo === "ENTRADA" && (
@@ -299,7 +333,7 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
               onChange={(e) => setRendaPropria(e.target.checked)}
               className="h-5 w-5 accent-[var(--saldo)]"
             />
-            <span className="text-[17px]">É dinheiro seu</span>
+            <span className="text-[1.0625rem]">É dinheiro seu</span>
           </label>
         )}
 
@@ -312,7 +346,7 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
                 onChange={(e) => setInvestimento(e.target.checked)}
                 className="h-5 w-5 accent-[var(--saldo)]"
               />
-              <span className="text-[17px]">Foi para investimento</span>
+              <span className="text-[1.0625rem]">Foi para investimento</span>
             </label>
             <label className="flex items-center gap-3 rounded-folha bg-cartao p-3 shadow-baixa">
               <input
@@ -321,13 +355,13 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
                 onChange={(e) => setApartamento(e.target.checked)}
                 className="h-5 w-5 accent-[var(--saldo)]"
               />
-              <span className="text-[17px]">É do apartamento</span>
+              <span className="text-[1.0625rem]">É do apartamento</span>
             </label>
           </>
         )}
 
         {erro && (
-          <p role="alert" className="text-[15px] text-atencao">
+          <p role="alert" className="text-[0.9375rem] text-atencao">
             {erro}
           </p>
         )}
@@ -348,9 +382,9 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
           )}
         </div>
 
-        <p className="text-[13px] leading-snug text-fosco">
-          Apagar um fixo apaga também os lançamentos previstos dele de hoje em diante. O que já
-          aconteceu (confirmado) e o que já passou ficam.
+        <p className="text-[0.8125rem] leading-snug text-fosco">
+          Apagar um fixo apaga também os lançamentos previstos dele de hoje em
+          diante. O que já aconteceu (confirmado) e o que já passou ficam.
         </p>
       </div>
     </Folha>
@@ -365,7 +399,13 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
  * boleto vence no último dia útil. Escrever isso como "dia 4" obriga a corrigir
  * à mão todo mês — o mesmo que não ter fixo nenhum.
  */
-function QuandoCai({ regra, aoMudar }: { regra: Repeticao; aoMudar: (r: Repeticao) => void }) {
+function QuandoCai({
+  regra,
+  aoMudar,
+}: {
+  regra: Repeticao;
+  aoMudar: (r: Repeticao) => void;
+}) {
   const modos = [
     { tipo: "DIA_DO_MES", rotulo: "Dia do mês" },
     { tipo: "DIA_DA_SEMANA", rotulo: "Dia da semana" },
@@ -378,14 +418,15 @@ function QuandoCai({ regra, aoMudar }: { regra: Repeticao; aoMudar: (r: Repetica
     // Cada modo estreia num valor que faz sentido sozinho, para a tela nunca
     // ficar num estado que não dá para salvar.
     if (tipo === "DIA_DO_MES") aoMudar({ tipo, dia: 5 });
-    else if (tipo === "DIA_DA_SEMANA") aoMudar({ tipo, ordem: 1, diaDaSemana: 3 });
+    else if (tipo === "DIA_DA_SEMANA")
+      aoMudar({ tipo, ordem: 1, diaDaSemana: 3 });
     else if (tipo === "DIA_UTIL") aoMudar({ tipo, qual: "ultimo" });
     else aoMudar({ tipo: "TODO_DIA" });
   }
 
   return (
     <div>
-      <span className="block text-[15px] text-grafite">Quando cai</span>
+      <span className="block text-[0.9375rem] text-grafite">Quando cai</span>
 
       <div className="mt-1.5 grid grid-cols-2 gap-1.5">
         {modos.map((m) => (
@@ -394,7 +435,7 @@ function QuandoCai({ regra, aoMudar }: { regra: Repeticao; aoMudar: (r: Repetica
             type="button"
             aria-pressed={regra.tipo === m.tipo}
             onClick={() => trocarModo(m.tipo)}
-            className={`min-h-[40px] rounded-folha text-[14px] ${
+            className={`min-h-[40px] rounded-folha text-[0.875rem] ${
               regra.tipo === m.tipo
                 ? "bg-heroi font-semibold text-heroi-tinta"
                 : "bg-cartao text-tinta shadow-baixa"
@@ -408,7 +449,9 @@ function QuandoCai({ regra, aoMudar }: { regra: Repeticao; aoMudar: (r: Repetica
       {regra.tipo === "DIA_DO_MES" && (
         <select
           value={regra.dia}
-          onChange={(e) => aoMudar({ tipo: "DIA_DO_MES", dia: Number(e.target.value) })}
+          onChange={(e) =>
+            aoMudar({ tipo: "DIA_DO_MES", dia: Number(e.target.value) })
+          }
           aria-label="Dia do mês"
           className="mt-2 w-full rounded-folha border border-regua bg-cartao px-4 py-3 outline-none focus:border-saldo"
         >
@@ -425,7 +468,10 @@ function QuandoCai({ regra, aoMudar }: { regra: Repeticao; aoMudar: (r: Repetica
           <select
             value={regra.ordem}
             onChange={(e) =>
-              aoMudar({ ...regra, ordem: Number(e.target.value) as 1 | 2 | 3 | 4 | -1 })
+              aoMudar({
+                ...regra,
+                ordem: Number(e.target.value) as 1 | 2 | 3 | 4 | -1,
+              })
             }
             aria-label="Qual semana"
             className="w-full rounded-folha border border-regua bg-cartao px-3 py-3 outline-none focus:border-saldo"
@@ -438,7 +484,9 @@ function QuandoCai({ regra, aoMudar }: { regra: Repeticao; aoMudar: (r: Repetica
           </select>
           <select
             value={regra.diaDaSemana}
-            onChange={(e) => aoMudar({ ...regra, diaDaSemana: Number(e.target.value) })}
+            onChange={(e) =>
+              aoMudar({ ...regra, diaDaSemana: Number(e.target.value) })
+            }
             aria-label="Dia da semana"
             className="w-full rounded-folha border border-regua bg-cartao px-3 py-3 outline-none focus:border-saldo"
           >
@@ -455,7 +503,10 @@ function QuandoCai({ regra, aoMudar }: { regra: Repeticao; aoMudar: (r: Repetica
         <select
           value={regra.qual}
           onChange={(e) =>
-            aoMudar({ tipo: "DIA_UTIL", qual: e.target.value as "primeiro" | "ultimo" })
+            aoMudar({
+              tipo: "DIA_UTIL",
+              qual: e.target.value as "primeiro" | "ultimo",
+            })
           }
           aria-label="Qual dia útil"
           className="mt-2 w-full rounded-folha border border-regua bg-cartao px-4 py-3 outline-none focus:border-saldo"
@@ -465,7 +516,7 @@ function QuandoCai({ regra, aoMudar }: { regra: Repeticao; aoMudar: (r: Repetica
         </select>
       )}
 
-      <p className="mt-1.5 text-[12.5px] leading-snug text-fosco">
+      <p className="mt-1.5 text-[0.7812rem] leading-snug text-fosco">
         {regra.tipo === "DIA_DO_MES" && regra.dia > 28
           ? "Em mês que não tem esse dia, cai no último."
           : regra.tipo === "DIA_DA_SEMANA" && regra.ordem === 4

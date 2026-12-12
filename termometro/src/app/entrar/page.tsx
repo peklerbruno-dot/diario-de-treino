@@ -15,17 +15,18 @@ export default async function Entrar() {
       <h1>
         <Marca tamanho="grande" />
       </h1>
-      <p className="mt-2 text-[17px] leading-relaxed text-grafite">
-        Entradas, saídas e o saldo de cada dia. Digite o seu código de acesso — este aparelho
-        vai lembrar por seis meses.
+      <p className="mt-2 text-[1.0625rem] leading-relaxed text-grafite">
+        Entradas, saídas e o saldo de cada dia. Digite o seu código de acesso —
+        este aparelho vai lembrar por seis meses.
       </p>
 
       <FormularioDeEntrada />
 
       {!codigoConfigurado() && (
-        <p className="mt-6 rounded-folha border border-atencao/40 p-4 text-[15px] leading-relaxed text-grafite">
-          Esta instalação ainda não tem código. Cadastre <code>CODIGO_DE_ACESSO</code> nas variáveis
-          de ambiente da Vercel e publique de novo.
+        <p className="mt-6 rounded-folha border border-atencao/40 p-4 text-[0.9375rem] leading-relaxed text-grafite">
+          Esta instalação ainda não tem código. Cadastre{" "}
+          <code>CODIGO_DE_ACESSO</code> nas variáveis de ambiente da Vercel e
+          publique de novo.
         </p>
       )}
     </main>

@@ -68,7 +68,7 @@ export function LancarPorValor({ data }: { data: string }) {
     <section className="mt-6">
       <div className="flex items-baseline justify-between gap-3">
         <Subtitulo>Gastei</Subtitulo>
-        <span className="text-[12.5px] text-fosco">
+        <span className="text-[0.7812rem] text-fosco">
           toque no valor, depois na categoria
         </span>
       </div>
@@ -91,12 +91,12 @@ export function LancarPorValor({ data }: { data: string }) {
               }`}
             >
               {acabou ? (
-                <span className="text-[16px] font-semibold">✓</span>
+                <span className="text-[1rem] font-semibold">✓</span>
               ) : (
                 <span className="flex items-baseline gap-1">
-                  <span className="text-[11px] text-fosco">R$</span>
+                  <span className="text-[0.6875rem] text-fosco">R$</span>
                   <span
-                    className={`tabular text-[17px] ${seu ? "font-bold" : "font-medium"}`}
+                    className={`tabular text-[1.0625rem] ${seu ? "font-bold" : "font-medium"}`}
                   >
                     {emReais(v)}
                   </span>
@@ -108,13 +108,13 @@ export function LancarPorValor({ data }: { data: string }) {
         <button
           type="button"
           onClick={() => setOutroValor(true)}
-          className="flex min-h-[50px] touch-manipulation items-center justify-center rounded-folha bg-papel text-[15px] text-tinta ring-1 ring-regua active:scale-95"
+          className="flex min-h-[50px] touch-manipulation items-center justify-center rounded-folha bg-papel text-[0.9375rem] text-tinta ring-1 ring-regua active:scale-95"
         >
           Outro
         </button>
       </div>
 
-      <p className="mt-2.5 text-[12.5px] leading-snug text-fosco">
+      <p className="mt-2.5 text-[0.7812rem] leading-snug text-fosco">
         {temSeus
           ? "Em destaque, os valores que você mais usa; os outros tapam os buracos. "
           : "Conforme você usa, os seus valores de sempre aparecem aqui. "}
@@ -195,7 +195,7 @@ function ConfirmarValor({
             type="button"
             aria-pressed={credito === c}
             onClick={() => setCredito(c)}
-            className={`min-h-[40px] flex-1 rounded-full text-[14.5px] shadow-baixa ${
+            className={`min-h-[40px] flex-1 rounded-full text-[0.9062rem] shadow-baixa ${
               credito === c
                 ? "bg-heroi font-semibold text-heroi-tinta"
                 : "bg-cartao text-tinta"
@@ -212,7 +212,7 @@ function ConfirmarValor({
             key={c.id}
             type="button"
             onClick={() => lancar(c.id)}
-            className={`min-h-[44px] touch-manipulation rounded-full bg-cartao px-4 text-[15px] text-tinta shadow-baixa active:scale-95 ${
+            className={`min-h-[44px] touch-manipulation rounded-full bg-cartao px-4 text-[0.9375rem] text-tinta shadow-baixa active:scale-95 ${
               sugerida === c.id ? "ring-2 ring-saldo" : ""
             }`}
           >
@@ -235,7 +235,7 @@ function ConfirmarValor({
           Lançar sem categoria
         </Botao>
       </div>
-      <p className="mt-2 text-[12.5px] text-fosco">
+      <p className="mt-2 text-[0.7812rem] text-fosco">
         Entra no Diário de hoje. Fechar esta janela cancela.
       </p>
     </Folha>

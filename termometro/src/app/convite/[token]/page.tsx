@@ -9,11 +9,16 @@ export const dynamic = "force-dynamic";
 // nelas, para o link não sair contando nada a quem só o vê passar.
 export const metadata: Metadata = {
   title: "Convite — Finanças do BP",
-  description: "Um convite para usar o Finanças do BP, com as suas próprias contas.",
+  description:
+    "Um convite para usar o Finanças do BP, com as suas próprias contas.",
   robots: { index: false, follow: false },
 };
 
-export default async function Convite({ params }: { params: Promise<{ token: string }> }) {
+export default async function Convite({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
   const { token } = await params;
   const convite = await conviteValendo(token);
 

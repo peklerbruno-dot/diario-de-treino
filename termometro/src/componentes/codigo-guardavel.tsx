@@ -14,14 +14,14 @@ export function CodigoGuardavel({ codigo }: { codigo: string }) {
   const [copiou, setCopiou] = useState(false);
   return (
     <div className="rounded-folha bg-cartao p-4 shadow-cartao">
-      <p className="text-[14px] text-grafite">Seu código de acesso</p>
+      <p className="text-[0.875rem] text-grafite">Seu código de acesso</p>
       <p
         data-codigo
-        className="tabular mt-1 select-all break-all font-titulo text-[24px] font-semibold tracking-tight"
+        className="tabular mt-1 select-all break-all font-titulo text-[1.5rem] font-semibold tracking-tight"
       >
         {codigo}
       </p>
-      <p className="mt-2 text-[14px] leading-relaxed text-atencao">
+      <p className="mt-2 text-[0.875rem] leading-relaxed text-atencao">
         Guarde agora: ele só aparece esta vez. Se perder, dá para gerar outro em
         Ajustes.
       </p>
@@ -35,7 +35,7 @@ export function CodigoGuardavel({ codigo }: { codigo: string }) {
             setCopiou(false);
           }
         }}
-        className="mt-3 min-h-[44px] rounded-folha bg-papel px-4 text-[15px] shadow-baixa"
+        className="mt-3 min-h-[44px] rounded-folha bg-papel px-4 text-[0.9375rem] shadow-baixa"
       >
         {copiou ? "Copiado" : "Copiar o código"}
       </button>

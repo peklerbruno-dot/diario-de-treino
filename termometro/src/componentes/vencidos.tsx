@@ -33,10 +33,10 @@ export function Vencidos({ agora }: { agora: string }) {
             className="flex items-center justify-between gap-2 border-b border-linha py-2.5 last:border-b-0"
           >
             <span className="min-w-0">
-              <span className="block truncate text-[14.5px]">
+              <span className="block truncate text-[0.9062rem]">
                 {l.nota || NOME_DO_TIPO[l.tipo]}
               </span>
-              <span className="tabular block text-[12.5px] text-fosco">
+              <span className="tabular block text-[0.7812rem] text-fosco">
                 {curta(l.data)} · {comCifrao(l.valorCents)}
               </span>
             </span>
@@ -44,14 +44,14 @@ export function Vencidos({ agora }: { agora: string }) {
               <button
                 type="button"
                 onClick={() => loja.confirmarLancamento(l.id)}
-                className="min-h-[44px] rounded-full bg-heroi px-3.5 text-[13px] font-semibold text-heroi-tinta"
+                className="min-h-[44px] rounded-full bg-heroi px-3.5 text-[0.8125rem] font-semibold text-heroi-tinta"
               >
                 Aconteceu
               </button>
               <button
                 type="button"
                 onClick={() => loja.apagarLancamento(l.id)}
-                className="min-h-[44px] rounded-full bg-papel px-3 text-[13px] text-grafite"
+                className="min-h-[44px] rounded-full bg-papel px-3 text-[0.8125rem] text-grafite"
               >
                 Não houve
               </button>
@@ -59,7 +59,7 @@ export function Vencidos({ agora }: { agora: string }) {
           </div>
         ))}
         {vencidos.length > mostrados.length && (
-          <p className="py-2.5 text-[12.5px] text-fosco">
+          <p className="py-2.5 text-[0.7812rem] text-fosco">
             E mais {vencidos.length - mostrados.length} — estão nos dias do Mês.
           </p>
         )}
@@ -70,7 +70,7 @@ export function Vencidos({ agora }: { agora: string }) {
               onClick={() => {
                 for (const l of vencidos) loja.confirmarLancamento(l.id);
               }}
-              className="text-[13.5px] font-medium text-tinta underline"
+              className="text-[0.8438rem] font-medium text-tinta underline"
             >
               Aconteceram todos como previsto
             </button>

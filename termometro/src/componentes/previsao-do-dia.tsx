@@ -73,7 +73,7 @@ export function PrevisaoDoDia() {
             type="button"
             aria-pressed={ligada === liga}
             onClick={() => trocar(liga)}
-            className={`min-h-[44px] flex-1 rounded-full text-[14.5px] shadow-baixa ${
+            className={`min-h-[44px] flex-1 rounded-full text-[0.9062rem] shadow-baixa ${
               ligada === liga
                 ? "bg-heroi font-semibold text-heroi-tinta"
                 : "bg-cartao text-tinta"
@@ -83,7 +83,7 @@ export function PrevisaoDoDia() {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-[13px] leading-snug text-fosco">
+      <p className="mt-2 text-[0.8125rem] leading-snug text-fosco">
         {ligada
           ? "Cada dia futuro conta uma estimativa de gasto (os R$ 60), até você lançar o de verdade."
           : "Só entra o que você lança. A Sobra e o dá por dia não descontam nenhuma estimativa."}

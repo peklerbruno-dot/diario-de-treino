@@ -60,11 +60,11 @@ export function AtalhosRapidos({ data }: { data: string }) {
             // botão: é uma frase só para quem ouve a tela, em vez de o título
             // e a explicação chegarem grudados.
             aria-label={`${a.titulo} — ${NOME_DO_TIPO[a.tipo].toLowerCase()}, lançar em ${curta(data)}`}
-            className="flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-cartao px-4 text-[14.5px] text-tinta shadow-baixa"
+            className="flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-cartao px-4 text-[0.9062rem] text-tinta shadow-baixa"
           >
             {a.titulo}
             {a.valorPadraoCents !== null && a.valorPadraoCents > 0 && (
-              <span className="tabular text-[12.5px] text-fosco">
+              <span className="tabular text-[0.7812rem] text-fosco">
                 {emReais(a.valorPadraoCents)}
               </span>
             )}

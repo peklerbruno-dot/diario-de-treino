@@ -41,7 +41,7 @@ export function Marca({
       <SeloBP tamanho={grande ? 44 : 28} />
       <span
         className={`font-titulo font-semibold tracking-tight text-tinta ${
-          grande ? "text-[26px]" : "text-[19px]"
+          grande ? "text-[1.625rem]" : "text-[1.1875rem]"
         }`}
       >
         Finanças <span className="font-normal text-grafite">do</span> BP
