@@ -423,7 +423,9 @@ export function gerarPrevisao(opcoes: {
   if (ate < de) return [];
 
   const agora = opcoes.agora ?? new Date().toISOString();
-  const novoId = opcoes.novoId ?? (() => crypto.randomUUID());
+  // O id é o do fixo e do dia: dois aparelhos que preenchem a previsão antes de
+  // sincronizar escrevem a MESMA linha, em vez de duas (salário em dobro).
+  const novoId = opcoes.novoId;
 
   // Duas chaves de "já decidido", e as duas contam também os APAGADOS: um
   // previsto que a pessoa apagou de propósito ("esse mês não pago") é uma
@@ -472,7 +474,7 @@ export function gerarPrevisao(opcoes: {
           mesJaTem.add(`${fixo.id}|${data.slice(0, 7)}`);
 
           novos.push({
-            id: novoId(),
+            id: novoId ? novoId() : `prev-${fixo.id}-${data}`,
             data,
             tipo: fixo.tipo,
             valorCents: fixo.valorCents,

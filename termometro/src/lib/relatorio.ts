@@ -98,7 +98,13 @@ export function montarRelatorio(e: EntradaDoRelatorio): Relatorio {
   );
   const soma = new Map<string, number>();
   for (const l of reais) {
-    if (l.tipo === "ENTRADA" || !ultimos.has(l.data.slice(0, 7))) continue;
+    // O pagamento da fatura não é gasto: as compras dela já estão aqui.
+    if (
+      l.tipo === "ENTRADA" ||
+      l.id.startsWith("fatura-") ||
+      !ultimos.has(l.data.slice(0, 7))
+    )
+      continue;
     const nome = l.categoria
       ? nomeDaCategoria(e.categorias, l.categoria)
       : "Sem categoria";

@@ -149,7 +149,7 @@ export async function gerarPdfDoRelatorio(
       9,
     );
     paragrafo(
-      "Saídas: contas e compromissos. Pix/débito: gastos do dia a dia pagos na hora. " +
+      "Saídas: contas e compromissos, e o pagamento da fatura. Pix/débito: gastos do dia a dia pagos na hora. " +
         "Crédito: compras no cartão (vão para a fatura). Saldo final: o que o app mostrava na conta no último dia.",
       8.5,
     );

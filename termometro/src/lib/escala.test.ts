@@ -50,17 +50,26 @@ describe("a cor de um saldo", () => {
 
   it("o pior dia do mês é o vermelho mais forte", () => {
     const faixa = faixaDoMes(reais(-800, -100, 500));
-    expect(corDoSaldo(reais(-800)[0], faixa)).toEqual({ braco: "faltou", degrau: 5 });
+    expect(corDoSaldo(reais(-800)[0], faixa)).toEqual({
+      braco: "faltou",
+      degrau: 5,
+    });
     expect(corDoSaldo(reais(-100)[0], faixa).degrau).toBeLessThan(5);
   });
 
   it("mês de um valor só fica no meio da escala, sem fingir topo nem fundo", () => {
     const faixa = faixaDoMes(reais(700, 700, 700));
-    expect(corDoSaldo(reais(700)[0], faixa)).toEqual({ braco: "sobrou", degrau: 3 });
+    expect(corDoSaldo(reais(700)[0], faixa)).toEqual({
+      braco: "sobrou",
+      degrau: 3,
+    });
   });
 
   it("zero não é nem verde nem vermelho", () => {
-    expect(corDoSaldo(0, faixaDoMes(reais(500)))).toEqual({ braco: "zero", degrau: 0 });
+    expect(corDoSaldo(0, faixaDoMes(reais(500)))).toEqual({
+      braco: "zero",
+      degrau: 0,
+    });
     expect(classeDoSaldo({ braco: "zero", degrau: 0 })).toBe("");
   });
 

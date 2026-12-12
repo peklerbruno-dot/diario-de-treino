@@ -40,9 +40,26 @@ describe("a lista de atalhos", () => {
   it("descarta a linha sem título, sem tipo ou com tipo inventado", () => {
     const bruto = JSON.stringify([
       almoco,
-      { id: "x", titulo: "   ", tipo: "DIARIO", categoriaId: null, valorPadraoCents: null },
-      { id: "y", titulo: "Café", tipo: "MERENDA", categoriaId: null, valorPadraoCents: null },
-      { titulo: "Sem id", tipo: "DIARIO", categoriaId: null, valorPadraoCents: null },
+      {
+        id: "x",
+        titulo: "   ",
+        tipo: "DIARIO",
+        categoriaId: null,
+        valorPadraoCents: null,
+      },
+      {
+        id: "y",
+        titulo: "Café",
+        tipo: "MERENDA",
+        categoriaId: null,
+        valorPadraoCents: null,
+      },
+      {
+        titulo: "Sem id",
+        tipo: "DIARIO",
+        categoriaId: null,
+        valorPadraoCents: null,
+      },
     ]);
     expect(lerAtalhos(bruto)).toEqual([almoco]);
   });
@@ -82,11 +99,15 @@ describe("o que o atalho preenche na folha", () => {
   });
 
   it("sem valor sugerido, o campo fica em branco para ser digitado", () => {
-    expect(partidaDoAtalho({ ...almoco, valorPadraoCents: null }).valorCents).toBeNull();
+    expect(
+      partidaDoAtalho({ ...almoco, valorPadraoCents: null }).valorCents,
+    ).toBeNull();
   });
 
   it("um valor de zero é o mesmo que não sugerir nada", () => {
     // Um campo mostrando 0,00 convida a salvar um lançamento de zero real.
-    expect(partidaDoAtalho({ ...almoco, valorPadraoCents: 0 }).valorCents).toBeNull();
+    expect(
+      partidaDoAtalho({ ...almoco, valorPadraoCents: 0 }).valorCents,
+    ).toBeNull();
   });
 });

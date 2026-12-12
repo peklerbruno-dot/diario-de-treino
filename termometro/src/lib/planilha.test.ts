@@ -7,20 +7,37 @@
  * valendo mesmo sem o arquivo à mão.
  */
 import { describe, expect, it } from "vitest";
-import { abasDeAno, letraDaColuna, lerPlanilha, parcelasDaFormula } from "./planilha";
+import {
+  abasDeAno,
+  letraDaColuna,
+  lerPlanilha,
+  parcelasDaFormula,
+} from "./planilha";
 
 type Celula = { t?: string; v?: unknown; f?: string; c?: { t?: string }[] };
 
 /** Monta uma aba com os doze blocos de seis colunas, como a planilha de verdade. */
-function abaDeAno(preencher: (por: (celula: string, conteudo: Celula) => void) => void) {
+function abaDeAno(
+  preencher: (por: (celula: string, conteudo: Celula) => void) => void,
+) {
   const aba: Record<string, unknown> = { "!ref": "A1:BT50" };
   const por = (celula: string, conteudo: Celula) => {
     aba[celula] = conteudo;
   };
 
   const MESES = [
-    "JANEIRO", "FEVEREIRO", "MARÇO", "ABRIL", "MAIO", "JUNHO",
-    "JULHO", "AGOSTO", "SETEMBRO", "OUTUBRO", "NOVEMBRO", "DEZEMBRO",
+    "JANEIRO",
+    "FEVEREIRO",
+    "MARÇO",
+    "ABRIL",
+    "MAIO",
+    "JUNHO",
+    "JULHO",
+    "AGOSTO",
+    "SETEMBRO",
+    "OUTUBRO",
+    "NOVEMBRO",
+    "DEZEMBRO",
   ];
   for (let mes = 0; mes < 12; mes++) {
     const inicio = 1 + mes * 6; // coluna B, H, N…
@@ -41,16 +58,22 @@ const numeros = (l: { valorCents: number }[]) => l.map((x) => x.valorCents);
 
 describe("achar o que importar", () => {
   it("escolhe a aba de ano mais recente quando não pedem uma", () => {
-    const pasta = { SheetNames: ["Economia", "2024", "2026", "Invest", "2025"], Sheets: {} };
+    const pasta = {
+      SheetNames: ["Economia", "2024", "2026", "Invest", "2025"],
+      Sheets: {},
+    };
     expect(abasDeAno(pasta)).toEqual(["2026", "2025", "2024"]);
   });
 
   it("reclama, em português, de uma planilha que não é esta", () => {
-    expect(() => lerPlanilha({ SheetNames: ["Plan1"], Sheets: { Plan1: {} } })).toThrow(
-      /aba com nome de ano/,
-    );
     expect(() =>
-      lerPlanilha({ SheetNames: ["2026"], Sheets: { "2026": { "!ref": "A1:C3" } } }),
+      lerPlanilha({ SheetNames: ["Plan1"], Sheets: { Plan1: {} } }),
+    ).toThrow(/aba com nome de ano/);
+    expect(() =>
+      lerPlanilha({
+        SheetNames: ["2026"],
+        Sheets: { "2026": { "!ref": "A1:C3" } },
+      }),
     ).toThrow(/não parece o Termômetro/);
   });
 });
@@ -115,11 +138,17 @@ describe("cada célula vira lançamento", () => {
       por("D10", {
         t: "n",
         v: 100,
-        c: [{ t: "[Threaded comment] Your version of Excel... Comment: seguro do carro" }],
+        c: [
+          {
+            t: "[Threaded comment] Your version of Excel... Comment: seguro do carro",
+          },
+        ],
       });
     });
 
-    expect(lerPlanilha(pasta, { novoId: () => "x" }).lancamentos[0].nota).toBe("seguro do carro");
+    expect(lerPlanilha(pasta, { novoId: () => "x" }).lancamentos[0].nota).toBe(
+      "seguro do carro",
+    );
   });
 
   it("conserta o acento que vem estropiado do comentário", () => {
@@ -128,7 +157,8 @@ describe("cada célula vira lançamento", () => {
       por("D10", { t: "n", v: 100, c: [{ t: "peitacoringÃ£o" }] });
     });
 
-    const nota = lerPlanilha(pasta, { novoId: () => "x" }).lancamentos[0].nota ?? "";
+    const nota =
+      lerPlanilha(pasta, { novoId: () => "x" }).lancamentos[0].nota ?? "";
     expect(nota).toBe("peitacoringão");
   });
 
@@ -137,7 +167,9 @@ describe("cada célula vira lançamento", () => {
       por("E14", { t: "n", v: 0 });
       por("E15", { t: "n", v: 17.91 });
     });
-    expect(lerPlanilha(pasta, { novoId: () => "x" }).lancamentos).toHaveLength(1);
+    expect(lerPlanilha(pasta, { novoId: () => "x" }).lancamentos).toHaveLength(
+      1,
+    );
   });
 });
 
@@ -158,7 +190,9 @@ describe("o dia que o mês não tem", () => {
       por("K31", { t: "n", v: 10 }); // diário de fevereiro, "dia 29"
     });
 
-    expect(lerPlanilha(pasta, { novoId: () => "x" }).lancamentos[0].data).toBe("2026-02-28");
+    expect(lerPlanilha(pasta, { novoId: () => "x" }).lancamentos[0].data).toBe(
+      "2026-02-28",
+    );
   });
 });
 
@@ -185,7 +219,9 @@ describe("as marcações escondidas no rodapé", () => {
       por("I44", { t: "n", v: 31.9, f: "(J29/I41)*100" });
     });
 
-    expect(lerPlanilha(pasta, { novoId: () => "x" }).lancamentos[0].investimento).toBe(true);
+    expect(
+      lerPlanilha(pasta, { novoId: () => "x" }).lancamentos[0].investimento,
+    ).toBe(true);
   });
 
   it("recupera as saídas do apartamento", () => {
@@ -207,7 +243,9 @@ describe("as marcações escondidas no rodapé", () => {
       por("E41", { t: "n", v: 11021.75, f: "D38+E38" });
     });
 
-    expect(lerPlanilha(pasta, { novoId: () => "x" }).lancamentos[0].apartamento).toBe(false);
+    expect(
+      lerPlanilha(pasta, { novoId: () => "x" }).lancamentos[0].apartamento,
+    ).toBe(false);
   });
 });
 
@@ -229,9 +267,16 @@ describe("o que ainda não aconteceu", () => {
       por("BS5", { t: "n", v: 60 }); // 3 de dezembro
     });
 
-    const { lancamentos } = lerPlanilha(pasta, { hoje: "2026-09-15", novoId: () => "x" });
-    expect(lancamentos.find((l) => l.data === "2026-01-03")?.previsto).toBe(false);
-    expect(lancamentos.find((l) => l.data === "2026-12-03")?.previsto).toBe(true);
+    const { lancamentos } = lerPlanilha(pasta, {
+      hoje: "2026-09-15",
+      novoId: () => "x",
+    });
+    expect(lancamentos.find((l) => l.data === "2026-01-03")?.previsto).toBe(
+      false,
+    );
+    expect(lancamentos.find((l) => l.data === "2026-12-03")?.previsto).toBe(
+      true,
+    );
   });
 });
 

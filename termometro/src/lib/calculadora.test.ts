@@ -17,7 +17,10 @@ describe("o + separa em vários lançamentos", () => {
   });
 
   it("o ponto de milhar é só enfeite e sai da conta", () => {
-    expect(avaliar("1.234")).toEqual({ parcelas: [123400], totalCents: 123400 });
+    expect(avaliar("1.234")).toEqual({
+      parcelas: [123400],
+      totalCents: 123400,
+    });
   });
 });
 
@@ -42,9 +45,12 @@ describe("× ÷ − são conta dentro de um valor só", () => {
 });
 
 describe("o que a conta recusa", () => {
-  it.each([[""], ["+"], ["   "], ["+++"], [","]])("nada aproveitável em %s", (t) => {
-    expect(avaliar(t)).toBeNull();
-  });
+  it.each([[""], ["+"], ["   "], ["+++"], [","]])(
+    "nada aproveitável em %s",
+    (t) => {
+      expect(avaliar(t)).toBeNull();
+    },
+  );
 
   it("recusa resultado negativo: a coluna é que diz se entrou ou saiu", () => {
     expect(avaliar("20-100")).toBeNull();
@@ -89,7 +95,7 @@ describe("as teclas", () => {
     expect(teclar("15", "00")).toBe("1500");
   });
 
-  it("o zero duplo não começa um número, que daria \"00\"", () => {
+  it('o zero duplo não começa um número, que daria "00"', () => {
     expect(teclar("", "00")).toBe("");
     expect(teclar("15+", "00")).toBe("15+");
   });

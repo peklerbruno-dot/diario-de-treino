@@ -29,12 +29,18 @@ const TOLERANCIA_CENTAVOS = 20;
 
 /** Sem o arquivo apontado, nem chega a ser lido: o teste inteiro é pulado. */
 function abrir() {
-  const pasta = XLSX.read(readFileSync(caminho!), { type: "buffer", cellFormula: true });
+  const pasta = XLSX.read(readFileSync(caminho!), {
+    type: "buffer",
+    cellFormula: true,
+  });
   const lida = lerPlanilha(pasta, { aba });
   const calculado = calcularAno({
     ano: lida.ano,
     lancamentos: lida.lancamentos,
-    ajustes: { saldoInicialCents: lida.saldoInicialCents, rateioAptoPercent: 40 },
+    ajustes: {
+      saldoInicialCents: lida.saldoInicialCents,
+      rateioAptoPercent: 40,
+    },
   });
   return { lida, calculado };
 }
@@ -59,7 +65,9 @@ describe.skipIf(!temArquivo)("a planilha de verdade", () => {
       expect(noApp.saidasCents).toBe(naPlanilha.saidasCents);
       expect(noApp.diarioCents).toBe(naPlanilha.diarioCents);
       expect(
-        Math.abs(noApp.saldoFechamentoCents - naPlanilha.saldoFinalDaPlanilhaCents),
+        Math.abs(
+          noApp.saldoFechamentoCents - naPlanilha.saldoFinalDaPlanilhaCents,
+        ),
       ).toBeLessThanOrEqual(TOLERANCIA_CENTAVOS);
     },
   );

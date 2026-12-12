@@ -29,18 +29,28 @@ describe("o que falta classificar", () => {
       l("SAIDA", 2261, "aluguel"),
     ]);
     expect(grupos).toHaveLength(1);
-    expect(grupos[0]).toMatchObject({ nota: "aluguel", quantos: 3, totalCents: 678300 });
+    expect(grupos[0]).toMatchObject({
+      nota: "aluguel",
+      quantos: 3,
+      totalCents: 678300,
+    });
     expect(grupos[0].ids).toHaveLength(3);
   });
 
   it("não se importa com maiúscula nem com espaço sobrando", () => {
-    const grupos = aClassificar([l("SAIDA", 10, "Aluguel"), l("SAIDA", 10, " aluguel ")]);
+    const grupos = aClassificar([
+      l("SAIDA", 10, "Aluguel"),
+      l("SAIDA", 10, " aluguel "),
+    ]);
     expect(grupos).toHaveLength(1);
     expect(grupos[0].nota).toBe("Aluguel");
   });
 
   it("tipos diferentes não se misturam, porque as categorias também não", () => {
-    const grupos = aClassificar([l("SAIDA", 10, "pix"), l("ENTRADA", 10, "pix")]);
+    const grupos = aClassificar([
+      l("SAIDA", 10, "pix"),
+      l("ENTRADA", 10, "pix"),
+    ]);
     expect(grupos).toHaveLength(2);
   });
 
@@ -60,17 +70,24 @@ describe("o que falta classificar", () => {
   });
 
   it("quem já tem categoria não aparece", () => {
-    const grupos = aClassificar([l("SAIDA", 10, "luz", "contas"), l("SAIDA", 10, "água")]);
+    const grupos = aClassificar([
+      l("SAIDA", 10, "luz", "contas"),
+      l("SAIDA", 10, "água"),
+    ]);
     expect(grupos.map((g) => g.nota)).toEqual(["água"]);
   });
 
   it("apagado não aparece", () => {
-    const grupos = aClassificar([{ ...l("SAIDA", 999, "sumiu"), apagadoEm: "x" }]);
+    const grupos = aClassificar([
+      { ...l("SAIDA", 999, "sumiu"), apagadoEm: "x" },
+    ]);
     expect(grupos).toEqual([]);
   });
 
   it("conta quantos ainda faltam, para a tela saber se tem o que fazer", () => {
-    expect(quantosSemCategoria([l("SAIDA", 10, "a"), l("SAIDA", 10, "b", "contas")])).toBe(1);
+    expect(
+      quantosSemCategoria([l("SAIDA", 10, "a"), l("SAIDA", 10, "b", "contas")]),
+    ).toBe(1);
     expect(quantosSemCategoria([])).toBe(0);
   });
 });

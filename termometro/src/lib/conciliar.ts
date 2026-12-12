@@ -24,7 +24,9 @@ export const TOLERANCIA_DO_VALOR = 0.25;
 const dias = (de: string, ate: string): number => {
   const [a, m, d] = de.split("-").map(Number);
   const [a2, m2, d2] = ate.split("-").map(Number);
-  return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a, m - 1, d)) / 86_400_000);
+  return Math.round(
+    (Date.UTC(a2, m2 - 1, d2) - Date.UTC(a, m - 1, d)) / 86_400_000,
+  );
 };
 
 const palavras = (t: string | null | undefined): Set<string> =>
@@ -47,15 +49,28 @@ const palavras = (t: string | null | undefined): Set<string> =>
 function mesmaCoisa(
   novo: { nota?: string | null; categoria?: string | null },
   previsto: Lancamento,
-): boolean {
-  if (novo.categoria && previsto.categoria && novo.categoria === previsto.categoria) return true;
+): "palavra" | "categoria" | null {
   const a = palavras(novo.nota);
-  for (const w of palavras(previsto.nota)) if (a.has(w)) return true;
+  for (const w of palavras(previsto.nota)) if (a.has(w)) return "palavra";
   if (previsto.id.startsWith("fatura-")) {
-    return novo.categoria === "fatura" || /fatura/i.test(novo.nota ?? "");
+    if (novo.categoria === "fatura" || /fatura/i.test(novo.nota ?? ""))
+      return "palavra";
   }
-  return false;
+  if (
+    novo.categoria &&
+    previsto.categoria &&
+    novo.categoria === previsto.categoria
+  ) {
+    return "categoria";
+  }
+  return null;
 }
+
+/**
+ * Só a categoria em comum é um indício fraco ("moradia" serve para o aluguel e
+ * para o condomínio): com ele o valor tem de ser bem próximo.
+ */
+const TOLERANCIA_SO_COM_CATEGORIA = 0.1;
 
 export function previstoParaConfirmar(
   novo: {
@@ -78,13 +93,16 @@ export function previstoParaConfirmar(
     // Nasceu de um fixo, ou é a saída prevista de uma fatura de cartão.
     if (!l.fixoId && !l.id.startsWith("fatura-")) continue;
     if (l.valorCents <= 0) continue;
-    if (novo.tipo === "SAIDA" && !mesmaCoisa(novo, l)) continue;
+    const indicio = novo.tipo === "SAIDA" ? mesmaCoisa(novo, l) : "palavra";
+    if (!indicio) continue;
 
     const distancia = Math.abs(dias(l.data, novo.data));
     if (distancia > JANELA_EM_DIAS) continue;
 
     const diferenca = Math.abs(l.valorCents - novo.valorCents) / l.valorCents;
     if (diferenca > TOLERANCIA_DO_VALOR) continue;
+    if (indicio === "categoria" && diferenca > TOLERANCIA_SO_COM_CATEGORIA)
+      continue;
 
     // O mais perto no calendário; no empate, o mais perto no valor.
     if (

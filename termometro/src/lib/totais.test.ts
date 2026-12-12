@@ -9,7 +9,12 @@ const categorias: Categoria[] = [
 ];
 
 let n = 0;
-const l = (data: string, tipo: Tipo, reais: number, categoria?: string | null): Lancamento => ({
+const l = (
+  data: string,
+  tipo: Tipo,
+  reais: number,
+  categoria?: string | null,
+): Lancamento => ({
   id: `id-${++n}`,
   data,
   tipo,
@@ -67,7 +72,11 @@ describe("quanto foi para cada lugar", () => {
   });
 
   it("tudo sem categoria: total certo, lista vazia, sem dividir por zero", () => {
-    const t = totaisPorCategoria([l("2026-09-01", "DIARIO", 30)], categorias, "DIARIO");
+    const t = totaisPorCategoria(
+      [l("2026-09-01", "DIARIO", 30)],
+      categorias,
+      "DIARIO",
+    );
     expect(t).toEqual({ tipo: "DIARIO", totalCents: 3000, categorias: [] });
   });
 
@@ -76,7 +85,9 @@ describe("quanto foi para cada lugar", () => {
       ...dados,
       { ...l("2026-09-06", "DIARIO", 9999, "mercado"), apagadoEm: "x" },
     ];
-    expect(totaisPorCategoria(comApagado, categorias, "DIARIO").totalCents).toBe(50000);
+    expect(
+      totaisPorCategoria(comApagado, categorias, "DIARIO").totalCents,
+    ).toBe(50000);
   });
 
   it("período sem nada devolve lista vazia, sem dividir por zero", () => {

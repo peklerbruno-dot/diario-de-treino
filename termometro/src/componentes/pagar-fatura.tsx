@@ -60,6 +60,12 @@ export function PagarFatura({
       setErro("Escolha o dia do pagamento.");
       return;
     }
+    if (dia < fatura.fechamento) {
+      setErro(
+        `A fatura fechou em ${curta(fatura.fechamento)}: o pagamento é a partir desse dia.`,
+      );
+      return;
+    }
     loja.pagarFatura(fatura, dia, cents);
     aoFechar();
   }

@@ -21,7 +21,9 @@ describe("ler e escrever a regra", () => {
 
   it("vai e volta sem perder nada", () => {
     for (const r of casos) {
-      expect(lerRepeticao({ dia: 0, repeticao: escreverRepeticao(r) })).toEqual(r);
+      expect(lerRepeticao({ dia: 0, repeticao: escreverRepeticao(r) })).toEqual(
+        r,
+      );
     }
   });
 
@@ -29,7 +31,10 @@ describe("ler e escrever a regra", () => {
   it("sem regra escrita, o campo dia continua mandando", () => {
     expect(lerRepeticao({ dia: 10 })).toEqual({ tipo: "DIA_DO_MES", dia: 10 });
     expect(lerRepeticao({ dia: 0 })).toEqual({ tipo: "TODO_DIA" });
-    expect(lerRepeticao({ dia: 7, repeticao: null })).toEqual({ tipo: "DIA_DO_MES", dia: 7 });
+    expect(lerRepeticao({ dia: 7, repeticao: null })).toEqual({
+      tipo: "DIA_DO_MES",
+      dia: 7,
+    });
   });
 
   /**
@@ -45,7 +50,9 @@ describe("ler e escrever a regra", () => {
       tipo: "DIA_DO_MES",
       dia: 9,
     });
-    expect(lerRepeticao({ dia: 0, repeticao: "util:terça" })).toEqual({ tipo: "TODO_DIA" });
+    expect(lerRepeticao({ dia: 0, repeticao: "util:terça" })).toEqual({
+      tipo: "TODO_DIA",
+    });
   });
 });
 
@@ -62,31 +69,55 @@ describe("em que dias a regra cai", () => {
 
   /** Setembro de 2026 começa numa terça: as quartas são 2, 9, 16, 23 e 30. */
   it("a primeira quarta-feira de setembro de 2026 é dia 2", () => {
-    expect(diasDoMes({ tipo: "DIA_DA_SEMANA", ordem: 1, diaDaSemana: QUA }, 2026, 9)).toEqual([2]);
-    expect(diasDoMes({ tipo: "DIA_DA_SEMANA", ordem: 2, diaDaSemana: QUA }, 2026, 9)).toEqual([9]);
-    expect(diasDoMes({ tipo: "DIA_DA_SEMANA", ordem: -1, diaDaSemana: QUA }, 2026, 9)).toEqual([
-      30,
-    ]);
+    expect(
+      diasDoMes({ tipo: "DIA_DA_SEMANA", ordem: 1, diaDaSemana: QUA }, 2026, 9),
+    ).toEqual([2]);
+    expect(
+      diasDoMes({ tipo: "DIA_DA_SEMANA", ordem: 2, diaDaSemana: QUA }, 2026, 9),
+    ).toEqual([9]);
+    expect(
+      diasDoMes(
+        { tipo: "DIA_DA_SEMANA", ordem: -1, diaDaSemana: QUA },
+        2026,
+        9,
+      ),
+    ).toEqual([30]);
   });
 
   it("pedir a quinta quarta de um mês que só tem quatro não inventa uma", () => {
     // Outubro de 2026 tem quartas em 7, 14, 21 e 28.
-    expect(diasDoMes({ tipo: "DIA_DA_SEMANA", ordem: 4, diaDaSemana: QUA }, 2026, 10)).toEqual([
-      28,
-    ]);
-    expect(diasDoMes({ tipo: "DIA_DA_SEMANA", ordem: -1, diaDaSemana: QUA }, 2026, 10)).toEqual([
-      28,
-    ]);
+    expect(
+      diasDoMes(
+        { tipo: "DIA_DA_SEMANA", ordem: 4, diaDaSemana: QUA },
+        2026,
+        10,
+      ),
+    ).toEqual([28]);
+    expect(
+      diasDoMes(
+        { tipo: "DIA_DA_SEMANA", ordem: -1, diaDaSemana: QUA },
+        2026,
+        10,
+      ),
+    ).toEqual([28]);
   });
 
   it("dia útil pula o fim de semana nas duas pontas", () => {
     // 1º de novembro de 2026 é domingo; 30 é segunda.
-    expect(diasDoMes({ tipo: "DIA_UTIL", qual: "primeiro" }, 2026, 11)).toEqual([2]);
-    expect(diasDoMes({ tipo: "DIA_UTIL", qual: "ultimo" }, 2026, 11)).toEqual([30]);
+    expect(diasDoMes({ tipo: "DIA_UTIL", qual: "primeiro" }, 2026, 11)).toEqual(
+      [2],
+    );
+    expect(diasDoMes({ tipo: "DIA_UTIL", qual: "ultimo" }, 2026, 11)).toEqual([
+      30,
+    ]);
     // Maio de 2027 termina numa segunda e começa num sábado.
-    expect(diasDoMes({ tipo: "DIA_UTIL", qual: "primeiro" }, 2027, 5)).toEqual([3]);
+    expect(diasDoMes({ tipo: "DIA_UTIL", qual: "primeiro" }, 2027, 5)).toEqual([
+      3,
+    ]);
     // Janeiro de 2027 termina num domingo: o último útil é sexta, dia 29.
-    expect(diasDoMes({ tipo: "DIA_UTIL", qual: "ultimo" }, 2027, 1)).toEqual([29]);
+    expect(diasDoMes({ tipo: "DIA_UTIL", qual: "ultimo" }, 2027, 1)).toEqual([
+      29,
+    ]);
   });
 
   it("a regra sempre devolve dias que existem no mês", () => {
@@ -109,12 +140,18 @@ describe("como a regra se lê na tela", () => {
   it("em português, do jeito que se fala", () => {
     expect(descreverRepeticao({ tipo: "TODO_DIA" })).toBe("todo dia");
     expect(descreverRepeticao({ tipo: "DIA_DO_MES", dia: 5 })).toBe("dia 5");
-    expect(descreverRepeticao({ tipo: "DIA_DA_SEMANA", ordem: 1, diaDaSemana: QUA })).toBe(
-      "primeira quarta",
+    expect(
+      descreverRepeticao({ tipo: "DIA_DA_SEMANA", ordem: 1, diaDaSemana: QUA }),
+    ).toBe("primeira quarta");
+    expect(
+      descreverRepeticao({
+        tipo: "DIA_DA_SEMANA",
+        ordem: -1,
+        diaDaSemana: SEX,
+      }),
+    ).toBe("última sexta");
+    expect(descreverRepeticao({ tipo: "DIA_UTIL", qual: "ultimo" })).toBe(
+      "último dia útil",
     );
-    expect(descreverRepeticao({ tipo: "DIA_DA_SEMANA", ordem: -1, diaDaSemana: SEX })).toBe(
-      "última sexta",
-    );
-    expect(descreverRepeticao({ tipo: "DIA_UTIL", qual: "ultimo" })).toBe("último dia útil");
   });
 });
