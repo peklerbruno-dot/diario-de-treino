@@ -39,7 +39,12 @@ import {
   RECADO_DA_SITUACAO,
   VERSAO_DO_APP,
 } from "@/lib/loja";
-import { categoriasDoTipo, idDoNome, nomeDaCategoria, type Categoria } from "@/lib/categorias";
+import {
+  categoriasDoTipo,
+  idDoNome,
+  nomeDaCategoria,
+  type Categoria,
+} from "@/lib/categorias";
 import { calcularAnoEncadeado } from "@/lib/calculo";
 import { NOME_DO_TIPO, TIPOS, type Tipo } from "@/lib/tipos";
 
@@ -63,7 +68,9 @@ export function TelaDeAjustes() {
     });
     return { cents: calculado.saldoInicialCents, herdado: true };
   };
-  const [saldo, setSaldo] = useState((emUso(ano).cents / 100).toFixed(2).replace(".", ","));
+  const [saldo, setSaldo] = useState(
+    (emUso(ano).cents / 100).toFixed(2).replace(".", ","),
+  );
   const [erroSaldo, setErroSaldo] = useState<string | null>(null);
   const saldoHerdado = emUso(ano).herdado;
   const [rateio, setRateio] = useState(String(ajustes.rateioAptoPercent));
@@ -93,8 +100,9 @@ export function TelaDeAjustes() {
       <section className="mt-6">
         <Subtitulo>Saldo de abertura</Subtitulo>
         <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          Com quanto o ano começou — o número que na planilha vinha da última célula de dezembro do
-          ano anterior. Tudo o mais é somado a partir daqui.
+          Com quanto o ano começou — o número que na planilha vinha da última
+          célula de dezembro do ano anterior. Tudo o mais é somado a partir
+          daqui.
         </p>
 
         <label className="mt-3 block text-[15px] text-grafite">
@@ -145,7 +153,9 @@ export function TelaDeAjustes() {
               if (cents === null) {
                 // Recusar em silêncio parecia "salvou": o leigo saía achando
                 // que o saldo tinha entrado.
-                setErroSaldo("Não entendi o valor. Digite só o número, como 1500 ou 1.500,00.");
+                setErroSaldo(
+                  "Não entendi o valor. Digite só o número, como 1500 ou 1.500,00.",
+                );
                 return;
               }
               guardarSaldoInicial(ano, cents);
@@ -174,7 +184,9 @@ export function TelaDeAjustes() {
             className="w-24 rounded-folha border border-regua bg-cartao px-4 py-3 text-[17px] tabular outline-none focus:border-saldo"
           />
           <span className="text-[17px] text-grafite">%</span>
-          <Botao onClick={() => guardarRateio(Number(rateio) || 0)}>Salvar</Botao>
+          <Botao onClick={() => guardarRateio(Number(rateio) || 0)}>
+            Salvar
+          </Botao>
         </div>
       </section>
 
@@ -189,8 +201,9 @@ export function TelaDeAjustes() {
       <section className="mt-6">
         <Subtitulo>Levar os dados embora</Subtitulo>
         <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          Tudo o que está aqui sai em arquivo, a qualquer momento. A planilha abre no Excel e no
-          Numbers; o backup volta inteiro por “Importar planilha”, quando precisar.
+          Tudo o que está aqui sai em arquivo, a qualquer momento. A planilha
+          abre no Excel e no Numbers; o backup volta inteiro por “Importar
+          planilha”, quando precisar.
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <Botao onClick={() => baixarPlanilha(estado)}>Planilha (CSV)</Botao>
@@ -201,9 +214,9 @@ export function TelaDeAjustes() {
       <section className="mt-6">
         <Subtitulo>Atalho do iPhone</Subtitulo>
         <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          Dá para lançar um gasto sem abrir o app — por dois toques na traseira do aparelho, por um
-          ícone na tela ou pedindo à Siri. O passo a passo inteiro, com o endereço já preenchido,
-          está aqui dentro:
+          Dá para lançar um gasto sem abrir o app — por dois toques na traseira
+          do aparelho, por um ícone na tela ou pedindo à Siri. O passo a passo
+          inteiro, com o endereço já preenchido, está aqui dentro:
         </p>
         <Link
           href="/atalho"
@@ -225,16 +238,22 @@ export function TelaDeAjustes() {
         <Subtitulo>Sincronização</Subtitulo>
         <Cartao className="mt-2 px-4 py-1">
           <Linha rotulo="Situação">
-            <span className="text-[15px]">{RECADO_DA_SITUACAO[estado.situacao]}</span>
+            <span className="text-[15px]">
+              {RECADO_DA_SITUACAO[estado.situacao]}
+            </span>
           </Linha>
           <Linha rotulo="Esperando para enviar">
-            <span className="tabular text-[15px]">{estado.pendentes.length}</span>
+            <span className="tabular text-[15px]">
+              {estado.pendentes.length}
+            </span>
           </Linha>
           <Linha rotulo="Lançamentos neste aparelho">
             <span className="tabular text-[15px]">{lancamentos.length}</span>
           </Linha>
           <Linha rotulo="Fixos">
-            <span className="tabular text-[15px]">{fixosVivos(estado).length}</span>
+            <span className="tabular text-[15px]">
+              {fixosVivos(estado).length}
+            </span>
           </Linha>
           <Linha rotulo="Última sincronização">
             <span className="text-[15px]">
@@ -245,7 +264,9 @@ export function TelaDeAjustes() {
           </Linha>
         </Cartao>
         {estado.recadoDeErro && (
-          <p className="mt-2 text-[13px] leading-snug text-fosco">{estado.recadoDeErro}</p>
+          <p className="mt-2 text-[13px] leading-snug text-fosco">
+            {estado.recadoDeErro}
+          </p>
         )}
         <Botao onClick={() => void loja.sincronizar()} className="mt-2">
           Sincronizar agora
@@ -255,9 +276,9 @@ export function TelaDeAjustes() {
       <section className="mt-6">
         <Subtitulo>Versão do app</Subtitulo>
         <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          O app se atualiza sozinho quando sai uma versão nova. Se algum dia parecer preso numa
-          versão antiga, este botão limpa a cópia guardada no aparelho e busca a de agora — sem
-          perder nada do que você lançou.
+          O app se atualiza sozinho quando sai uma versão nova. Se algum dia
+          parecer preso numa versão antiga, este botão limpa a cópia guardada no
+          aparelho e busca a de agora — sem perder nada do que você lançou.
         </p>
         <p className="tabular mt-1.5 text-[12.5px] text-fosco">
           Versão neste aparelho: {VERSAO_DO_APP}
@@ -277,8 +298,15 @@ export function TelaDeAjustes() {
       <section className="mt-8 border-t border-regua pt-5">
         <Subtitulo className="text-atencao">Apagar tudo</Subtitulo>
         <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          Apaga todos os lançamentos e fixos, aqui e no servidor. Não tem volta — baixe o backup
-          antes.
+          Quer recomeçar? O caminho seguro gera um PDF e um backup antes de
+          apagar, e recomeça do saldo do banco.{" "}
+          <Link href="/recomecar" className="underline">
+            Recomeçar do zero
+          </Link>
+        </p>
+        <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+          Apaga todos os lançamentos e fixos, aqui e no servidor. Não tem volta
+          — baixe o backup antes.
         </p>
         {confirmandoApagar ? (
           <div className="mt-2 flex gap-2">
@@ -294,7 +322,11 @@ export function TelaDeAjustes() {
             <Botao onClick={() => setConfirmandoApagar(false)}>Cancelar</Botao>
           </div>
         ) : (
-          <Botao tipo="perigo" onClick={() => setConfirmandoApagar(true)} className="mt-2">
+          <Botao
+            tipo="perigo"
+            onClick={() => setConfirmandoApagar(true)}
+            className="mt-2"
+          >
             Apagar tudo
           </Botao>
         )}
@@ -302,13 +334,16 @@ export function TelaDeAjustes() {
 
       <div className="mt-8">
         <Aviso>
-          Para instalar no iPhone: abra este endereço no <strong>Safari</strong>, toque em
-          Compartilhar e escolha <strong>Adicionar à Tela de Início</strong>. O app passa a abrir em
-          janela própria, sem barra de endereço, e continua funcionando sem internet.
+          Para instalar no iPhone: abra este endereço no <strong>Safari</strong>
+          , toque em Compartilhar e escolha{" "}
+          <strong>Adicionar à Tela de Início</strong>. O app passa a abrir em
+          janela própria, sem barra de endereço, e continua funcionando sem
+          internet.
           <span className="mt-2 block">
-            Se você já tem o ícone e ele ainda abre com a barra do navegador, apague o ícone e
-            adicione de novo. O iPhone guarda os ajustes do app na hora em que ele é instalado, e um
-            ícone antigo carrega os ajustes antigos — inclusive os que faziam essa barra aparecer.
+            Se você já tem o ícone e ele ainda abre com a barra do navegador,
+            apague o ícone e adicione de novo. O iPhone guarda os ajustes do app
+            na hora em que ele é instalado, e um ícone antigo carrega os ajustes
+            antigos — inclusive os que faziam essa barra aparecer.
           </span>
         </Aviso>
       </div>
@@ -351,7 +386,8 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
     setErro(null);
   }
 
-  const apagar = (id: string) => guardarCategorias(categorias.filter((c) => c.id !== id));
+  const apagar = (id: string) =>
+    guardarCategorias(categorias.filter((c) => c.id !== id));
 
   /**
    * Renomear troca só o nome, nunca o identificador.
@@ -365,28 +401,41 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
   // descarta categoria sem nome, e o próximo salvamento a sumia para sempre.
   const renomear = (id: string, nome: string) => {
     if (!nome.trim()) return;
-    guardarCategorias(categorias.map((c) => (c.id === id ? { ...c, nome: nome.trim() } : c)));
+    guardarCategorias(
+      categorias.map((c) => (c.id === id ? { ...c, nome: nome.trim() } : c)),
+    );
   };
 
   function alternarTipo(c: Categoria, tipo: Tipo) {
-    const tipos = c.tipos.includes(tipo) ? c.tipos.filter((t) => t !== tipo) : [...c.tipos, tipo];
+    const tipos = c.tipos.includes(tipo)
+      ? c.tipos.filter((t) => t !== tipo)
+      : [...c.tipos, tipo];
     if (tipos.length === 0) return; // sem coluna nenhuma ela não apareceria em lugar algum
-    guardarCategorias(categorias.map((x) => (x.id === c.id ? { ...x, tipos } : x)));
+    guardarCategorias(
+      categorias.map((x) => (x.id === c.id ? { ...x, tipos } : x)),
+    );
   }
 
   return (
     <section className="mt-6">
       <Subtitulo>Categorias</Subtitulo>
       <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-        Para onde o dinheiro vai, e o que a aba <strong>Totais</strong> soma. Cada uma vale nas
-        colunas marcadas — “transporte” é diário quando é o aplicativo e saída quando é o seguro.
+        Para onde o dinheiro vai, e o que a aba <strong>Totais</strong> soma.
+        Cada uma vale nas colunas marcadas — “transporte” é diário quando é o
+        aplicativo e saída quando é o seguro.
       </p>
 
       <Cartao className="mt-3 px-4 py-1">
         {categorias.map((c) => (
-          <div key={c.id} className="border-b border-linha py-3 last:border-b-0">
+          <div
+            key={c.id}
+            className="border-b border-linha py-3 last:border-b-0"
+          >
             <div className="flex items-center justify-between gap-3">
-              <NomeDaCategoria categoria={c} aoRenomear={(nome) => renomear(c.id, nome)} />
+              <NomeDaCategoria
+                categoria={c}
+                aoRenomear={(nome) => renomear(c.id, nome)}
+              />
               <ApagarComCerteza nome={c.nome} aoApagar={() => apagar(c.id)} />
             </div>
             <div className="mt-1.5 flex gap-1.5">
@@ -397,7 +446,9 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
                   aria-pressed={c.tipos.includes(t)}
                   onClick={() => alternarTipo(c, t)}
                   className={`min-h-[30px] rounded-full px-3 text-[12.5px] ${
-                    c.tipos.includes(t) ? "bg-saldo font-medium text-white" : "bg-papel text-fosco"
+                    c.tipos.includes(t)
+                      ? "bg-saldo font-medium text-white"
+                      : "bg-papel text-fosco"
                   }`}
                 >
                   {NOME_DO_TIPO[t]}
@@ -410,7 +461,12 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
 
       <div className="mt-3">
         <Campo rotulo="Nova categoria">
-          <CampoDeTexto valor={nova} aoMudar={setNova} placeholder="farmácia" maxLength={40} />
+          <CampoDeTexto
+            valor={nova}
+            aoMudar={setNova}
+            placeholder="farmácia"
+            maxLength={40}
+          />
         </Campo>
         <div className="mt-2 flex gap-1.5">
           {TIPOS.map((t) => (
@@ -420,7 +476,9 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
               aria-pressed={tiposDaNova.includes(t)}
               onClick={() =>
                 setTiposDaNova((atual) =>
-                  atual.includes(t) ? atual.filter((x) => x !== t) : [...atual, t],
+                  atual.includes(t)
+                    ? atual.filter((x) => x !== t)
+                    : [...atual, t],
                 )
               }
               className={`min-h-[34px] flex-1 rounded-full text-[13px] ${
@@ -444,8 +502,9 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
       </div>
 
       <p className="mt-2 text-[12.5px] leading-snug text-fosco">
-        Apagar uma categoria não mexe nos lançamentos antigos: eles continuam contando nos totais,
-        com o mesmo nome. Ela só deixa de aparecer na hora de escolher.
+        Apagar uma categoria não mexe nos lançamentos antigos: eles continuam
+        contando nos totais, com o mesmo nome. Ela só deixa de aparecer na hora
+        de escolher.
       </p>
     </section>
   );
@@ -496,7 +555,13 @@ function NomeDaCategoria({
  * Apagar em dois toques. Um toque só, num alvo de 20px colado no campo de
  * nome, apagava categoria por acidente — e não havia desfazer.
  */
-function ApagarComCerteza({ nome, aoApagar }: { nome: string; aoApagar: () => void }) {
+function ApagarComCerteza({
+  nome,
+  aoApagar,
+}: {
+  nome: string;
+  aoApagar: () => void;
+}) {
   const [confirmando, setConfirmando] = useState(false);
 
   if (confirmando) {
@@ -566,15 +631,19 @@ function ArrumarOsCentavos({ estado }: { estado: EstadoDoApp }) {
     <section className="mt-6">
       <Subtitulo>Centavos que sobraram</Subtitulo>
       {recado ? (
-        <p className="mt-2 text-[15px] leading-relaxed text-grafite" role="status">
+        <p
+          className="mt-2 text-[15px] leading-relaxed text-grafite"
+          role="status"
+        >
           {recado}
         </p>
       ) : (
         <>
           <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-            {quantos} valor{quantos === 1 ? "" : "es"} ainda tem centavos, da época da planilha. O
-            app hoje só trabalha com reais inteiros, e enquanto os dois convivem um rodapé pode
-            fechar um real fora do que a coluna mostra.
+            {quantos} valor{quantos === 1 ? "" : "es"} ainda tem centavos, da
+            época da planilha. O app hoje só trabalha com reais inteiros, e
+            enquanto os dois convivem um rodapé pode fechar um real fora do que
+            a coluna mostra.
           </p>
           {confirmando ? (
             <div className="mt-2 flex flex-wrap gap-2">
@@ -589,8 +658,8 @@ function ArrumarOsCentavos({ estado }: { estado: EstadoDoApp }) {
             </Botao>
           )}
           <p className="mt-2 text-[13px] leading-snug text-fosco">
-            Não tem desfazer. O backup é baixado sozinho antes de qualquer alteração, e volta por
-            “Importar planilha” se precisar.
+            Não tem desfazer. O backup é baixado sozinho antes de qualquer
+            alteração, e volta por “Importar planilha” se precisar.
           </p>
         </>
       )}
@@ -616,7 +685,9 @@ function baixarPlanilha(estado: EstadoDoApp) {
       "Apartamento",
     ],
   ];
-  for (const l of lancamentosVivos(estado).sort((a, b) => a.data.localeCompare(b.data))) {
+  for (const l of lancamentosVivos(estado).sort((a, b) =>
+    a.data.localeCompare(b.data),
+  )) {
     linhas.push([
       l.data,
       NOME_DO_TIPO[l.tipo],
