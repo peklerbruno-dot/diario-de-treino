@@ -21,6 +21,8 @@ export interface Cartao {
   fechaDia: number;
   /** Dia do mês em que ela vence (1–31). */
   venceDia: number;
+  /** O limite do cartão, em centavos. Opcional: sem ele não há "limite livre". */
+  limiteCents?: number;
 }
 
 export const CHAVE_DO_CARTAO = "cartao";
@@ -31,9 +33,23 @@ const diaValido = (n: unknown): n is number =>
 export function lerCartao(bruto: string | undefined): Cartao | null {
   if (!bruto) return null;
   try {
-    const lido = JSON.parse(bruto) as { fecha?: unknown; vence?: unknown };
+    const lido = JSON.parse(bruto) as {
+      fecha?: unknown;
+      vence?: unknown;
+      limite?: unknown;
+    };
     if (diaValido(lido.fecha) && diaValido(lido.vence)) {
-      return { fechaDia: lido.fecha, venceDia: lido.vence };
+      const limite =
+        typeof lido.limite === "number" &&
+        Number.isFinite(lido.limite) &&
+        lido.limite > 0
+          ? Math.round(lido.limite)
+          : undefined;
+      return {
+        fechaDia: lido.fecha,
+        venceDia: lido.vence,
+        ...(limite ? { limiteCents: limite } : {}),
+      };
     }
   } catch {
     // Texto malformado: é como se o cartão não estivesse cadastrado.
@@ -42,7 +58,11 @@ export function lerCartao(bruto: string | undefined): Cartao | null {
 }
 
 export const escreverCartao = (c: Cartao): string =>
-  JSON.stringify({ fecha: c.fechaDia, vence: c.venceDia });
+  JSON.stringify({
+    fecha: c.fechaDia,
+    vence: c.venceDia,
+    ...(c.limiteCents ? { limite: c.limiteCents } : {}),
+  });
 
 export interface Ciclo {
   /** O mês em que a fatura fecha, "AAAA-MM": é a identidade da fatura. */
@@ -367,3 +387,38 @@ export function faturaPorDia(
     return { faturaCents, livreCents: saldos[i] - faturaCents };
   });
 }
+
+/**
+ * Quanto do limite já está comprometido: tudo o que foi comprado no cartão e
+ * ainda não foi pago — a fatura aberta, a fechada e as parcelas que ainda vão
+ * cair. É a conta que o banco faz para dizer "limite disponível".
+ */
+export function limiteUsado(faturas: readonly Fatura[]): number {
+  return faturas
+    .filter((f) => f.estado !== "paga")
+    .reduce((t, f) => t + f.totalCents, 0);
+}
+
+/** A data (AAAA-MM-DD) da última conferência com o banco, guardada em Ajustes. */
+export const CHAVE_DA_CONFERENCIA = "conferencia";
+
+export function lerConferencia(bruto: string | undefined): string | null {
+  if (!bruto) return null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(bruto) ? bruto : null;
+}
+
+/** Quantos dias fazem desde a última conferência; `null` se nunca houve. */
+export function diasSemConferir(
+  ultima: string | null,
+  hoje: string,
+): number | null {
+  if (!ultima) return null;
+  const [a, m, d] = ultima.split("-").map(Number);
+  const [a2, m2, d2] = hoje.split("-").map(Number);
+  return Math.round(
+    (Date.UTC(a2, m2 - 1, d2) - Date.UTC(a, m - 1, d)) / 86_400_000,
+  );
+}
+
+/** A conferência semanal: já passou uma semana (ou nunca houve) e há fatura a conferir. */
+export const DIAS_ENTRE_CONFERENCIAS = 7;
