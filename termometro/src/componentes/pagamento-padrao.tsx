@@ -28,7 +28,7 @@ export function PagamentoPadrao() {
                 c ? "credito" : "debito",
               )
             }
-            className={`min-h-[44px] flex-1 rounded-full text-[14.5px] shadow-baixa ${
+            className={`min-h-[44px] flex-1 rounded-full text-[0.9062rem] shadow-baixa ${
               credito === c
                 ? "bg-heroi font-semibold text-heroi-tinta"
                 : "bg-cartao text-tinta"
@@ -38,7 +38,7 @@ export function PagamentoPadrao() {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-[13px] leading-snug text-fosco">
+      <p className="mt-2 text-[0.8125rem] leading-snug text-fosco">
         Vale para os botões do Gastei e para o + Diário. Em cada gasto dá para
         trocar.
       </p>

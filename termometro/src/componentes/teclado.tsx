@@ -115,7 +115,7 @@ export function Teclado({
           <span
             role="group"
             aria-label="Como dizer o valor"
-            className="inline-flex rounded-full bg-papel p-0.5 text-[12.5px] ring-1 ring-regua"
+            className="inline-flex rounded-full bg-papel p-0.5 text-[0.7812rem] ring-1 ring-regua"
           >
             {(["teclado", "rolar"] as const).map((m) => (
               <button
@@ -135,12 +135,12 @@ export function Teclado({
           </span>
         </div>
         <p
-          className="tabular min-h-[34px] text-[27px] font-semibold tracking-tight"
+          className="tabular min-h-[34px] text-[1.6875rem] font-semibold tracking-tight"
           aria-live="off"
         >
           {paraOVisor(valor) || <span className="text-fosco">0</span>}
         </p>
-        <p className="mt-0.5 text-[13px] text-grafite" aria-live="polite">
+        <p className="mt-0.5 text-[0.8125rem] text-grafite" aria-live="polite">
           {conta ? (
             <>
               <span className="tabular">= {comCifrao(conta.totalCents)}</span>
@@ -174,7 +174,7 @@ export function Teclado({
             aoMudar={(reais) => aoMudar(reais > 0 ? String(reais) : "")}
           />
           {varios && (
-            <p className="mt-2 text-[12.5px] leading-snug text-fosco">
+            <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
               Mexer na roda troca a soma por um valor só. Para somar, volte para{" "}
               <b>Digitar</b>.
             </p>
@@ -190,7 +190,7 @@ export function Teclado({
                 type="button"
                 aria-label={NOME[tecla]}
                 onClick={() => aoMudar(teclar(valor, tecla))}
-                className={`flex h-[54px] items-center justify-center rounded-tecla text-[21px] shadow-baixa ${
+                className={`flex h-[54px] items-center justify-center rounded-tecla text-[1.3125rem] shadow-baixa ${
                   operador ? "bg-linha text-grafite" : "bg-cartao text-tinta"
                 }`}
               >
@@ -211,7 +211,7 @@ export function Teclado({
  */
 export function ComoAsTeclasFuncionam() {
   return (
-    <p className="mt-3 text-[12.5px] leading-snug text-fosco">
+    <p className="mt-3 text-[0.7812rem] leading-snug text-fosco">
       <b className="text-grafite">+</b> separa em vários lançamentos, como a
       planilha fazia dentro da célula. <b className="text-grafite">× − ÷</b> são
       conta dentro de um valor só: "3 × 50" é um lançamento de 150.

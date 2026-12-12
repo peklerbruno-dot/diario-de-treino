@@ -115,7 +115,7 @@ export function TelaDeRecomecar() {
         <Sobrescrito>Recomeçar</Sobrescrito>
         <Titulo className="mt-0.5">Pronto</Titulo>
         <Cartao className="mt-4 px-4 py-4">
-          <p className="text-[15px] leading-relaxed text-grafite">
+          <p className="text-[0.9375rem] leading-relaxed text-grafite">
             Os lançamentos e fixos foram apagados e o app recomeçou do saldo que
             você informou
             {faturaCents
@@ -123,7 +123,10 @@ export function TelaDeRecomecar() {
               : ""}
             . O PDF e o backup ficaram com você.
           </p>
-          <Link href="/mes" className="mt-3 inline-block text-[15px] underline">
+          <Link
+            href="/mes"
+            className="mt-3 inline-block text-[0.9375rem] underline"
+          >
             Ir para o Mês
           </Link>
         </Cartao>
@@ -135,14 +138,14 @@ export function TelaDeRecomecar() {
     <div className="pb-4">
       <Sobrescrito>Ajustes</Sobrescrito>
       <Titulo className="mt-0.5">Recomeçar do zero</Titulo>
-      <p className="mt-2 text-[14.5px] leading-relaxed text-grafite">
+      <p className="mt-2 text-[0.9062rem] leading-relaxed text-grafite">
         Primeiro o app guarda o que tem num PDF e num backup. Depois apaga tudo
         e recomeça do saldo e da fatura que você informar.
       </p>
 
       <Cartao className="mt-4 px-4 py-4">
         <Sobrescrito>1. Guardar o que existe</Sobrescrito>
-        <p className="mt-1 text-[13.5px] leading-snug text-fosco">
+        <p className="mt-1 text-[0.8438rem] leading-snug text-fosco">
           O PDF traz o resumo dos meses, os gastos por categoria, as faturas, os
           fixos e todos os lançamentos. O backup (JSON) é o que o app restaura
           em Ajustes → Importar planilha. Escolha “Salvar em Arquivos” quando o
@@ -162,7 +165,7 @@ export function TelaDeRecomecar() {
                 : "Baixar o relatório em PDF"}
           </Botao>
           {pdf === "erro" && (
-            <p className="text-[13px] text-atencao">
+            <p className="text-[0.8125rem] text-atencao">
               Não consegui gerar o PDF. Tente de novo.
             </p>
           )}
@@ -172,7 +175,7 @@ export function TelaDeRecomecar() {
               : "Baixar o backup (JSON)"}
           </Botao>
         </div>
-        <label className="mt-3 flex min-h-[44px] items-start gap-2 text-[14px] leading-snug text-grafite">
+        <label className="mt-3 flex min-h-[44px] items-start gap-2 text-[0.875rem] leading-snug text-grafite">
           <input
             type="checkbox"
             checked={guardei}
@@ -187,20 +190,20 @@ export function TelaDeRecomecar() {
       <Cartao className="mt-3 px-4 py-4">
         <Sobrescrito>2. Com quanto recomeçar</Sobrescrito>
         <label className="mt-2 block">
-          <span className="text-[14px] text-grafite">
+          <span className="text-[0.875rem] text-grafite">
             Quanto tem na conta hoje?
           </span>
           <CampoDeValor valor={saldo} aoMudar={setSaldo} />
         </label>
         {temCartao ? (
           <label className="mt-3 block">
-            <span className="text-[14px] text-grafite">
+            <span className="text-[0.875rem] text-grafite">
               Fatura atual do cartão, como o banco mostra (opcional)
             </span>
             <CampoDeValor valor={fatura} aoMudar={setFatura} />
           </label>
         ) : (
-          <p className="mt-2 text-[13px] text-fosco">
+          <p className="mt-2 text-[0.8125rem] text-fosco">
             O cartão não está cadastrado: a fatura começa em zero. Dá para
             cadastrar depois, na aba Crédito.
           </p>
@@ -209,11 +212,11 @@ export function TelaDeRecomecar() {
 
       <Cartao className="mt-3 px-4 py-4">
         <Sobrescrito>3. Apagar e recomeçar</Sobrescrito>
-        <p className="mt-1 text-[13.5px] leading-snug text-fosco">
+        <p className="mt-1 text-[0.8438rem] leading-snug text-fosco">
           Apaga todos os lançamentos e fixos, aqui e no servidor. O cartão, as
           categorias e os padrões continuam.
         </p>
-        <label className="mt-3 flex min-h-[44px] items-start gap-2 text-[14px] leading-snug text-grafite">
+        <label className="mt-3 flex min-h-[44px] items-start gap-2 text-[0.875rem] leading-snug text-grafite">
           <input
             type="checkbox"
             checked={entendi}
@@ -231,7 +234,7 @@ export function TelaDeRecomecar() {
           {apagando ? "Apagando…" : "Apagar tudo e recomeçar"}
         </Botao>
         {!pronto && (
-          <p className="mt-2 text-[12.5px] leading-snug text-fosco">
+          <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
             O botão libera quando os dois arquivos forem gerados e confirmados,
             o saldo estiver preenchido e a confirmação marcada.
           </p>

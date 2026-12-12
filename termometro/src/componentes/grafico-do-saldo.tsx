@@ -93,11 +93,11 @@ export function GraficoDoSaldo({
   return (
     <figure className="m-0">
       <figcaption className="flex items-baseline justify-between gap-3">
-        <span className="font-titulo text-[19px] font-semibold tracking-tight">
+        <span className="font-titulo text-[1.1875rem] font-semibold tracking-tight">
           Saldo, dia a dia
         </span>
         {ponto && (
-          <span className="text-[13px] text-grafite">
+          <span className="text-[0.8125rem] text-grafite">
             <span className="tabular">{curta(ponto.data)}</span>
             {" · "}
             <span
@@ -247,7 +247,7 @@ export function GraficoDoSaldo({
         )}
       </svg>
 
-      <p className="mt-1 text-[13px] text-fosco">
+      <p className="mt-1 text-[0.8125rem] text-fosco">
         Arraste o dedo sobre a linha para ver um dia. O trecho vermelho é o que
         fica abaixo de zero.
       </p>

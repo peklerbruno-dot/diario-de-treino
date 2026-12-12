@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Aviso, Cartao, Seta, Sobrescrito, Subtitulo, Titulo } from "@/componentes/pecas";
+import {
+  Aviso,
+  Cartao,
+  Seta,
+  Sobrescrito,
+  Subtitulo,
+  Titulo,
+} from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
 import { categoriasDe, lancamentosVivos } from "@/lib/loja";
 import { hoje, nomeDoMes, partesDaData } from "@/lib/datas";
@@ -36,14 +43,17 @@ export function TelaDosTotais() {
   // O período anterior, para o número ter com o que se comparar: "Mercado
   // R$ 950" não diz nada sozinho; "mês passado 720" diz tudo. Só o número, em
   // cinza — sem seta vermelha, sem alarme.
-  const anterior = mes === null ? { ano: ano - 1, mes: null } : passoAtras(ano, mes);
+  const anterior =
+    mes === null ? { ano: ano - 1, mes: null } : passoAtras(ano, mes);
   const totaisAnteriores = totaisPorCategoria(
     doPeriodo(vivos, anterior.ano, anterior.mes),
     categorias,
     tipo,
     hoje(),
   );
-  const anteriorDe = new Map(totaisAnteriores.categorias.map((c) => [c.id, c.centavos]));
+  const anteriorDe = new Map(
+    totaisAnteriores.categorias.map((c) => [c.id, c.centavos]),
+  );
   const rotuloAnterior = mes === null ? String(ano - 1) : "mês passado";
 
   function andar(passos: number) {
@@ -70,7 +80,7 @@ export function TelaDosTotais() {
             <button
               type="button"
               onClick={() => setMes(mes === null ? inicial.mes : null)}
-              className="rounded-folha bg-cartao px-4 py-2 text-[16px] font-medium shadow-baixa"
+              className="rounded-folha bg-cartao px-4 py-2 text-[1rem] font-medium shadow-baixa"
             >
               {mes === null ? `${ano} inteiro` : `${nomeDoMes(mes)} ${ano}`}
             </button>
@@ -78,8 +88,9 @@ export function TelaDosTotais() {
               ›
             </Seta>
           </header>
-          <p className="mt-1.5 text-center text-[12.5px] text-fosco">
-            Toque no período para {mes === null ? "voltar ao mês" : "ver o ano inteiro"}
+          <p className="mt-1.5 text-center text-[0.7812rem] text-fosco">
+            Toque no período para{" "}
+            {mes === null ? "voltar ao mês" : "ver o ano inteiro"}
           </p>
 
           <div className="mt-4 flex gap-1.5">
@@ -89,8 +100,10 @@ export function TelaDosTotais() {
                 type="button"
                 aria-pressed={tipo === t}
                 onClick={() => setTipo(t)}
-                className={`min-h-[40px] flex-1 rounded-folha text-[15px] shadow-baixa ${
-                  tipo === t ? "bg-heroi font-semibold text-heroi-tinta" : "bg-cartao text-tinta"
+                className={`min-h-[40px] flex-1 rounded-folha text-[0.9375rem] shadow-baixa ${
+                  tipo === t
+                    ? "bg-heroi font-semibold text-heroi-tinta"
+                    : "bg-cartao text-tinta"
                 }`}
               >
                 {NOME_DO_TIPO[t]}
@@ -100,13 +113,14 @@ export function TelaDosTotais() {
 
           <Cartao className="mt-3 px-5 py-4">
             <Sobrescrito>
-              {NOME_DO_TIPO[tipo]} {mes === null ? `em ${ano}` : `em ${nomeDoMes(mes)}`}
+              {NOME_DO_TIPO[tipo]}{" "}
+              {mes === null ? `em ${ano}` : `em ${nomeDoMes(mes)}`}
             </Sobrescrito>
-            <p className="tabular mt-1 text-[32px] font-bold leading-none tracking-tight">
+            <p className="tabular mt-1 text-[2rem] font-bold leading-none tracking-tight">
               {comCifrao(totais.totalCents)}
             </p>
             {totaisAnteriores.totalCents > 0 && (
-              <p className="tabular mt-1.5 text-[12.5px] text-fosco">
+              <p className="tabular mt-1.5 text-[0.7812rem] text-fosco">
                 {rotuloAnterior}: {comCifrao(totaisAnteriores.totalCents)}
               </p>
             )}
@@ -116,42 +130,47 @@ export function TelaDosTotais() {
         <div>
           {totais.categorias.length === 0 ? (
             <div className="mt-4">
-              <Aviso>
-                Nada com categoria nesta coluna no período.
-              </Aviso>
+              <Aviso>Nada com categoria nesta coluna no período.</Aviso>
             </div>
           ) : (
             <section className="mt-5 lg:mt-3">
               <Subtitulo className="mb-2">Por categoria</Subtitulo>
               <Cartao className="px-4 py-1">
                 {totais.categorias.map((c) => (
-                  <div key={c.id} className="border-b border-linha py-3 last:border-b-0">
+                  <div
+                    key={c.id}
+                    className="border-b border-linha py-3 last:border-b-0"
+                  >
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="min-w-0 truncate text-[15px] font-medium">{c.nome}</span>
+                      <span className="min-w-0 truncate text-[0.9375rem] font-medium">
+                        {c.nome}
+                      </span>
                       <span className="shrink-0 text-right">
-                        <span className="tabular block text-[15px] font-semibold">
+                        <span className="tabular block text-[0.9375rem] font-semibold">
                           {comCifrao(c.centavos)}
                         </span>
                         {anteriorDe.has(c.id) && (
-                          <span className="tabular block text-[11.5px] text-fosco">
-                            {rotuloAnterior}: {comCifrao(anteriorDe.get(c.id) ?? 0)}
+                          <span className="tabular block text-[0.7188rem] text-fosco">
+                            {rotuloAnterior}:{" "}
+                            {comCifrao(anteriorDe.get(c.id) ?? 0)}
                           </span>
                         )}
                       </span>
                     </div>
                     <div className="mt-1.5 flex items-center gap-2">
                       <Barra parte={c.parte} />
-                      <span className="tabular w-[62px] shrink-0 text-right text-[12px] text-fosco">
+                      <span className="tabular w-[62px] shrink-0 text-right text-[0.75rem] text-fosco">
                         {Math.round(c.parte * 100)}% · {c.quantos}
                       </span>
                     </div>
                   </div>
                 ))}
               </Cartao>
-              <p className="mt-2 px-1 text-[12.5px] leading-snug text-fosco">
-                A porcentagem é sobre o que tem categoria nesta coluna no período, e o número ao
-                lado é quantos lançamentos entraram na linha. Previsto conta junto: um mês pela metade respondido
-                só pelo confirmado não responde nada.
+              <p className="mt-2 px-1 text-[0.7812rem] leading-snug text-fosco">
+                A porcentagem é sobre o que tem categoria nesta coluna no
+                período, e o número ao lado é quantos lançamentos entraram na
+                linha. Previsto conta junto: um mês pela metade respondido só
+                pelo confirmado não responde nada.
               </p>
             </section>
           )}

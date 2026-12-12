@@ -63,7 +63,7 @@ export function EditorDeValores({ estado }: { estado: Estado }) {
   return (
     <section id="botoes-do-gastei" className="mt-6 scroll-mt-6">
       <Subtitulo>Botões do Gastei</Subtitulo>
-      <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+      <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
         O app escolhe pelos valores que você usa. Toque num botão que você não
         usa para escondê-lo — outro entra no lugar. Para um valor que faz falta,
         fixe abaixo.
@@ -78,13 +78,13 @@ export function EditorDeValores({ estado }: { estado: Estado }) {
               type="button"
               onClick={() => esconder(reais)}
               aria-label={`Esconder ${comCifrao(valorCents)}`}
-              className={`min-h-[40px] rounded-full bg-cartao px-3.5 text-[15px] shadow-baixa active:scale-95 ${
+              className={`min-h-[40px] rounded-full bg-cartao px-3.5 text-[0.9375rem] shadow-baixa active:scale-95 ${
                 seu ? "font-semibold text-tinta" : "text-grafite"
               }`}
             >
               {reais}
               {fixado.has(reais) && (
-                <span className="ml-1 text-[12px] text-fosco">fixo</span>
+                <span className="ml-1 text-[0.75rem] text-fosco">fixo</span>
               )}
               <span aria-hidden className="ml-1.5 text-fosco">
                 ×
@@ -102,7 +102,9 @@ export function EditorDeValores({ estado }: { estado: Estado }) {
         }}
       >
         <label className="block flex-1">
-          <span className="block text-[14px] text-grafite">Fixar um valor</span>
+          <span className="block text-[0.875rem] text-grafite">
+            Fixar um valor
+          </span>
           <CampoDeValor valor={novo} aoMudar={setNovo} />
         </label>
         <Botao submit disabled={!novo.trim()}>
@@ -110,14 +112,14 @@ export function EditorDeValores({ estado }: { estado: Estado }) {
         </Botao>
       </form>
       {erro && (
-        <p role="alert" className="mt-2 text-[14px] text-atencao">
+        <p role="alert" className="mt-2 text-[0.875rem] text-atencao">
           {erro}
         </p>
       )}
 
       {preferencias.escondidos.length > 0 && (
         <div className="mt-3">
-          <p className="text-[14px] text-grafite">
+          <p className="text-[0.875rem] text-grafite">
             Escondidos — toque para voltar
           </p>
           <div className="mt-1.5 flex flex-wrap gap-2">
@@ -126,7 +128,7 @@ export function EditorDeValores({ estado }: { estado: Estado }) {
                 key={reais}
                 type="button"
                 onClick={() => mostrar(reais)}
-                className="min-h-[44px] rounded-full bg-papel px-3 text-[14px] text-fosco line-through ring-1 ring-regua"
+                className="min-h-[44px] rounded-full bg-papel px-3 text-[0.875rem] text-fosco line-through ring-1 ring-regua"
               >
                 {reais}
               </button>

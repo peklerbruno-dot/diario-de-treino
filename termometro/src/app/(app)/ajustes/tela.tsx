@@ -92,7 +92,7 @@ function AbasDeAjustes({
           role="tab"
           aria-selected={aba === a.id}
           onClick={() => aoTrocar(a.id)}
-          className={`min-h-[44px] shrink-0 rounded-full px-4 text-[14.5px] shadow-baixa ${
+          className={`min-h-[44px] shrink-0 rounded-full px-4 text-[0.9062rem] shadow-baixa ${
             aba === a.id
               ? "bg-heroi font-semibold text-heroi-tinta"
               : "bg-cartao text-tinta"
@@ -156,12 +156,12 @@ export function TelaDeAjustes() {
         <>
           <section className="mt-5">
             <Subtitulo>Trazer a planilha</Subtitulo>
-            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+            <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
               Importa um ano inteiro de uma vez, direto do arquivo do Excel.
             </p>
             <Link
               href="/importar"
-              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
+              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[1rem] shadow-baixa"
             >
               Importar planilha
             </Link>
@@ -173,13 +173,13 @@ export function TelaDeAjustes() {
         <>
           <section className="mt-6">
             <Subtitulo>Saldo de abertura</Subtitulo>
-            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+            <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
               Com quanto o ano começou — o número que na planilha vinha da
               última célula de dezembro do ano anterior. Tudo o mais é somado a
               partir daqui.
             </p>
 
-            <label className="mt-3 block text-[15px] text-grafite">
+            <label className="mt-3 block text-[0.9375rem] text-grafite">
               Ano
               <select
                 value={ano}
@@ -219,7 +219,7 @@ export function TelaDeAjustes() {
                 />
               </Campo>
               {erroSaldo && (
-                <p role="alert" className="mt-2 text-[14px] text-atencao">
+                <p role="alert" className="mt-2 text-[0.875rem] text-atencao">
                   {erroSaldo}
                 </p>
               )}
@@ -250,7 +250,7 @@ export function TelaDeAjustes() {
         <>
           <section className="mt-6">
             <Subtitulo>Rateio do apartamento</Subtitulo>
-            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+            <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
               {ehDono
                 ? "Quanto das saídas marcadas como “do apartamento” é da outra pessoa. A planilha usava 40%."
                 : "Se você divide a casa, marque as contas dela como “do apartamento” e diga aqui quanto é da outra pessoa. Sem divisão, deixe 0%."}
@@ -263,9 +263,9 @@ export function TelaDeAjustes() {
                 onChange={(e) =>
                   setRateio(e.target.value.replace(/[^0-9]/g, ""))
                 }
-                className="w-24 rounded-folha border border-regua bg-cartao px-4 py-3 text-[17px] tabular outline-none focus:border-saldo"
+                className="w-24 rounded-folha border border-regua bg-cartao px-4 py-3 text-[1.0625rem] tabular outline-none focus:border-saldo"
               />
-              <span className="text-[17px] text-grafite">%</span>
+              <span className="text-[1.0625rem] text-grafite">%</span>
               <Botao onClick={() => guardarRateio(Number(rateio) || 0)}>
                 Salvar
               </Botao>
@@ -277,14 +277,14 @@ export function TelaDeAjustes() {
       {aba === "geral" && (
         <section className="mt-6">
           <Subtitulo>Cartão de crédito</Subtitulo>
-          <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+          <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
             {cartao
               ? `Fecha dia ${cartao.fechaDia} e vence dia ${cartao.venceDia}.`
               : "Ainda não cadastrado: sem ele, as compras no crédito não vão para uma fatura."}
           </p>
           <Link
             href="/fatura"
-            className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
+            className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[1rem] shadow-baixa"
           >
             {cartao ? "Ver a fatura e mudar os dias" : "Cadastrar o cartão"}
           </Link>
@@ -324,7 +324,7 @@ export function TelaDeAjustes() {
         <>
           <section className="mt-6">
             <Subtitulo>Levar os dados embora</Subtitulo>
-            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+            <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
               Tudo o que está aqui sai em arquivo, a qualquer momento. A
               planilha abre no Excel e no Numbers; o backup volta inteiro por
               “Importar planilha”, quando precisar.
@@ -343,7 +343,7 @@ export function TelaDeAjustes() {
         <>
           <section className="mt-6">
             <Subtitulo>Atalho do iPhone</Subtitulo>
-            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+            <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
               Dá para lançar um gasto sem abrir o app — por dois toques na
               traseira do aparelho, por um ícone na tela ou pedindo à Siri. O
               passo a passo inteiro, com o endereço já preenchido, está aqui
@@ -351,13 +351,13 @@ export function TelaDeAjustes() {
             </p>
             <Link
               href="/atalho"
-              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
+              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[1rem] shadow-baixa"
             >
               Como montar o atalho
             </Link>
             <Link
               href="/apple-pay"
-              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
+              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[1rem] shadow-baixa"
             >
               Lançar sozinho pelo Apple Pay
             </Link>
@@ -375,27 +375,27 @@ export function TelaDeAjustes() {
             <Subtitulo>Sincronização</Subtitulo>
             <Cartao className="mt-2 px-4 py-1">
               <Linha rotulo="Situação">
-                <span className="text-[15px]">
+                <span className="text-[0.9375rem]">
                   {RECADO_DA_SITUACAO[estado.situacao]}
                 </span>
               </Linha>
               <Linha rotulo="Esperando para enviar">
-                <span className="tabular text-[15px]">
+                <span className="tabular text-[0.9375rem]">
                   {estado.pendentes.length}
                 </span>
               </Linha>
               <Linha rotulo="Lançamentos neste aparelho">
-                <span className="tabular text-[15px]">
+                <span className="tabular text-[0.9375rem]">
                   {lancamentos.length}
                 </span>
               </Linha>
               <Linha rotulo="Fixos">
-                <span className="tabular text-[15px]">
+                <span className="tabular text-[0.9375rem]">
                   {fixosVivos(estado).length}
                 </span>
               </Linha>
               <Linha rotulo="Última sincronização">
-                <span className="text-[15px]">
+                <span className="text-[0.9375rem]">
                   {estado.ultimaSincronizacao
                     ? new Date(estado.ultimaSincronizacao).toLocaleString(
                         "pt-BR",
@@ -405,7 +405,7 @@ export function TelaDeAjustes() {
               </Linha>
             </Cartao>
             {estado.recadoDeErro && (
-              <p className="mt-2 text-[13px] leading-snug text-fosco">
+              <p className="mt-2 text-[0.8125rem] leading-snug text-fosco">
                 {estado.recadoDeErro}
               </p>
             )}
@@ -420,13 +420,13 @@ export function TelaDeAjustes() {
         <>
           <section className="mt-6">
             <Subtitulo>Versão do app</Subtitulo>
-            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+            <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
               O app se atualiza sozinho quando sai uma versão nova. Se algum dia
               parecer preso numa versão antiga, este botão limpa a cópia
               guardada no aparelho e busca a de agora — sem perder nada do que
               você lançou.
             </p>
-            <p className="tabular mt-1.5 text-[12.5px] text-fosco">
+            <p className="tabular mt-1.5 text-[0.7812rem] text-fosco">
               Versão neste aparelho: {VERSAO_DO_APP}
             </p>
             <Botao onClick={() => void buscarAVersaoNova()} className="mt-2">
@@ -451,14 +451,14 @@ export function TelaDeAjustes() {
         <>
           <section className="mt-8 border-t border-regua pt-5">
             <Subtitulo className="text-atencao">Recomeçar do zero</Subtitulo>
-            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+            <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
               Apaga todos os lançamentos e fixos, aqui e no servidor. Antes, o
               app gera um PDF e um backup para você guardar, e depois recomeça
               do saldo e da fatura que o banco mostra.
             </p>
             <Link
               href="/recomecar"
-              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] text-atencao shadow-baixa"
+              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[1rem] text-atencao shadow-baixa"
             >
               Recomeçar com PDF e backup
             </Link>
@@ -558,7 +558,7 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
   return (
     <section className="mt-6">
       <Subtitulo>Categorias</Subtitulo>
-      <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+      <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
         Para onde o dinheiro vai, e o que a aba <strong>Totais</strong> soma.
         Cada uma vale nas colunas marcadas — “transporte” é diário quando é o
         aplicativo e saída quando é o seguro.
@@ -584,9 +584,9 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
                   type="button"
                   aria-pressed={c.tipos.includes(t)}
                   onClick={() => alternarTipo(c, t)}
-                  className={`min-h-[44px] rounded-full px-3 text-[12.5px] ${
+                  className={`min-h-[44px] rounded-full px-3 text-[0.7812rem] ${
                     c.tipos.includes(t)
-                      ? "bg-saldo font-medium text-white"
+                      ? "bg-saldo font-medium text-saldo-tinta"
                       : "bg-papel text-fosco"
                   }`}
                 >
@@ -620,9 +620,9 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
                     : [...atual, t],
                 )
               }
-              className={`min-h-[44px] flex-1 rounded-full text-[13px] ${
+              className={`min-h-[44px] flex-1 rounded-full text-[0.8125rem] ${
                 tiposDaNova.includes(t)
-                  ? "bg-saldo font-medium text-white"
+                  ? "bg-saldo font-medium text-saldo-tinta"
                   : "bg-cartao shadow-baixa"
               }`}
             >
@@ -631,7 +631,7 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
           ))}
         </div>
         {erro && (
-          <p role="alert" className="mt-2 text-[14px] text-atencao">
+          <p role="alert" className="mt-2 text-[0.875rem] text-atencao">
             {erro}
           </p>
         )}
@@ -640,7 +640,7 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
         </Botao>
       </div>
 
-      <p className="mt-2 text-[12.5px] leading-snug text-fosco">
+      <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
         Apagar uma categoria não mexe nos lançamentos antigos: eles continuam
         contando nos totais, com o mesmo nome. Ela só deixa de aparecer na hora
         de escolher.
@@ -685,7 +685,7 @@ function NomeDaCategoria({
         }
       }}
       aria-label={`Nome da categoria ${categoria.nome}`}
-      className="min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none focus:underline"
+      className="min-w-0 flex-1 bg-transparent text-[0.9375rem] font-medium outline-none focus:underline"
     />
   );
 }
@@ -709,14 +709,14 @@ function ApagarComCerteza({
         <button
           type="button"
           onClick={aoApagar}
-          className="min-h-[40px] rounded-full bg-cartao px-3 text-[13px] font-medium text-atencao shadow-baixa"
+          className="min-h-[40px] rounded-full bg-cartao px-3 text-[0.8125rem] font-medium text-atencao shadow-baixa"
         >
           Apagar mesmo
         </button>
         <button
           type="button"
           onClick={() => setConfirmando(false)}
-          className="min-h-[40px] px-2 text-[13px] text-grafite"
+          className="min-h-[40px] px-2 text-[0.8125rem] text-grafite"
         >
           Deixa
         </button>
@@ -729,7 +729,7 @@ function ApagarComCerteza({
       type="button"
       onClick={() => setConfirmando(true)}
       aria-label={`Apagar a categoria ${nome}`}
-      className="min-h-[40px] shrink-0 px-3 text-[13px] text-atencao"
+      className="min-h-[40px] shrink-0 px-3 text-[0.8125rem] text-atencao"
     >
       Apagar
     </button>
@@ -771,14 +771,14 @@ function ArrumarOsCentavos({ estado }: { estado: EstadoDoApp }) {
       <Subtitulo>Centavos que sobraram</Subtitulo>
       {recado ? (
         <p
-          className="mt-2 text-[15px] leading-relaxed text-grafite"
+          className="mt-2 text-[0.9375rem] leading-relaxed text-grafite"
           role="status"
         >
           {recado}
         </p>
       ) : (
         <>
-          <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+          <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
             {quantos} valor{quantos === 1 ? "" : "es"} ainda tem centavos, da
             época da planilha. O app hoje só trabalha com reais inteiros, e
             enquanto os dois convivem um rodapé pode fechar um real fora do que
@@ -796,7 +796,7 @@ function ArrumarOsCentavos({ estado }: { estado: EstadoDoApp }) {
               Arredondar tudo
             </Botao>
           )}
-          <p className="mt-2 text-[13px] leading-snug text-fosco">
+          <p className="mt-2 text-[0.8125rem] leading-snug text-fosco">
             Não tem desfazer. O backup é baixado sozinho antes de qualquer
             alteração, e volta por “Importar planilha” se precisar.
           </p>

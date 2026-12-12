@@ -58,22 +58,22 @@ const ALTURA = {
  * e quatrocentos pixels seria economizar espaço que sobra.
  */
 const DESTINOS = [
-  { href: "/", rotulo: "Hoje", Icone: IconeHoje, naBarra: true },
   { href: "/mes", rotulo: "Mês", Icone: IconeMes, naBarra: true },
+  { href: "/", rotulo: "Hoje", Icone: IconeHoje, naBarra: true },
   { href: "/fatura", rotulo: "Crédito", Icone: IconeCredito, naBarra: true },
-  { href: "/agenda", rotulo: "O que vem", Icone: IconeAgenda, naBarra: true },
-  { href: "/mais", rotulo: "Mais", Icone: IconeMais, naBarra: true },
-  { href: "/totais", rotulo: "Totais", Icone: IconeTotais, naBarra: false },
+  { href: "/totais", rotulo: "Totais", Icone: IconeTotais, naBarra: true },
+  { href: "/agenda", rotulo: "O que vem", Icone: IconeAgenda, naBarra: false },
   { href: "/buscar", rotulo: "Buscar", Icone: IconeBusca, naBarra: false },
   { href: "/ano", rotulo: "Ano", Icone: IconeAno, naBarra: false },
   { href: "/fixos", rotulo: "Fixos", Icone: IconeFixos, naBarra: false },
   { href: "/ajustes", rotulo: "Ajustes", Icone: IconeAjustes, naBarra: false },
+  { href: "/mais", rotulo: "Mais", Icone: IconeMais, naBarra: true },
 ];
 
 /** "Mais" acende quando se está em qualquer uma das telas que ele guarda. */
 const GUARDADAS_POR_MAIS = [
   "/mais",
-  "/totais",
+  "/agenda",
   "/buscar",
   "/ano",
   "/fixos",
@@ -155,7 +155,9 @@ export function Casca({
   // A aba Hoje tem os próprios botões de lançar; nas telas de leitura, a barra.
   // No computador o botão mora na lateral e vale para todas, porque lá ele não
   // disputa espaço com nada.
-  const temBarraDeLancar = caminho === "/mes" || caminho === "/ano";
+  // O botão de lançar mora no topo do Mês e do Hoje: a barra fixa embaixo comia
+  // uns cem pixels da tabela, que é justamente o que se abre o app para olhar.
+  const temBarraDeLancar = false;
 
   return (
     <div className="min-h-[100svh] lg:flex">
@@ -226,7 +228,7 @@ function Lateral({ caminho }: { caminho: string }) {
                   <Link
                     href={href}
                     aria-current={aceso ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-folha px-3 py-2.5 text-[14.5px] ${
+                    className={`flex items-center gap-3 rounded-folha px-3 py-2.5 text-[0.9062rem] ${
                       aceso
                         ? "bg-papel font-semibold text-tinta"
                         : "text-grafite hover:bg-papel"
@@ -264,7 +266,7 @@ function Navegacao({ caminho }: { caminho: string }) {
               <Link
                 href={href}
                 aria-current={aceso ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 rounded-[20px] py-2 text-[10px] ${
+                className={`flex flex-col items-center gap-0.5 rounded-[20px] py-2 text-[0.625rem] ${
                   aceso ? "font-semibold text-tinta" : "text-fosco"
                 }`}
               >
@@ -375,14 +377,14 @@ function ConviteParaInstalar() {
   return (
     <div className="mb-4 rounded-cartao bg-cartao p-4 shadow-cartao">
       <div className="flex items-start justify-between gap-3">
-        <p className="font-titulo text-[17px] font-semibold tracking-tight">
+        <p className="font-titulo text-[1.0625rem] font-semibold tracking-tight">
           Isto ainda é o navegador
         </p>
         <button
           type="button"
           onClick={fechar}
           aria-label="Dispensar este aviso"
-          className="-mr-1 -mt-1 shrink-0 rounded-full px-2 py-1 text-[13px] text-fosco"
+          className="-mr-1 -mt-1 shrink-0 rounded-full px-2 py-1 text-[0.8125rem] text-fosco"
         >
           Dispensar
         </button>
@@ -390,20 +392,20 @@ function ConviteParaInstalar() {
 
       {paginaPronta ? (
         <>
-          <p className="mt-1.5 flex items-start gap-2 text-[13.5px] leading-snug text-entrada">
+          <p className="mt-1.5 flex items-start gap-2 text-[0.8438rem] leading-snug text-entrada">
             <span aria-hidden>✓</span>
             <span>
               <b>Esta página já está na versão nova.</b> Pode instalar agora — o
               ícone vai nascer certo.
             </span>
           </p>
-          <p className="mt-2 text-[14px] leading-relaxed text-grafite">
+          <p className="mt-2 text-[0.875rem] leading-relaxed text-grafite">
             Toque em <b className="text-tinta">Compartilhar</b> (o quadradinho
             com a seta para cima, na barra de baixo) e escolha{" "}
             <b className="text-tinta">Adicionar à Tela de Início</b>. Depois
             abra sempre por esse ícone.
           </p>
-          <p className="mt-2 text-[12.5px] leading-snug text-fosco">
+          <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
             Já tem um ícone de antes? Apague ele primeiro. O iPhone copia os
             ajustes do app no instante em que o ícone é criado, e um ícone
             antigo carrega os ajustes antigos para sempre.
@@ -411,14 +413,14 @@ function ConviteParaInstalar() {
         </>
       ) : (
         <>
-          <p className="mt-1.5 flex items-start gap-2 text-[13.5px] leading-snug text-atencao">
+          <p className="mt-1.5 flex items-start gap-2 text-[0.8438rem] leading-snug text-atencao">
             <span aria-hidden>▲</span>
             <span>
               <b>Esta página ainda é a versão antiga.</b> Se você instalar
               agora, o ícone nasce quebrado de novo.
             </span>
           </p>
-          <p className="mt-2 text-[14px] leading-relaxed text-grafite">
+          <p className="mt-2 text-[0.875rem] leading-relaxed text-grafite">
             Toque abaixo para buscar a versão nova. Quando este aviso ficar
             verde, aí sim: <b className="text-tinta">Compartilhar</b> →{" "}
             <b className="text-tinta">Adicionar à Tela de Início</b>.
@@ -430,7 +432,7 @@ function ConviteParaInstalar() {
           >
             Buscar a versão nova
           </Botao>
-          <p className="mt-2 text-[12.5px] leading-snug text-fosco">
+          <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
             Isso só apaga o que estava guardado para abrir sem internet. Seus
             lançamentos não são tocados — eles estão no servidor e voltam
             sozinhos.
@@ -469,7 +471,7 @@ function Esqueleto({ atualizando = false }: { atualizando?: boolean }) {
       {/* Só aparece quando há uma versão nova de verdade: num app em dia o
           esqueleto é breve e fica calado. */}
       {atualizando && (
-        <p className="text-center text-[14px] text-grafite">
+        <p className="text-center text-[0.875rem] text-grafite">
           Atualizando o app…
         </p>
       )}
@@ -535,7 +537,7 @@ function Desfazer({ acimaDaBarra }: { acimaDaBarra: boolean }) {
       // Desfazer escondido atrás dela é o mesmo que nenhum.
       className="fixed inset-x-0 bottom-[var(--baixo)] z-[60] px-4 lg:bottom-5 lg:left-[236px]"
     >
-      <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-folha bg-heroi px-3.5 py-2.5 text-[13px] text-heroi-tinta shadow-cartao">
+      <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-folha bg-heroi px-3.5 py-2.5 text-[0.8125rem] text-heroi-tinta shadow-cartao">
         <span className="min-w-0 truncate">
           {ultimaAcao.tipo === "apagou" ? "Apagado" : "Lançado"}:{" "}
           {ultimaAcao.rotulo}
@@ -579,7 +581,7 @@ function Situacao({ acimaDaBarra }: { acimaDaBarra: boolean }) {
         }
         className="fixed inset-x-0 bottom-[var(--baixo)] z-30 px-4 lg:bottom-5 lg:left-[236px]"
       >
-        <div className="mx-auto max-w-2xl rounded-folha bg-cartao px-3.5 py-2.5 text-[12.5px] text-atencao shadow-cartao">
+        <div className="mx-auto max-w-2xl rounded-folha bg-cartao px-3.5 py-2.5 text-[0.7812rem] text-atencao shadow-cartao">
           O servidor recusou{" "}
           {recusados.length === 1 ? "uma linha" : `${recusados.length} linhas`}{" "}
           ({quem}: {r.motivo}). Ela
@@ -607,7 +609,7 @@ function Situacao({ acimaDaBarra }: { acimaDaBarra: boolean }) {
           : "bottom-[var(--baixo)] lg:bottom-5"
       }`}
     >
-      <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-folha bg-cartao px-3.5 py-2.5 text-[12.5px] shadow-cartao">
+      <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-folha bg-cartao px-3.5 py-2.5 text-[0.7812rem] shadow-cartao">
         <span
           className={
             situacao === "erro" || situacao === "sessao-vencida"

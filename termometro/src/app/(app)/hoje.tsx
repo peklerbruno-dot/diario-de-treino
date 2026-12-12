@@ -109,7 +109,7 @@ export function TelaDeHoje() {
       <div className="mb-4 lg:hidden">
         <Marca />
       </div>
-      <p className="text-[13px] text-fosco">{nomeDoDiaDaSemana(agora)}</p>
+      <p className="text-[0.8125rem] text-fosco">{nomeDoDiaDaSemana(agora)}</p>
       <Titulo className="mt-0.5">
         {dia} de {nomeDoMes(mes)}
       </Titulo>
@@ -136,7 +136,7 @@ export function TelaDeHoje() {
               />
             </p>
             {aindaAgora > 0 && (
-              <p className="mt-2 text-[13px] text-heroi-fosco">
+              <p className="mt-2 text-[0.8125rem] text-heroi-fosco">
                 Dinheiro na conta{" "}
                 <b className="tabular whitespace-nowrap text-heroi-tinta">
                   {comCifrao(doDia.saldoCents)}
@@ -147,7 +147,7 @@ export function TelaDeHoje() {
                 </b>
               </p>
             )}
-            <p className="mt-2 text-[13px] text-heroi-fosco">
+            <p className="mt-2 text-[0.8125rem] text-heroi-fosco">
               No fim de {nomeDoMes(mes)}
               {aindaNoFim > 0 ? ", já sem a fatura e" : ","} com o diário
               previsto:{" "}
@@ -172,20 +172,20 @@ export function TelaDeHoje() {
           <div className="mt-3 flex gap-2">
             <Botao
               onClick={() => setLancando("ENTRADA")}
-              className="flex-1 !text-[15px]"
+              className="flex-1 !text-[0.9375rem]"
             >
               + Entrada
             </Botao>
             <Botao
               onClick={() => setLancando("SAIDA")}
-              className="flex-1 !text-[15px]"
+              className="flex-1 !text-[0.9375rem]"
             >
               + Débito/Pix
             </Botao>
             <Botao
               tipo="primario"
               onClick={() => setLancando("DIARIO")}
-              className="flex-1 !text-[15px]"
+              className="flex-1 !text-[0.9375rem]"
             >
               + Diário
             </Botao>
@@ -201,7 +201,7 @@ export function TelaDeHoje() {
           <Subtitulo className="mb-2">Lançado hoje</Subtitulo>
           {doDia.lancamentos.length === 0 ? (
             <Cartao className="px-4 py-3.5">
-              <p className="text-[14.5px] text-grafite">
+              <p className="text-[0.9062rem] text-grafite">
                 Nada ainda. Toque num valor em <b>Gastei</b>, ou em{" "}
                 <b>+ Diário</b>.
               </p>
@@ -215,7 +215,7 @@ export function TelaDeHoje() {
                 >
                   {/* `truncate`: uma observação comprida termina em …, em vez
                       de esticar a página inteira para o lado. */}
-                  <span className="min-w-0 truncate text-[14.5px]">
+                  <span className="min-w-0 truncate text-[0.9062rem]">
                     <span className={l.previsto ? "text-grafite" : ""}>
                       {l.nota || NOME_DO_TIPO[l.tipo]}
                     </span>
@@ -285,7 +285,7 @@ function DaPorDia({
 
   if (sobra.noVermelho) {
     return (
-      <p className="mt-1 text-[13px] text-heroi-fosco">
+      <p className="mt-1 text-[0.8125rem] text-heroi-fosco">
         O mês já fecha abaixo de zero — cada gasto agora aprofunda.
       </p>
     );
@@ -295,7 +295,7 @@ function DaPorDia({
     // Fecha em zero ou com uns trocados: não é vermelho, mas não dá um real
     // por dia. Dizer "abaixo de zero" aqui seria mentira; dizer "dá R$ 0" também.
     return (
-      <p className="mt-1 text-[13px] text-heroi-fosco">
+      <p className="mt-1 text-[0.8125rem] text-heroi-fosco">
         Sobra menos de R$ 1 por dia até o fim do mês
         {sobra.gastoDeHojeCents > 0 ? (
           <>
@@ -312,7 +312,7 @@ function DaPorDia({
   }
 
   return (
-    <p className="mt-1 text-[13px] text-heroi-fosco">
+    <p className="mt-1 text-[0.8125rem] text-heroi-fosco">
       Dá{" "}
       <b className="tabular text-heroi-tinta">{comCifrao(sobra.porDiaCents)}</b>{" "}
       por dia até o fim do mês
@@ -354,7 +354,7 @@ function FaturaAberta({ agora }: { agora: string }) {
   return (
     <Link
       href="/fatura"
-      className="mt-2 block text-[13px] leading-snug text-grafite underline"
+      className="mt-2 block text-[0.8125rem] leading-snug text-grafite underline"
     >
       Fatura do cartão: <b className="tabular">{comCifrao(f.totalCents)}</b>,
       vence em {curta(f.vencimento)}
@@ -378,7 +378,7 @@ function AvisoDoVermelho({
   if (!dia) return null;
 
   return (
-    <p className="mt-2 text-[13px] leading-snug text-atencao">
+    <p className="mt-2 text-[0.8125rem] leading-snug text-atencao">
       Se nada mudar, o saldo cruza o zero em <b>{curta(dia.data)}</b> (
       {comCifrao(dia.saldoCents)}).
     </p>
@@ -415,7 +415,7 @@ function PrimeiroUso({ ano }: { ano: number }) {
   return (
     <Cartao className="mt-4 px-5 py-4">
       <Subtitulo>Para começar: quanto você tem hoje?</Subtitulo>
-      <p className="mt-1 text-[14.5px] leading-relaxed text-grafite">
+      <p className="mt-1 text-[0.9062rem] leading-relaxed text-grafite">
         Some o que está na conta e na carteira. É daqui que o app conta o seu
         saldo, dia a dia.
       </p>
@@ -440,7 +440,7 @@ function PrimeiroUso({ ano }: { ano: number }) {
         </Botao>
       </form>
       {erro && (
-        <p role="alert" className="mt-2 text-[14px] text-atencao">
+        <p role="alert" className="mt-2 text-[0.875rem] text-atencao">
           {erro}
         </p>
       )}

@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Cartao, Dinheiro, Linha, Sobrescrito, Subtitulo, Titulo } from "@/componentes/pecas";
+import {
+  Cartao,
+  Dinheiro,
+  Linha,
+  Sobrescrito,
+  Subtitulo,
+  Titulo,
+} from "@/componentes/pecas";
 import { useAnoCalculado, useEstado } from "@/componentes/usar-loja";
 import { MESES_CURTOS, hoje, partesDaData } from "@/lib/datas";
 import { comCifrao, emReais } from "@/lib/dinheiro";
@@ -24,7 +31,10 @@ export function TelaDoAno() {
           <Sobrescrito>O ano</Sobrescrito>
           <Titulo className="mt-0.5">{ano}</Titulo>
         </div>
-        <label hidden={anos.length < 2} className="text-[15px] text-grafite">
+        <label
+          hidden={anos.length < 2}
+          className="text-[0.9375rem] text-grafite"
+        >
           <span className="sr-only">Ano</span>
           <select
             value={ano}
@@ -43,9 +53,9 @@ export function TelaDoAno() {
       <section className="mt-5">
         <Subtitulo className="mb-2">Mês a mês</Subtitulo>
         <Cartao className="overflow-hidden">
-          <table className="w-full border-collapse whitespace-nowrap text-[15px]">
+          <table className="w-full border-collapse whitespace-nowrap text-[0.9375rem]">
             <thead>
-              <tr className="border-b border-linha text-[11px] uppercase tracking-wide text-fosco">
+              <tr className="border-b border-linha text-[0.6875rem] uppercase tracking-wide text-fosco">
                 <th scope="col" className="px-3 py-2 text-left font-normal">
                   Mês
                 </th>
@@ -62,7 +72,10 @@ export function TelaDoAno() {
             </thead>
             <tbody>
               {calculado.meses.map((mes) => (
-                <tr key={mes.mes} className="border-b border-linha last:border-b-0">
+                <tr
+                  key={mes.mes}
+                  className="border-b border-linha last:border-b-0"
+                >
                   <th scope="row" className="px-3 py-2 text-left font-normal">
                     {MESES_CURTOS[mes.mes - 1]}
                   </th>
@@ -74,7 +87,9 @@ export function TelaDoAno() {
                   </td>
                   <td
                     className={`tabular px-3 py-2 text-right font-medium ${
-                      mes.totais.saldoFechamentoCents < 0 ? "text-atencao" : "text-saldo"
+                      mes.totais.saldoFechamentoCents < 0
+                        ? "text-atencao"
+                        : "text-saldo"
                     }`}
                   >
                     {emReais(mes.totais.saldoFechamentoCents)}
@@ -84,8 +99,9 @@ export function TelaDoAno() {
             </tbody>
           </table>
         </Cartao>
-        <p className="mt-1.5 px-1 text-[12.5px] text-fosco">
-          Valores em reais. “Saiu” é saídas mais o diário; “Saldo” é como o mês terminou.
+        <p className="mt-1.5 px-1 text-[0.7812rem] text-fosco">
+          Valores em reais. “Saiu” é saídas mais o diário; “Saldo” é como o mês
+          terminou.
         </p>
       </section>
 
@@ -93,7 +109,9 @@ export function TelaDoAno() {
         <Subtitulo className="mb-2">O ano inteiro</Subtitulo>
         <Cartao className="px-4 py-1">
           <Linha rotulo="Começou com">
-            <span className="tabular text-[15px]">{comCifrao(calculado.saldoInicialCents)}</span>
+            <span className="tabular text-[0.9375rem]">
+              {comCifrao(calculado.saldoInicialCents)}
+            </span>
           </Linha>
           <Linha rotulo="Entradas">
             <Dinheiro cents={t.entradasCents} papel="entrada" />
@@ -105,14 +123,19 @@ export function TelaDoAno() {
             <Dinheiro cents={t.diarioCents} papel="diario" />
           </Linha>
           <Linha rotulo="Entrada sua" detalhe="sem repasse de fora">
-            <span className="tabular text-[15px]">{comCifrao(t.entradaPropriaCents)}</span>
+            <span className="tabular text-[0.9375rem]">
+              {comCifrao(t.entradaPropriaCents)}
+            </span>
           </Linha>
           <Linha rotulo="Investido">
-            <span className="tabular text-[15px]">
+            <span className="tabular text-[0.9375rem]">
               {comCifrao(t.investidoCents)}
               {t.entradaPropriaCents > 0 && (
                 <span className="ml-2 text-fosco">
-                  {((t.investidoCents / t.entradaPropriaCents) * 100).toFixed(1)}%
+                  {((t.investidoCents / t.entradaPropriaCents) * 100).toFixed(
+                    1,
+                  )}
+                  %
                 </span>
               )}
             </span>

@@ -193,7 +193,7 @@ export function FolhaDeLancamento({
               type="button"
               onClick={() => setTipo(t)}
               aria-pressed={tipo === t}
-              className={`min-h-[44px] flex-1 rounded-folha text-[16px] shadow-baixa ${
+              className={`min-h-[44px] flex-1 rounded-folha text-[1rem] shadow-baixa ${
                 tipo === t
                   ? "bg-heroi font-semibold text-heroi-tinta"
                   : "bg-cartao text-tinta"
@@ -203,7 +203,7 @@ export function FolhaDeLancamento({
             </button>
           ))}
         </div>
-        <p className="!mt-2 text-[12.5px] leading-snug text-fosco">
+        <p className="!mt-2 text-[0.7812rem] leading-snug text-fosco">
           {EXPLICACAO_DO_TIPO[tipo]}
         </p>
 
@@ -217,7 +217,7 @@ export function FolhaDeLancamento({
             >
               No crédito
             </Chip>
-            <span className="text-[12.5px] leading-snug text-fosco">
+            <span className="text-[0.7812rem] leading-snug text-fosco">
               {marcado.credito
                 ? "Vai para a fatura do cartão e não mexe no saldo de agora."
                 : "Pago na hora (débito, Pix, dinheiro). Se foi no cartão de crédito, marque."}
@@ -227,12 +227,12 @@ export function FolhaDeLancamento({
 
         {parcelavel && (
           <Marcacoes>
-            <label className="flex items-center gap-2 text-[14px] text-grafite">
+            <label className="flex items-center gap-2 text-[0.875rem] text-grafite">
               Em
               <select
                 value={vezes}
                 onChange={(e) => setVezes(Number(e.target.value))}
-                className="rounded-folha border border-regua bg-cartao px-2 py-2 text-[15px]"
+                className="rounded-folha border border-regua bg-cartao px-2 py-2 text-[0.9375rem]"
               >
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => (
                   <option key={n} value={n}>
@@ -242,7 +242,7 @@ export function FolhaDeLancamento({
               </select>
             </label>
             {vezes > 1 && (
-              <span className="text-[12.5px] leading-snug text-fosco">
+              <span className="text-[0.7812rem] leading-snug text-fosco">
                 O valor é o de cada parcela
                 {conta
                   ? ` (${vezes}x ${comCifrao(conta.totalCents)} = ${comCifrao(conta.totalCents * vezes)})`
@@ -273,7 +273,7 @@ export function FolhaDeLancamento({
               ))}
             </div>
             {sugestao && (
-              <p className="mt-1.5 text-[12.5px] text-fosco">
+              <p className="mt-1.5 text-[0.7812rem] text-fosco">
                 Da última vez, “{nota.trim()}” foi{" "}
                 <button
                   type="button"
@@ -300,11 +300,11 @@ export function FolhaDeLancamento({
             value={quando}
             onChange={(e) => setQuando(e.target.value)}
             aria-label="Dia do lançamento"
-            className="tabular mt-1.5 w-[150px] shrink-0 rounded-folha border border-regua bg-cartao px-3 py-3 text-[15px] outline-none focus:border-saldo"
+            className="tabular mt-1.5 w-[150px] shrink-0 rounded-folha border border-regua bg-cartao px-3 py-3 text-[0.9375rem] outline-none focus:border-saldo"
           />
         </div>
         {dataOk && quando !== data && (
-          <p className="!mt-1.5 text-[12.5px] text-fosco">
+          <p className="!mt-1.5 text-[0.7812rem] text-fosco">
             {porExtenso(quando)}
           </p>
         )}
@@ -314,7 +314,7 @@ export function FolhaDeLancamento({
             <Chip ligado={aconteceu} aoTocar={() => setAconteceu(!aconteceu)}>
               Aconteceu
             </Chip>
-            <span className="text-[12.5px] leading-snug text-fosco">
+            <span className="text-[0.7812rem] leading-snug text-fosco">
               Isto é uma previsão. Marque quando acontecer de verdade.
             </span>
           </Marcacoes>
@@ -330,7 +330,7 @@ export function FolhaDeLancamento({
             >
               Dinheiro seu
             </Chip>
-            <span className="text-[12.5px] leading-snug text-fosco">
+            <span className="text-[0.7812rem] leading-snug text-fosco">
               Salário, freela, trabalho. Repasse de fora e resgate não contam.
             </span>
           </Marcacoes>
@@ -341,12 +341,12 @@ export function FolhaDeLancamento({
             className="rounded-folha bg-cartao px-3 py-2 shadow-baixa"
             open={marcado.investimento || marcado.apartamento}
           >
-            <summary className="min-h-[44px] cursor-pointer py-1.5 text-[13.5px] text-grafite">
+            <summary className="min-h-[44px] cursor-pointer py-1.5 text-[0.8438rem] text-grafite">
               Marcações para o fim do mês (opcional)
             </summary>
             <div className="space-y-2 pb-1 pt-1">
               {escolhida === "investimento" ? (
-                <p className="text-[12.5px] text-fosco">
+                <p className="text-[0.7812rem] text-fosco">
                   Conta como investimento (pela categoria).
                 </p>
               ) : (
@@ -362,14 +362,14 @@ export function FolhaDeLancamento({
                   >
                     Investimento
                   </Chip>
-                  <span className="text-[12.5px] leading-snug text-fosco">
+                  <span className="text-[0.7812rem] leading-snug text-fosco">
                     Aparece como “Investido” no fim do mês. Continua saindo da
                     conta.
                   </span>
                 </Marcacoes>
               )}
               {escolhida === "apartamento" ? (
-                <p className="text-[12.5px] text-fosco">
+                <p className="text-[0.7812rem] text-fosco">
                   Conta como do apartamento (pela categoria): entra na divisão
                   com a outra pessoa.
                 </p>
@@ -383,7 +383,7 @@ export function FolhaDeLancamento({
                   >
                     Dividir com a outra pessoa
                   </Chip>
-                  <span className="text-[12.5px] leading-snug text-fosco">
+                  <span className="text-[0.7812rem] leading-snug text-fosco">
                     Entra na divisão do apartamento com a outra pessoa (o rateio
                     de Ajustes).
                   </span>
@@ -415,14 +415,14 @@ export function FolhaDeLancamento({
               });
               aoFechar();
             }}
-            className="text-[13.5px] text-grafite underline"
+            className="text-[0.8438rem] text-grafite underline"
           >
             Lançar um igual hoje
           </button>
         )}
 
         {erro && (
-          <p role="alert" className="text-[14px] text-atencao">
+          <p role="alert" className="text-[0.875rem] text-atencao">
             {erro}
           </p>
         )}
@@ -475,8 +475,10 @@ function Chip({
       type="button"
       onClick={aoTocar}
       aria-pressed={ligado}
-      className={`min-h-[44px] rounded-full px-4 text-[14px] shadow-baixa ${
-        ligado ? "bg-saldo font-semibold text-white" : "bg-cartao text-grafite"
+      className={`min-h-[44px] rounded-full px-4 text-[0.875rem] shadow-baixa ${
+        ligado
+          ? "bg-saldo font-semibold text-saldo-tinta"
+          : "bg-cartao text-grafite"
       }`}
     >
       {ligado ? "✓ " : ""}

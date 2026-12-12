@@ -43,12 +43,14 @@ export function FolhaDoDia({
       titulo={`${dia.dia} · ${nomeDoDiaDaSemana(dia.data)}`}
       aoFechar={aoFechar}
     >
-      <p className="-mt-2 mb-3 text-[13px] text-fosco">
+      <p className="-mt-2 mb-3 text-[0.8125rem] text-fosco">
         {porExtenso(dia.data)}
       </p>
 
       {dia.lancamentos.length === 0 ? (
-        <p className="py-2 text-[15px] text-grafite">Nada lançado neste dia.</p>
+        <p className="py-2 text-[0.9375rem] text-grafite">
+          Nada lançado neste dia.
+        </p>
       ) : (
         <ul className="mb-2">
           {dia.lancamentos.map((l) => (
@@ -71,7 +73,7 @@ export function FolhaDoDia({
                       }
                       tamanho="grande"
                     />
-                    <span className="ml-2 text-[15px] text-grafite">
+                    <span className="ml-2 text-[0.9375rem] text-grafite">
                       {l.nota || NOME_DO_TIPO[l.tipo]}
                     </span>
                   </button>
@@ -80,13 +82,13 @@ export function FolhaDoDia({
                     !(dia.diarioSubstituido && l.tipo === "DIARIO") && (
                       <Botao
                         onClick={() => loja.confirmarLancamento(l.id)}
-                        className="shrink-0 !px-3 !text-[15px]"
+                        className="shrink-0 !px-3 !text-[0.9375rem]"
                       >
                         Aconteceu
                       </Botao>
                     )}
                 </div>
-                <p className="mt-0.5 text-[13px] text-fosco">
+                <p className="mt-0.5 text-[0.8125rem] text-fosco">
                   {[
                     l.nota ? NOME_DO_TIPO[l.tipo] : null,
                     l.previsto
@@ -111,7 +113,9 @@ export function FolhaDoDia({
       )}
 
       <div className="mt-3 flex items-baseline justify-between border-t border-regua pt-3">
-        <span className="text-[15px] text-grafite">Saldo no fim do dia</span>
+        <span className="text-[0.9375rem] text-grafite">
+          Saldo no fim do dia
+        </span>
         <Dinheiro cents={dia.saldoCents} papel="saldo" tamanho="grande" />
       </div>
 

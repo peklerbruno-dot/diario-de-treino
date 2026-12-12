@@ -98,7 +98,7 @@ export function TelaDaFatura() {
         <p className="mt-1">
           <Dinheiro cents={aAberta?.totalCents ?? 0} tamanho="gigante" />
         </p>
-        <p className="mt-2 text-[13px] text-heroi-fosco">
+        <p className="mt-2 text-[0.8125rem] text-heroi-fosco">
           {aAberta ? (
             <>
               Fecha em{" "}
@@ -142,9 +142,9 @@ export function TelaDaFatura() {
                 key={f.id}
                 className="flex items-baseline justify-between gap-3 border-b border-linha py-2.5 last:border-b-0"
               >
-                <span className="text-[14.5px]">
+                <span className="text-[0.9062rem]">
                   Vence em {curta(f.vencimento)}
-                  <span className="ml-2 text-[12.5px] text-fosco">
+                  <span className="ml-2 text-[0.7812rem] text-fosco">
                     {quantasCompras(f.compras.length)}
                   </span>
                 </span>
@@ -152,7 +152,7 @@ export function TelaDaFatura() {
               </div>
             ))}
           </Cartao>
-          <p className="mt-2 text-[13px] text-fosco">
+          <p className="mt-2 text-[0.8125rem] text-fosco">
             Já comprometido nos próximos meses (parcelas e compras que ainda vão
             cair):{" "}
             <b className="tabular text-grafite">{comCifrao(comprometido)}</b>
@@ -178,9 +178,9 @@ export function TelaDaFatura() {
                   onClick={() => saida && setAberta(saida)}
                   className="flex min-h-[44px] w-full items-baseline justify-between gap-3 border-b border-linha py-2.5 text-left last:border-b-0"
                 >
-                  <span className="text-[14.5px]">
+                  <span className="text-[0.9062rem]">
                     Vencia em {curta(f.vencimento)}
-                    <span className="ml-2 text-[12.5px] text-fosco">
+                    <span className="ml-2 text-[0.7812rem] text-fosco">
                       {saida ? `paga em ${curta(saida.data)}` : ""}
                       {" · "}
                       {quantasCompras(f.compras.length)}
@@ -197,7 +197,7 @@ export function TelaDaFatura() {
         </section>
       )}
 
-      <p className="mt-6 text-[13px] leading-relaxed text-fosco">
+      <p className="mt-6 text-[0.8125rem] leading-relaxed text-fosco">
         Fecha dia {cartao.fechaDia}, vence dia {cartao.venceDia}.{" "}
         <button
           type="button"
@@ -250,13 +250,13 @@ function FaturaFechada({
       <Subtitulo className="mb-2">Fechada, esperando o pagamento</Subtitulo>
       <Cartao className="px-4 py-3">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-[14.5px]">
+          <span className="text-[0.9062rem]">
             Vence em <b>{curta(fatura.vencimento)}</b>
             <Selo tom="quieto">{quantasCompras(fatura.compras.length)}</Selo>
           </span>
           <Dinheiro cents={fatura.totalCents} papel="saida" tamanho="grande" />
         </div>
-        <p className="mt-1.5 text-[13px] leading-snug text-fosco">
+        <p className="mt-1.5 text-[0.8125rem] leading-snug text-fosco">
           {maiorGasto ? `Maior parte em ${maiorGasto}. ` : ""}
           Ao pagar, {comCifrao(fatura.totalCents)} saem da conta.
         </p>
@@ -320,9 +320,9 @@ function ListaDeCompras({
             onClick={() => aoAbrir(c)}
             className="flex w-full items-baseline justify-between gap-3 border-b border-linha py-2.5 text-left last:border-b-0"
           >
-            <span className="min-w-0 truncate text-[14.5px]">
+            <span className="min-w-0 truncate text-[0.9062rem]">
               {c.nota || "Compra no crédito"}
-              <span className="ml-2 text-[12.5px] text-fosco">
+              <span className="ml-2 text-[0.7812rem] text-fosco">
                 {curta(c.data)}
               </span>
             </span>
@@ -357,14 +357,14 @@ function CadastroDoCartao({
 
   return (
     <div className="mt-4">
-      <p className="text-[15px] leading-relaxed text-grafite">
+      <p className="text-[0.9375rem] leading-relaxed text-grafite">
         Para separar o que você compra no crédito, o app precisa saber em que
         dia a fatura <b>fecha</b> e em que dia <b>vence</b>. Os dois aparecem no
         app do banco, na tela da fatura.
       </p>
       <Cartao className="mt-4 space-y-3 px-4 py-4">
         <label className="block">
-          <span className="text-[13px] text-fosco">Fecha no dia</span>
+          <span className="text-[0.8125rem] text-fosco">Fecha no dia</span>
           <input
             inputMode="numeric"
             value={fecha}
@@ -372,11 +372,11 @@ function CadastroDoCartao({
               setFecha(e.target.value.replace(/\D/g, "").slice(0, 2))
             }
             placeholder="25"
-            className="tabular mt-1 w-full rounded-folha border border-regua bg-cartao px-3 py-3 text-[17px] outline-none focus:border-saldo"
+            className="tabular mt-1 w-full rounded-folha border border-regua bg-cartao px-3 py-3 text-[1.0625rem] outline-none focus:border-saldo"
           />
         </label>
         <label className="block">
-          <span className="text-[13px] text-fosco">Vence no dia</span>
+          <span className="text-[0.8125rem] text-fosco">Vence no dia</span>
           <input
             inputMode="numeric"
             value={vence}
@@ -384,15 +384,15 @@ function CadastroDoCartao({
               setVence(e.target.value.replace(/\D/g, "").slice(0, 2))
             }
             placeholder="5"
-            className="tabular mt-1 w-full rounded-folha border border-regua bg-cartao px-3 py-3 text-[17px] outline-none focus:border-saldo"
+            className="tabular mt-1 w-full rounded-folha border border-regua bg-cartao px-3 py-3 text-[1.0625rem] outline-none focus:border-saldo"
           />
         </label>
-        <p className="text-[12.5px] leading-snug text-fosco">
+        <p className="text-[0.7812rem] leading-snug text-fosco">
           Compra feita no dia do fechamento já entra na fatura seguinte, como no
           Nubank.
         </p>
         {!ok && (fecha !== "" || vence !== "") && (
-          <p className="text-[12.5px] leading-snug text-atencao">
+          <p className="text-[0.7812rem] leading-snug text-atencao">
             Use um dia de 1 a 31 nos dois.
           </p>
         )}

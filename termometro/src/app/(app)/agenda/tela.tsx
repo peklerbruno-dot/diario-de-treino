@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import { FolhaDoDia } from "@/componentes/folha-do-dia";
-import { Aviso, Cartao, Dinheiro, Selo, Sobrescrito, Subtitulo, Titulo } from "@/componentes/pecas";
+import {
+  Aviso,
+  Cartao,
+  Dinheiro,
+  Selo,
+  Sobrescrito,
+  Subtitulo,
+  Titulo,
+} from "@/componentes/pecas";
 import { useAnoCalculado } from "@/componentes/usar-loja";
 import type { DiaCalculado } from "@/lib/calculo";
 import { hoje, nomeDoDiaDaSemana, nomeDoMes, partesDaData } from "@/lib/datas";
@@ -31,7 +39,10 @@ export function TelaDaAgenda() {
   // que está valendo agora (depois de "Aconteceu", ela não fica com o botão velho).
   const [dataAberta, setDataAberta] = useState<string | null>(null);
 
-  const meses = [...mesesQueVem(anoCalculado, agora), ...mesesQueVem(anoSeguinte, agora)];
+  const meses = [
+    ...mesesQueVem(anoCalculado, agora),
+    ...mesesQueVem(anoSeguinte, agora),
+  ];
   const diaAberto =
     dataAberta === null
       ? null
@@ -48,14 +59,16 @@ export function TelaDaAgenda() {
       {meses.length === 0 ? (
         <div className="mt-4">
           <Aviso>
-            Nada marcado daqui até o fim do ano. Em <strong>Fixos</strong> dá para cadastrar o que
-            se repete — salário, aluguel, fatura — e mandar preencher os meses que faltam.
+            Nada marcado daqui até o fim do ano. Em <strong>Fixos</strong> dá
+            para cadastrar o que se repete — salário, aluguel, fatura — e mandar
+            preencher os meses que faltam.
           </Aviso>
         </div>
       ) : (
         <>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-grafite">
-            Tudo o que está marcado daqui para a frente, sem o gasto do dia a dia. No saldo,{" "}
+          <p className="mt-2 text-[0.9062rem] leading-relaxed text-grafite">
+            Tudo o que está marcado daqui para a frente, sem o gasto do dia a
+            dia. No saldo,{" "}
             <b className={total < 0 ? "text-atencao" : "text-entrada"}>
               {total < 0 ? "−" : "+"}R$ {emReais(Math.abs(total))}
             </b>
@@ -65,7 +78,9 @@ export function TelaDaAgenda() {
           <div className="lg:columns-2 lg:gap-6">
             {meses.map((mes) => (
               <section key={mes.chave} className="mt-5 lg:break-inside-avoid">
-                <Subtitulo className="mb-2 first-letter:uppercase">{mes.nome}</Subtitulo>
+                <Subtitulo className="mb-2 first-letter:uppercase">
+                  {mes.nome}
+                </Subtitulo>
                 <Cartao className="px-4 py-1">
                   {mes.dias.map((dia) =>
                     dia.lancamentos.map((l) => (
@@ -76,11 +91,11 @@ export function TelaDaAgenda() {
                         className="flex w-full items-baseline justify-between gap-3 border-b border-linha py-3 text-left last:border-b-0"
                       >
                         <span className="min-w-0">
-                          <span className="block truncate text-[15px]">
+                          <span className="block truncate text-[0.9375rem]">
                             {l.nota || NOME_DO_TIPO[l.tipo]}
                             {l.previsto && <Selo tom="quieto">previsto</Selo>}
                           </span>
-                          <span className="mt-0.5 block text-[12.5px] text-fosco">
+                          <span className="mt-0.5 block text-[0.7812rem] text-fosco">
                             dia {dia.dia} · {nomeDoDiaDaSemana(dia.data)}
                           </span>
                         </span>
@@ -95,7 +110,9 @@ export function TelaDaAgenda() {
         </>
       )}
 
-      {diaAberto && <FolhaDoDia dia={diaAberto} aoFechar={() => setDataAberta(null)} />}
+      {diaAberto && (
+        <FolhaDoDia dia={diaAberto} aoFechar={() => setDataAberta(null)} />
+      )}
     </div>
   );
 }
@@ -112,7 +129,10 @@ interface MesQueVem {
 }
 
 /** Os dias que ainda vêm, agrupados por mês, sem o gasto do dia a dia. */
-function mesesQueVem(ano: ReturnType<typeof useAnoCalculado>, agora: string): MesQueVem[] {
+function mesesQueVem(
+  ano: ReturnType<typeof useAnoCalculado>,
+  agora: string,
+): MesQueVem[] {
   const meses: MesQueVem[] = [];
 
   for (const mes of ano.meses) {

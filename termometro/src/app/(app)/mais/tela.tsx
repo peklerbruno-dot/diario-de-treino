@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { Cartao, Sobrescrito, Titulo } from "@/componentes/pecas";
 import {
+  IconeAgenda,
   IconeAjustes,
   IconeAno,
   IconeBusca,
   IconeFixos,
-  IconeTotais,
 } from "@/componentes/icones";
 
 /**
@@ -33,10 +33,10 @@ const DESTINOS = [
     descricao: "Os doze meses em números, e como o ano fecha.",
   },
   {
-    href: "/totais",
-    Icone: IconeTotais,
-    titulo: "Totais",
-    descricao: "Para onde foi o dinheiro, por categoria.",
+    href: "/agenda",
+    Icone: IconeAgenda,
+    titulo: "O que vem",
+    descricao: "Tudo o que está marcado daqui para a frente, mês a mês.",
   },
   {
     href: "/fixos",
@@ -66,14 +66,14 @@ export function TelaDoMais() {
                 <Icone />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-titulo text-[17px] font-semibold tracking-tight">
+                <span className="block font-titulo text-[1.0625rem] font-semibold tracking-tight">
                   {titulo}
                 </span>
-                <span className="mt-0.5 block text-[13.5px] leading-snug text-grafite">
+                <span className="mt-0.5 block text-[0.8438rem] leading-snug text-grafite">
                   {descricao}
                 </span>
               </span>
-              <span aria-hidden className="shrink-0 text-[18px] text-fosco">
+              <span aria-hidden className="shrink-0 text-[1.125rem] text-fosco">
                 ›
               </span>
             </Cartao>
