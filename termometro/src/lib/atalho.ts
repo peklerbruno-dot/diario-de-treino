@@ -177,6 +177,14 @@ export function classificarNotificacao(
 ):
   | { ok: true; tipo: Tipo; nota: string | null; credito: boolean }
   | { ok: false; erro: string } {
+  // Estorno, reembolso e cancelamento não são compra: lançá-los como gasto
+  // dobraria o erro. Melhor recusar e deixar a pessoa lançar à mão.
+  if (/estorn|reembols|cancelad|devolu[cç][aã]o/i.test(texto)) {
+    return {
+      ok: false,
+      erro: "Parece um estorno ou cancelamento. Lance à mão, para não entrar como gasto.",
+    };
+  }
   const loja = lojaNoTexto(texto);
   // O título do Nubank também diz o que é: "Compra no débito aprovada".
   const tituloDeCompra =

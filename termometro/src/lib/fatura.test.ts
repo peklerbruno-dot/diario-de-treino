@@ -406,3 +406,74 @@ describe("o que o app não desfaz", () => {
     expect(recente[0].estado).toBe("fechada");
   });
 });
+
+describe("fatura acertada à mão vale em todo lugar", () => {
+  const cartao: Cartao = { fechaDia: 25, venceDia: 5 };
+  const c = (id: string, data: string, valorCents: number): Lancamento =>
+    ({
+      id,
+      data,
+      tipo: "DIARIO",
+      valorCents,
+      credito: true,
+      previsto: false,
+      apagadoEm: null,
+    }) as unknown as Lancamento;
+  const acertada = {
+    id: "fatura-2026-11",
+    data: "2026-12-05",
+    tipo: "SAIDA",
+    valorCents: 105000,
+    previsto: true,
+    fixoId: FATURA_AJUSTADA,
+    apagadoEm: null,
+  } as unknown as Lancamento;
+  const compras = [c("a", "2026-11-10", 60000), c("b", "2026-11-20", 38000)]; // soma 98.000
+
+  it("o total da fatura é o do banco, não a soma das compras", () => {
+    const f = faturasDoCartao([...compras, acertada], cartao, "2026-12-01");
+    expect(f[0].totalCents).toBe(105000);
+  });
+
+  it("a coluna Fatura e a Sobra descontam o valor do banco", () => {
+    const r = faturaPorDia(
+      ["2026-11-30", "2026-12-04", "2026-12-05"],
+      [200000, 200000, 95000],
+      [...compras, acertada],
+      cartao,
+    );
+    expect(r[1].faturaCents).toBe(105000);
+    expect(r[1].livreCents).toBe(95000);
+    // No vencimento a conta cai os mesmos 105.000 e a sobra não pula.
+    expect(r[2].faturaCents).toBe(0);
+    expect(r[2].livreCents).toBe(95000);
+  });
+});
+
+describe("o app não cria previsão para o que já passou", () => {
+  const cartao: Cartao = { fechaDia: 25, venceDia: 5 };
+  it("fatura vencida sem saída escrita não vira previsto", () => {
+    const compra = {
+      id: "a",
+      data: "2026-10-10",
+      tipo: "DIARIO",
+      valorCents: 5000,
+      credito: true,
+      previsto: false,
+      apagadoEm: null,
+    } as unknown as Lancamento;
+    expect(
+      planoDaFatura(
+        [compra],
+        cartao,
+        "2026-12-12T00:00:00Z",
+        "dono",
+        "2026-12-12",
+      ).salvar,
+    ).toEqual([]);
+    // Sem o "hoje", como antes (os testes antigos e o cadastro do cartão).
+    expect(
+      planoDaFatura([compra], cartao, "2026-12-12T00:00:00Z").salvar,
+    ).toHaveLength(1);
+  });
+});

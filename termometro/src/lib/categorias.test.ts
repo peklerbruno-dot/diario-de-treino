@@ -48,9 +48,15 @@ describe("a lista de categorias", () => {
   });
 
   it("uma categoria vale em mais de uma coluna", () => {
-    expect(categoriasDoTipo(lista, "DIARIO").map((c) => c.id)).toEqual(["mercado"]);
-    expect(categoriasDoTipo(lista, "SAIDA").map((c) => c.id)).toEqual(["mercado"]);
-    expect(categoriasDoTipo(lista, "ENTRADA").map((c) => c.id)).toEqual(["salario"]);
+    expect(categoriasDoTipo(lista, "DIARIO").map((c) => c.id)).toEqual([
+      "mercado",
+    ]);
+    expect(categoriasDoTipo(lista, "SAIDA").map((c) => c.id)).toEqual([
+      "mercado",
+    ]);
+    expect(categoriasDoTipo(lista, "ENTRADA").map((c) => c.id)).toEqual([
+      "salario",
+    ]);
   });
 });
 
@@ -107,7 +113,9 @@ describe("achar a categoria que a Siri ouviu", () => {
   });
 
   it("prefere a categoria da coluna pedida", () => {
-    expect(acharCategoria(todas, "transporte", "DIARIO")?.id).toBe("transporte-diario");
+    expect(acharCategoria(todas, "transporte", "DIARIO")?.id).toBe(
+      "transporte-diario",
+    );
   });
 
   /**

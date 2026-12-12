@@ -825,3 +825,33 @@ describe("compra no crédito não mexe no saldo", () => {
     expect(sobraPorDia(ano, "2026-10-08")?.gastoDeHojeCents).toBe(0);
   });
 });
+
+describe("previsão que dois aparelhos escrevem", () => {
+  it("gera os mesmos ids nos dois, então a união não duplica", () => {
+    const fixo = {
+      id: "fx-1",
+      tipo: "ENTRADA",
+      dia: 5,
+      valorCents: 500000,
+      nota: "Salário",
+      ativo: true,
+    } as any;
+    const a = gerarPrevisao({
+      fixos: [fixo],
+      de: "2026-12-01",
+      ate: "2027-02-28",
+      existentes: [],
+      agora: "2026-12-01T00:00:00Z",
+    });
+    const b = gerarPrevisao({
+      fixos: [fixo],
+      de: "2026-12-01",
+      ate: "2027-02-28",
+      existentes: [],
+      agora: "2026-12-02T00:00:00Z",
+    });
+    const uniao = new Map([...a, ...b].map((l) => [l.id, l]));
+    expect(a.length).toBe(3);
+    expect(uniao.size).toBe(3);
+  });
+});

@@ -80,6 +80,21 @@ describe("relatório", () => {
     expect(r.porCategoria[0].totalCents).toBe(10000);
   });
 
+  it("não conta o pagamento da fatura como gasto de categoria", () => {
+    const r = montarRelatorio(
+      entrada([
+        l("a", "2026-12-01", "DIARIO", 100, {
+          categoria: "comida",
+          credito: true,
+        }),
+        l("fatura-2026-11", "2026-12-05", "SAIDA", 100, {
+          categoria: "fatura",
+        }),
+      ]),
+    );
+    expect(r.porCategoria.map((c) => c.totalCents)).toEqual([10000]);
+  });
+
   it("gera um PDF de verdade", async () => {
     const meses = [10, 11, 12];
     const r = montarRelatorio(

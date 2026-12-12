@@ -41,7 +41,7 @@ const dataDeCaderno = z
  * dele derrubava o pedido inteiro com 500 — travando a sincronização do
  * aparelho para sempre. Acima do teto a linha é recusada com nome e motivo.
  */
-const valorComTeto = z.number().int().finite().min(-TETO_CENTS).max(TETO_CENTS);
+const valorComTeto = z.number().int().finite().min(0).max(TETO_CENTS);
 const instante = z.string().datetime();
 
 const zLancamento = z.object({
@@ -122,7 +122,9 @@ function peneirar<E extends z.ZodTypeAny>(
       const onde = issue?.path?.join(".") ?? "";
       recusados.push({
         id: identidade(bruto),
-        motivo: onde ? `${onde}: ${issue.message}` : (issue?.message ?? "linha inválida"),
+        motivo: onde
+          ? `${onde}: ${issue.message}`
+          : (issue?.message ?? "linha inválida"),
       });
     }
   }
@@ -139,6 +141,15 @@ type Fixo = z.infer<typeof zFixo>;
 type Ajuste = z.infer<typeof zAjuste>;
 
 const emData = (s: string | null | undefined) => (s ? new Date(s) : null);
+
+/**
+ * `atualizadoEm` vem do relógio do aparelho. Um relógio adiantado ganharia toda
+ * disputa de "quem escreveu por último" até o tempo real o alcançar, então o
+ * servidor aceita no máximo alguns minutos de folga sobre a sua própria hora.
+ */
+const FOLGA_DO_RELOGIO_MS = 5 * 60_000;
+const relogioDoAparelho = (s: string): Date =>
+  new Date(Math.min(new Date(s).getTime(), Date.now() + FOLGA_DO_RELOGIO_MS));
 
 const VERSAO = process.env.NEXT_PUBLIC_VERSAO ?? "local";
 
@@ -159,7 +170,10 @@ export async function POST(pedido: Request) {
   // no aparelho e sobe no primeiro sync da versão nova.
   if (!pedido.headers.get("x-versao")) {
     return NextResponse.json(
-      { erro: "Este aparelho está com uma versão antiga do app.", recarregar: true },
+      {
+        erro: "Este aparelho está com uma versão antiga do app.",
+        recarregar: true,
+      },
       { status: 401 },
     );
   }
@@ -169,13 +183,25 @@ export async function POST(pedido: Request) {
     corpo = zCorpo.parse(await pedido.json());
   } catch (erro) {
     const detalhe = erro instanceof z.ZodError ? erro.issues : String(erro);
-    return NextResponse.json({ erro: "Pedido malformado.", detalhe }, { status: 400 });
+    return NextResponse.json(
+      { erro: "Pedido malformado.", detalhe },
+      { status: 400 },
+    );
   }
 
   const recusados: Recusado[] = [];
-  await gravarLancamentos(usuarioId, peneirar(corpo.lancamentos, zLancamento, idDe("id"), recusados));
-  await gravarFixos(usuarioId, peneirar(corpo.fixos, zFixo, idDe("id"), recusados));
-  await gravarAjustes(usuarioId, peneirar(corpo.ajustes, zAjuste, idDe("chave"), recusados));
+  await gravarLancamentos(
+    usuarioId,
+    peneirar(corpo.lancamentos, zLancamento, idDe("id"), recusados),
+  );
+  await gravarFixos(
+    usuarioId,
+    peneirar(corpo.fixos, zFixo, idDe("id"), recusados),
+  );
+  await gravarAjustes(
+    usuarioId,
+    peneirar(corpo.ajustes, zAjuste, idDe("chave"), recusados),
+  );
 
   const desde = emData(corpo.desde) ?? new Date(0);
   const [lancamentos, fixos, ajustes] = await Promise.all([
@@ -201,7 +227,9 @@ export async function POST(pedido: Request) {
   const maisNovo = marcadores.length
     ? Math.max(...marcadores.map((d) => d.getTime()))
     : desde.getTime();
-  const ate = new Date(Math.max(desde.getTime(), Math.min(maisNovo, Date.now() - 5000)));
+  const ate = new Date(
+    Math.max(desde.getTime(), Math.min(maisNovo, Date.now() - 5000)),
+  );
 
   return NextResponse.json(
     {
@@ -237,14 +265,17 @@ async function gravarLancamentos(usuarioId: string, entrando: Lancamento[]) {
     where: { usuarioId, id: { in: entrando.map((l) => l.id) } },
     select: { id: true, atualizadoEm: true },
   });
-  const relogio = new Map(existentes.map((l) => [l.id, l.atualizadoEm.getTime()]));
+  const relogio = new Map(
+    existentes.map((l) => [l.id, l.atualizadoEm.getTime()]),
+  );
 
   const novos: Lancamento[] = [];
   const mudados: Lancamento[] = [];
   for (const l of entrando) {
     const anterior = relogio.get(l.id);
     if (anterior === undefined) novos.push(l);
-    else if (new Date(l.atualizadoEm).getTime() > anterior) mudados.push(l);
+    else if (relogioDoAparelho(l.atualizadoEm).getTime() > anterior)
+      mudados.push(l);
     // Chegou mais velho do que o que está no banco: é eco de uma alteração já
     // superada, e passar por cima dela seria desfazer o trabalho do outro
     // aparelho.
@@ -267,7 +298,7 @@ async function gravarLancamentos(usuarioId: string, entrando: Lancamento[]) {
         credito: l.credito,
         fixoId: l.fixoId ?? null,
         criadoEm: new Date(l.criadoEm),
-        atualizadoEm: new Date(l.atualizadoEm),
+        atualizadoEm: relogioDoAparelho(l.atualizadoEm),
         apagadoEm: emData(l.apagadoEm),
       })),
       skipDuplicates: true,
@@ -282,7 +313,11 @@ async function gravarLancamentos(usuarioId: string, entrando: Lancamento[]) {
     await bd.$transaction(
       lote.map((l) =>
         bd.lancamento.updateMany({
-          where: { id: l.id, usuarioId, atualizadoEm: { lt: new Date(l.atualizadoEm) } },
+          where: {
+            id: l.id,
+            usuarioId,
+            atualizadoEm: { lt: relogioDoAparelho(l.atualizadoEm) },
+          },
           data: {
             data: l.data,
             tipo: l.tipo,
@@ -295,7 +330,7 @@ async function gravarLancamentos(usuarioId: string, entrando: Lancamento[]) {
             apartamento: l.apartamento,
             credito: l.credito,
             fixoId: l.fixoId ?? null,
-            atualizadoEm: new Date(l.atualizadoEm),
+            atualizadoEm: relogioDoAparelho(l.atualizadoEm),
             apagadoEm: emData(l.apagadoEm),
           },
         }),
@@ -311,7 +346,9 @@ async function gravarFixos(usuarioId: string, entrando: Fixo[]) {
     where: { usuarioId, id: { in: entrando.map((f) => f.id) } },
     select: { id: true, atualizadoEm: true },
   });
-  const relogio = new Map(existentes.map((f) => [f.id, f.atualizadoEm.getTime()]));
+  const relogio = new Map(
+    existentes.map((f) => [f.id, f.atualizadoEm.getTime()]),
+  );
 
   for (const f of entrando) {
     const anterior = relogio.get(f.id);
@@ -326,7 +363,7 @@ async function gravarFixos(usuarioId: string, entrando: Fixo[]) {
       investimento: f.investimento,
       apartamento: f.apartamento,
       ativo: f.ativo,
-      atualizadoEm: new Date(f.atualizadoEm),
+      atualizadoEm: relogioDoAparelho(f.atualizadoEm),
       apagadoEm: emData(f.apagadoEm),
     };
 
@@ -334,14 +371,20 @@ async function gravarFixos(usuarioId: string, entrando: Fixo[]) {
       // createMany com skipDuplicates, e não create: um id que já existe (de
       // outra pessoa) é pulado em silêncio em vez de derrubar o pedido inteiro.
       await bd.fixo.createMany({
-        data: [{ id: f.id, usuarioId, criadoEm: new Date(f.criadoEm), ...dados }],
+        data: [
+          { id: f.id, usuarioId, criadoEm: new Date(f.criadoEm), ...dados },
+        ],
         skipDuplicates: true,
       });
-    } else if (new Date(f.atualizadoEm).getTime() > anterior) {
+    } else if (relogioDoAparelho(f.atualizadoEm).getTime() > anterior) {
       // Condicional pelo mesmo motivo dos lançamentos: a fresta entre ler e
       // escrever não pode deixar uma edição velha vencer uma nova.
       await bd.fixo.updateMany({
-        where: { id: f.id, usuarioId, atualizadoEm: { lt: new Date(f.atualizadoEm) } },
+        where: {
+          id: f.id,
+          usuarioId,
+          atualizadoEm: { lt: relogioDoAparelho(f.atualizadoEm) },
+        },
         data: dados,
       });
     }
@@ -350,7 +393,7 @@ async function gravarFixos(usuarioId: string, entrando: Fixo[]) {
 
 async function gravarAjustes(usuarioId: string, entrando: Ajuste[]) {
   for (const a of entrando) {
-    const quando = new Date(a.atualizadoEm);
+    const quando = relogioDoAparelho(a.atualizadoEm);
     // Primeiro tenta atualizar SÓ se o que está lá for mais velho — a condição
     // mora no banco, não numa leitura de antes. Se nada mudou, ou a chave não
     // existe (aí cria), ou o que está lá já é mais novo (aí fica).
@@ -361,7 +404,9 @@ async function gravarAjustes(usuarioId: string, entrando: Ajuste[]) {
     if (mexidos.count === 0) {
       await bd.ajuste
         .createMany({
-          data: [{ usuarioId, chave: a.chave, valor: a.valor, atualizadoEm: quando }],
+          data: [
+            { usuarioId, chave: a.chave, valor: a.valor, atualizadoEm: quando },
+          ],
           skipDuplicates: true,
         })
         .catch(() => {});
@@ -370,10 +415,13 @@ async function gravarAjustes(usuarioId: string, entrando: Ajuste[]) {
 }
 
 function* emLotes<T>(lista: T[], tamanho: number) {
-  for (let i = 0; i < lista.length; i += tamanho) yield lista.slice(i, i + tamanho);
+  for (let i = 0; i < lista.length; i += tamanho)
+    yield lista.slice(i, i + tamanho);
 }
 
-type LinhaLancamento = Awaited<ReturnType<typeof bd.lancamento.findMany>>[number];
+type LinhaLancamento = Awaited<
+  ReturnType<typeof bd.lancamento.findMany>
+>[number];
 type LinhaFixo = Awaited<ReturnType<typeof bd.fixo.findMany>>[number];
 
 function limparLancamento(l: LinhaLancamento) {

@@ -57,7 +57,10 @@ describe("a previsão acompanha o fixo", () => {
       ...base,
       anterior: fixo(),
       novo: fixo({ valorCents: 220_000 }),
-      lancamentos: [prev("2026-12-05", { valorCents: 190_000 }), prev("2027-01-05")],
+      lancamentos: [
+        prev("2026-12-05", { valorCents: 190_000 }),
+        prev("2027-01-05"),
+      ],
     });
     expect(salvar.map((l) => l.data)).toEqual(["2027-01-05"]);
   });
@@ -97,7 +100,12 @@ describe("a previsão acompanha o fixo", () => {
 
   it("fixo novo (sem anterior) não mexe em nada", () => {
     expect(
-      reajustarPrevistos({ ...base, anterior: undefined, novo: fixo(), lancamentos }).salvar,
+      reajustarPrevistos({
+        ...base,
+        anterior: undefined,
+        novo: fixo(),
+        lancamentos,
+      }).salvar,
     ).toEqual([]);
   });
 });

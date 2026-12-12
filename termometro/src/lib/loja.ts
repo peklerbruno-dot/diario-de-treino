@@ -326,7 +326,22 @@ export class Loja {
     };
     // Mexer na saída prevista de uma fatura é acertá-la à mão: o app passa a
     // respeitar o valor e o dia, em vez de recalcular por cima na próxima vez.
-    if (id.startsWith("fatura-") && l.previsto && !l.apagadoEm) {
+    // Só quando valor ou dia mudaram de fato: abrir e salvar sem mexer, ou
+    // desfazer um apagar, não é acertar nada (e preservaria a marca antiga).
+    if (
+      id.startsWith("fatura-") &&
+      l.previsto &&
+      anterior &&
+      !anterior.apagadoEm &&
+      anterior.previsto &&
+      (anterior.valorCents !== l.valorCents || anterior.data !== l.data)
+    ) {
+      l.fixoId = FATURA_AJUSTADA;
+    } else if (
+      id.startsWith("fatura-") &&
+      l.previsto &&
+      anterior?.fixoId === FATURA_AJUSTADA
+    ) {
       l.fixoId = FATURA_AJUSTADA;
     }
     this.publicar({ lancamentos: { ...this.estado.lancamentos, [id]: l } });
@@ -342,6 +357,10 @@ export class Loja {
    * cadastrado e quando a sincronização traz compras de outro aparelho.
    */
   ajustarFatura() {
+    // Antes da primeira sincronização este aparelho pode estar com dados de
+    // dias atrás: recalcular agora escreveria por cima do que outro aparelho
+    // já acertou. Depois do sync (que chama isto de novo) o cálculo é seguro.
+    if (!this.estado.sincronizou) return;
     const cartao = lerCartao(this.estado.ajustes[CHAVE_DO_CARTAO]?.valor);
     if (!cartao) return;
     const quando = agora();
@@ -350,6 +369,7 @@ export class Loja {
       cartao,
       quando,
       this.estado.usuario?.id ?? "dono",
+      dataDeHoje(),
     );
     if (plano.salvar.length === 0 && plano.apagar.length === 0) return;
 

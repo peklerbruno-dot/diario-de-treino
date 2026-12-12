@@ -123,6 +123,28 @@ export interface Fatura extends Ciclo {
   estado: "aberta" | "fechada" | "paga";
 }
 
+/**
+ * O valor que a pessoa acertou à mão em cada fatura (id da saída → centavos).
+ * É o número do banco, e todas as telas o usam no lugar da soma das compras:
+ * a Conta, a Sobra e o "Paguei a fatura" têm de falar do mesmo valor.
+ */
+function valoresAjustados(
+  lancamentos: readonly Lancamento[],
+): Map<string, number> {
+  const mapa = new Map<string, number>();
+  for (const l of lancamentos) {
+    if (
+      vivo(l) &&
+      l.previsto &&
+      l.id.startsWith("fatura-") &&
+      l.fixoId === FATURA_AJUSTADA
+    ) {
+      mapa.set(l.id, l.valorCents);
+    }
+  }
+  return mapa;
+}
+
 /** Todas as faturas que têm compra, a mais nova primeiro. */
 export function faturasDoCartao(
   lancamentos: readonly Lancamento[],
@@ -144,6 +166,7 @@ export function faturasDoCartao(
       .filter((l) => vivo(l) && !l.previsto && l.id.startsWith("fatura-"))
       .map((l) => l.id),
   );
+  const ajustadas = valoresAjustados(lancamentos);
 
   return [...porCiclo.values()]
     .map(({ ciclo, compras }): Fatura => {
@@ -155,7 +178,10 @@ export function faturasDoCartao(
       return {
         ...ciclo,
         compras,
-        totalCents: compras.reduce((t, c) => t + c.valorCents, 0),
+        // O valor que a pessoa acertou com o banco vale mais que a soma das compras.
+        totalCents:
+          ajustadas.get(idDaSaidaDaFatura(ciclo.id, usuarioId)) ??
+          compras.reduce((t, c) => t + c.valorCents, 0),
         estado:
           pagas.has(idDaSaidaDaFatura(ciclo.id, usuarioId)) ||
           somarDias(ciclo.vencimento, DIAS_ATE_CONSIDERAR_PAGA) < hoje
@@ -183,6 +209,8 @@ export function planoDaFatura(
   cartao: Cartao,
   agora: string,
   usuarioId: string = "dono",
+  /** Hoje: com ele, o app não cria previsão para um vencimento que já passou. */
+  hoje?: string,
 ): { salvar: Lancamento[]; apagar: string[] } {
   const porId = new Map(existentes.map((l) => [l.id, l]));
   const totais = new Map<string, { ciclo: Ciclo; total: number }>();
@@ -200,6 +228,12 @@ export function planoDaFatura(
     const atual = porId.get(id);
     if (atual && atual.apagadoEm && atual.fixoId !== APAGADA_PELO_APP) continue; // a pessoa a apagou
     if (atual && !atual.apagadoEm && !atual.previsto) continue; // já paga
+    // Uma fatura que venceu antes de hoje e não tem saída escrita é uma fatura
+    // velha (compra lançada com atraso, ou dia de fechamento mudado): criar a
+    // previsão agora derrubaria o saldo de hoje por uma conta que já foi paga.
+    const semSaida =
+      !atual || (!!atual.apagadoEm && atual.fixoId === APAGADA_PELO_APP);
+    if (semSaida && hoje && ciclo.vencimento < hoje) continue;
     // A pessoa acertou o valor ou o dia: não é o app que o desfaz.
     if (atual && !atual.apagadoEm && atual.fixoId === FATURA_AJUSTADA) continue;
     if (
@@ -300,18 +334,32 @@ export function faturaPorDia(
       .filter((l) => vivo(l) && l.id.startsWith("fatura-"))
       .map((l) => [l.id, l.data]),
   );
+  const ajustadas = valoresAjustados(lancamentos);
+  const porCiclo = new Map<
+    string,
+    { ate: string; soma: number; ultima: string }
+  >();
   const compras = lancamentos.filter(ehCompraNoCredito).map((c) => {
     const ciclo = cicloDaCompra(c.data, cartao);
-    return {
-      de: c.data,
-      // Sai na data da saída dela, prevista ou paga. Sem saída viva (a pessoa a
-      // apagou: "já cuidei disso"), vale o vencimento — uma fatura velha nunca
-      // fica devida para sempre só porque o app não viu o pagamento.
-      ate:
-        saidas.get(idDaSaidaDaFatura(ciclo.id, usuarioId)) ?? ciclo.vencimento,
-      valor: c.valorCents,
-    };
+    const id = idDaSaidaDaFatura(ciclo.id, usuarioId);
+    // Sai na data da saída dela, prevista ou paga. Sem saída viva (a pessoa a
+    // apagou: "já cuidei disso"), vale o vencimento — uma fatura velha nunca
+    // fica devida para sempre só porque o app não viu o pagamento.
+    const ate = saidas.get(id) ?? ciclo.vencimento;
+    const g = porCiclo.get(id) ?? { ate, soma: 0, ultima: c.data };
+    g.soma += c.valorCents;
+    if (c.data > g.ultima) g.ultima = c.data;
+    porCiclo.set(id, g);
+    return { de: c.data, ate, valor: c.valorCents };
   });
+  // A diferença entre o valor do banco e a soma das compras entra na fatura a
+  // partir da última compra do ciclo, e sai junto com ela.
+  for (const [id, valor] of ajustadas) {
+    const g = porCiclo.get(id);
+    if (g && valor !== g.soma) {
+      compras.push({ de: g.ultima, ate: g.ate, valor: valor - g.soma });
+    }
+  }
   return datas.map((data, i) => {
     const faturaCents = compras
       .filter((c) => c.de <= data && data < c.ate)

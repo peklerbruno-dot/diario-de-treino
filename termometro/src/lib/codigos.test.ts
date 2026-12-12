@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { gerarCodigo, normalizarCodigo, novoIdentificador, QUANTAS_PALAVRAS } from "./codigos";
+import {
+  gerarCodigo,
+  normalizarCodigo,
+  novoIdentificador,
+  QUANTAS_PALAVRAS,
+} from "./codigos";
 
 describe("o código de acesso gerado", () => {
   it("tem três palavras e quatro algarismos", () => {
-    for (let i = 0; i < 50; i++) expect(gerarCodigo()).toMatch(/^[a-z]+-[a-z]+-[a-z]+-\d{4}$/);
+    for (let i = 0; i < 50; i++)
+      expect(gerarCodigo()).toMatch(/^[a-z]+-[a-z]+-[a-z]+-\d{4}$/);
   });
 
   it("a lista de palavras é grande o bastante (≥ 256)", () => {
@@ -27,6 +33,7 @@ describe("a comparação do código", () => {
 
 describe("o identificador", () => {
   it("não tem ponto (o ponto separa as partes do cookie)", () => {
-    for (let i = 0; i < 50; i++) expect(novoIdentificador()).toMatch(/^[A-Za-z0-9]{22}$/);
+    for (let i = 0; i < 50; i++)
+      expect(novoIdentificador()).toMatch(/^[A-Za-z0-9]{22}$/);
   });
 });
