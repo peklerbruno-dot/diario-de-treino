@@ -95,6 +95,12 @@ export function FolhaDeLancamento({
   // nova: "fatura" não é gasto do dia a dia. Em vez de guardar uma escolha
   // impossível, ela é esquecida — e o que fica na tela é o que vai ser salvo.
   const escolhida = daColuna.some((c) => c.id === categoria) ? categoria : null;
+  // As categorias "Investimento" e "Apartamento" já dizem o que as marcações
+  // abaixo dizem: escolher a categoria liga a marcação, sem pedir duas vezes.
+  const comInvestimento =
+    tipo === "SAIDA" && (marcado.investimento || escolhida === "investimento");
+  const comApartamento =
+    tipo === "SAIDA" && (marcado.apartamento || escolhida === "apartamento");
 
   // A memória do hábito: "ifood" foi Comida quarenta vezes, a tela oferece a
   // quadragésima primeira. Oferece — quem escolhe é o dedo.
@@ -132,8 +138,8 @@ export function FolhaDeLancamento({
       categoria: escolhida,
       previsto: editando ? !!lancamento.previsto && !aconteceu : false,
       rendaPropria: tipo === "ENTRADA" && marcado.rendaPropria,
-      investimento: tipo === "SAIDA" && marcado.investimento,
-      apartamento: tipo === "SAIDA" && marcado.apartamento,
+      investimento: comInvestimento,
+      apartamento: comApartamento,
       credito: tipo === "DIARIO" && marcado.credito,
       fixoId: lancamento?.fixoId ?? null,
     };
@@ -203,6 +209,53 @@ export function FolhaDeLancamento({
 
         <Teclado valor={valor} aoMudar={setValor} />
 
+        {tipo === "DIARIO" && (
+          <Marcacoes>
+            <Chip
+              ligado={marcado.credito}
+              aoTocar={() => setMarcado((m) => ({ ...m, credito: !m.credito }))}
+            >
+              No crédito
+            </Chip>
+            <span className="text-[12.5px] leading-snug text-fosco">
+              {marcado.credito
+                ? "Vai para a fatura do cartão e não mexe no saldo de agora."
+                : "Pago na hora (débito, Pix, dinheiro). Se foi no cartão de crédito, marque."}
+            </span>
+          </Marcacoes>
+        )}
+
+        {parcelavel && (
+          <Marcacoes>
+            <label className="flex items-center gap-2 text-[14px] text-grafite">
+              Em
+              <select
+                value={vezes}
+                onChange={(e) => setVezes(Number(e.target.value))}
+                className="rounded-folha border border-regua bg-cartao px-2 py-2 text-[15px]"
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => (
+                  <option key={n} value={n}>
+                    {n === 1 ? "1 vez" : `${n}x`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {vezes > 1 && (
+              <span className="text-[12.5px] leading-snug text-fosco">
+                O valor é o de cada parcela
+                {conta
+                  ? ` (${vezes}x ${comCifrao(conta.totalCents)} = ${comCifrao(conta.totalCents * vezes)})`
+                  : ""}
+                . Uma por mês a partir de {dataOk ? curta(quando) : "…"}
+                {tipo === "SAIDA"
+                  ? "; as futuras entram como previstas."
+                  : ", cada uma na fatura do seu mês."}
+              </span>
+            )}
+          </Marcacoes>
+        )}
+
         {daColuna.length > 0 && (
           <div className="!mt-4">
             <Sobrescrito>
@@ -256,53 +309,6 @@ export function FolhaDeLancamento({
           </p>
         )}
 
-        {tipo === "DIARIO" && (
-          <Marcacoes>
-            <Chip
-              ligado={marcado.credito}
-              aoTocar={() => setMarcado((m) => ({ ...m, credito: !m.credito }))}
-            >
-              No crédito
-            </Chip>
-            <span className="text-[12.5px] leading-snug text-fosco">
-              {marcado.credito
-                ? "Vai para a fatura do cartão e não mexe no saldo de agora."
-                : "Pago na hora (débito, Pix, dinheiro). Se foi no cartão de crédito, marque."}
-            </span>
-          </Marcacoes>
-        )}
-
-        {parcelavel && (
-          <Marcacoes>
-            <label className="flex items-center gap-2 text-[14px] text-grafite">
-              Em
-              <select
-                value={vezes}
-                onChange={(e) => setVezes(Number(e.target.value))}
-                className="rounded-folha border border-regua bg-cartao px-2 py-2 text-[15px]"
-              >
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => (
-                  <option key={n} value={n}>
-                    {n === 1 ? "1 vez" : `${n}x`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {vezes > 1 && (
-              <span className="text-[12.5px] leading-snug text-fosco">
-                O valor é o de cada parcela
-                {conta
-                  ? ` (${vezes}x ${comCifrao(conta.totalCents)} = ${comCifrao(conta.totalCents * vezes)})`
-                  : ""}
-                . Uma por mês a partir de {dataOk ? curta(quando) : "…"}
-                {tipo === "SAIDA"
-                  ? "; as futuras entram como previstas."
-                  : ", cada uma na fatura do seu mês."}
-              </span>
-            )}
-          </Marcacoes>
-        )}
-
         {editando && lancamento.previsto && (
           <Marcacoes>
             <Chip ligado={aconteceu} aoTocar={() => setAconteceu(!aconteceu)}>
@@ -331,24 +337,60 @@ export function FolhaDeLancamento({
         )}
 
         {tipo === "SAIDA" && (
-          <Marcacoes>
-            <Chip
-              ligado={marcado.investimento}
-              aoTocar={() =>
-                setMarcado((m) => ({ ...m, investimento: !m.investimento }))
-              }
-            >
-              Investimento
-            </Chip>
-            <Chip
-              ligado={marcado.apartamento}
-              aoTocar={() =>
-                setMarcado((m) => ({ ...m, apartamento: !m.apartamento }))
-              }
-            >
-              Apartamento
-            </Chip>
-          </Marcacoes>
+          <details
+            className="rounded-folha bg-cartao px-3 py-2 shadow-baixa"
+            open={marcado.investimento || marcado.apartamento}
+          >
+            <summary className="min-h-[44px] cursor-pointer py-1.5 text-[13.5px] text-grafite">
+              Marcações para o fim do mês (opcional)
+            </summary>
+            <div className="space-y-2 pb-1 pt-1">
+              {escolhida === "investimento" ? (
+                <p className="text-[12.5px] text-fosco">
+                  Conta como investimento (pela categoria).
+                </p>
+              ) : (
+                <Marcacoes>
+                  <Chip
+                    ligado={marcado.investimento}
+                    aoTocar={() =>
+                      setMarcado((m) => ({
+                        ...m,
+                        investimento: !m.investimento,
+                      }))
+                    }
+                  >
+                    Investimento
+                  </Chip>
+                  <span className="text-[12.5px] leading-snug text-fosco">
+                    Aparece como “Investido” no fim do mês. Continua saindo da
+                    conta.
+                  </span>
+                </Marcacoes>
+              )}
+              {escolhida === "apartamento" ? (
+                <p className="text-[12.5px] text-fosco">
+                  Conta como do apartamento (pela categoria): entra na divisão
+                  com a outra pessoa.
+                </p>
+              ) : (
+                <Marcacoes>
+                  <Chip
+                    ligado={marcado.apartamento}
+                    aoTocar={() =>
+                      setMarcado((m) => ({ ...m, apartamento: !m.apartamento }))
+                    }
+                  >
+                    Dividir com a outra pessoa
+                  </Chip>
+                  <span className="text-[12.5px] leading-snug text-fosco">
+                    Entra na divisão do apartamento com a outra pessoa (o rateio
+                    de Ajustes).
+                  </span>
+                </Marcacoes>
+              )}
+            </div>
+          </details>
         )}
 
         {editando && (
@@ -366,8 +408,8 @@ export function FolhaDeLancamento({
                 categoria: escolhida,
                 previsto: false,
                 rendaPropria: tipo === "ENTRADA" && marcado.rendaPropria,
-                investimento: tipo === "SAIDA" && marcado.investimento,
-                apartamento: tipo === "SAIDA" && marcado.apartamento,
+                investimento: comInvestimento,
+                apartamento: comApartamento,
                 credito: tipo === "DIARIO" && marcado.credito,
                 fixoId: null,
               });
@@ -433,7 +475,7 @@ function Chip({
       type="button"
       onClick={aoTocar}
       aria-pressed={ligado}
-      className={`min-h-[38px] rounded-full px-4 text-[14px] shadow-baixa ${
+      className={`min-h-[44px] rounded-full px-4 text-[14px] shadow-baixa ${
         ligado ? "bg-saldo font-semibold text-white" : "bg-cartao text-grafite"
       }`}
     >

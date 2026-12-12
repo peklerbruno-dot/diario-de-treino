@@ -180,7 +180,7 @@ export function TelaDeHoje() {
               onClick={() => setLancando("SAIDA")}
               className="flex-1 !text-[15px]"
             >
-              + Saída
+              + Débito/Pix
             </Botao>
             <Botao
               tipo="primario"

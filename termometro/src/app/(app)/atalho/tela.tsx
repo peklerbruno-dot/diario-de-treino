@@ -569,7 +569,7 @@ export function ParaCopiar({ texto }: { texto: string }) {
       <code className="tabular min-w-0 flex-1 select-all break-all rounded-folha bg-papel px-3 py-2 text-[13.5px] text-tinta">
         {texto || "…"}
       </code>
-      <Botao onClick={copiar} className="shrink-0 !min-h-[38px] !px-3 !text-[14px]">
+      <Botao onClick={copiar} className="shrink-0 !min-h-[44px] !px-3 !text-[14px]">
         {copiado ? "Copiado" : "Copiar"}
       </Botao>
     </div>

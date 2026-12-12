@@ -120,7 +120,7 @@ export function FolhaDoDia({
           + Entrada
         </Botao>
         <Botao onClick={() => setNovo("SAIDA")} className="flex-1">
-          + Saída
+          + Débito/Pix
         </Botao>
         <Botao onClick={() => setNovo("DIARIO")} className="flex-1">
           + Diário

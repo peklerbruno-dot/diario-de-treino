@@ -108,7 +108,7 @@ export function PagarFatura({
 
       {candidatas.length > 0 && (
         <div className="mt-6">
-          <Sobrescrito>Já lancei esse pagamento como saída</Sobrescrito>
+          <Sobrescrito>Já lancei esse pagamento (Débito/Pix)</Sobrescrito>
           <p className="mt-1 text-[12.5px] leading-snug text-fosco">
             Toque na saída que foi o pagamento: ela vira o pagamento da fatura,
             sem descontar duas vezes.
@@ -122,7 +122,7 @@ export function PagarFatura({
                 className="flex min-h-[44px] w-full items-baseline justify-between gap-3 border-b border-linha py-2.5 text-left last:border-b-0"
               >
                 <span className="min-w-0 truncate text-[14.5px]">
-                  {l.nota || "Saída"}
+                  {l.nota || "Débito/Pix"}
                   <span className="ml-2 text-[12.5px] text-fosco">
                     {curta(l.data)}
                   </span>

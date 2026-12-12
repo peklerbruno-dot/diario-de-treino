@@ -267,7 +267,7 @@ function FolhaDeFixo({ fixo, aoFechar }: { fixo?: Fixo; aoFechar: () => void }) 
                   type="button"
                   aria-pressed={categoria === c.id}
                   onClick={() => setCategoria(categoria === c.id ? null : c.id)}
-                  className={`min-h-[38px] rounded-full px-4 text-[14px] shadow-baixa ${
+                  className={`min-h-[44px] rounded-full px-4 text-[14px] shadow-baixa ${
                     categoria === c.id
                       ? "bg-saldo font-semibold text-white"
                       : "bg-cartao text-grafite"

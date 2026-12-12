@@ -95,7 +95,7 @@ export function TelaDeClassificar() {
                       key={c.id}
                       type="button"
                       onClick={() => classificar(g, c.id)}
-                      className="min-h-[34px] rounded-full bg-papel px-3.5 text-[13.5px] text-tinta"
+                      className="min-h-[44px] rounded-full bg-papel px-3.5 text-[13.5px] text-tinta"
                     >
                       {c.nome}
                     </button>
