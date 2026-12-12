@@ -629,6 +629,64 @@ export class Loja {
     await this.sincronizar();
   }
 
+  /**
+   * Recomeçar do zero com um ponto de partida certo.
+   *
+   * Apaga lançamentos e fixos (como "Apagar tudo"), e em seguida diz ao app com
+   * quanto começar: o saldo da conta hoje e, se houver, o valor que o banco
+   * mostra na fatura atual do cartão. As saídas de fatura apagadas ficam soltas
+   * (`APAGADA_PELO_APP`) para a fatura nova poder escrever a dela; sem isso o
+   * app trataria as velhas como "a pessoa não quer essa" e não as recriaria.
+   * Cartão, categorias e padrões continuam.
+   */
+  async recomecar(inicio: { saldoCents: number; faturaCents: number }) {
+    const quando = agora();
+    const lancamentos = Object.fromEntries(
+      Object.entries(this.estado.lancamentos).map(([id, l]) => [
+        id,
+        {
+          ...l,
+          fixoId: id.startsWith("fatura-") ? APAGADA_PELO_APP : l.fixoId,
+          apagadoEm: quando,
+          atualizadoEm: quando,
+        },
+      ]),
+    );
+    const fixos = Object.fromEntries(
+      Object.entries(this.estado.fixos).map(([id, f]) => [
+        id,
+        { ...f, apagadoEm: quando, atualizadoEm: quando },
+      ]),
+    );
+    const pendentes = [
+      ...this.estado.pendentes.filter((c) => c.startsWith("a:")),
+      ...Object.keys(lancamentos).map((id) => `l:${id}`),
+      ...Object.keys(fixos).map((id) => `f:${id}`),
+    ];
+    this.publicar({ lancamentos, fixos, pendentes });
+
+    const hojeStr = dataDeHoje();
+    const ano = Number(hojeStr.slice(0, 4));
+    this.definirAjuste(chaveDoSaldo(ano), String(aoReal(inicio.saldoCents)));
+    const temCartao = !!lerCartao(this.estado.ajustes[CHAVE_DO_CARTAO]?.valor);
+    if (temCartao && inicio.faturaCents > 0) {
+      this.salvarLancamento({
+        data: hojeStr,
+        tipo: "DIARIO",
+        valorCents: inicio.faturaCents,
+        nota: "Fatura atual do cartão (ponto de partida)",
+        categoria: null,
+        previsto: false,
+        rendaPropria: false,
+        investimento: false,
+        apartamento: false,
+        credito: true,
+        fixoId: null,
+      });
+    }
+    await this.sincronizar();
+  }
+
   // --------------------------------------------------------- sincronização
 
   async sincronizar(): Promise<void> {

@@ -78,6 +78,7 @@ const GUARDADAS_POR_MAIS = [
   "/ano",
   "/fixos",
   "/ajustes",
+  "/recomecar",
   "/atalho",
   "/apple-pay",
   "/importar",
