@@ -126,7 +126,7 @@ export function EditorDeValores({ estado }: { estado: Estado }) {
                 key={reais}
                 type="button"
                 onClick={() => mostrar(reais)}
-                className="min-h-[36px] rounded-full bg-papel px-3 text-[14px] text-fosco line-through ring-1 ring-regua"
+                className="min-h-[44px] rounded-full bg-papel px-3 text-[14px] text-fosco line-through ring-1 ring-regua"
               >
                 {reais}
               </button>

@@ -4,15 +4,17 @@ export const TIPOS: Tipo[] = ["ENTRADA", "SAIDA", "DIARIO"];
 
 export const NOME_DO_TIPO: Record<Tipo, string> = {
   ENTRADA: "Entrada",
-  SAIDA: "Saída",
+  SAIDA: "Débito/Pix",
   DIARIO: "Diário",
 };
 
 /** O que cada coluna quer dizer, na primeira vez que a pessoa abre o app. */
 export const EXPLICACAO_DO_TIPO: Record<Tipo, string> = {
   ENTRADA: "Dinheiro que entrou: salário, freela, reembolso, resgate.",
-  SAIDA: "Conta grande e prevista: fatura, aluguel, parcela, investimento.",
-  DIARIO: "O gasto solto do dia a dia: mercado, almoço, aplicativo, farmácia.",
+  SAIDA:
+    "Paga na hora, da conta: aluguel, contas, Pix, débito, fatura, investimento.",
+  DIARIO:
+    "O gasto solto do dia a dia, no cartão: mercado, almoço, aplicativo, farmácia.",
 };
 
 export interface Lancamento {

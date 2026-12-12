@@ -98,7 +98,7 @@ export function TelaDoAno() {
           <Linha rotulo="Entradas">
             <Dinheiro cents={t.entradasCents} papel="entrada" />
           </Linha>
-          <Linha rotulo="Saídas">
+          <Linha rotulo="Débito/Pix">
             <Dinheiro cents={t.saidasCents} papel="saida" />
           </Linha>
           <Linha rotulo="Diário">

@@ -36,7 +36,7 @@ const DESTINOS = [
     href: "/totais",
     Icone: IconeTotais,
     titulo: "Totais",
-    descricao: "Entradas, saídas e diário somados, mês a mês.",
+    descricao: "Para onde foi o dinheiro, por categoria.",
   },
   {
     href: "/fixos",

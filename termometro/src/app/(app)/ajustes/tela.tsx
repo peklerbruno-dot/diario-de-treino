@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Aviso,
   Botao,
@@ -17,10 +17,13 @@ import {
 import { buscarAVersaoNova } from "@/componentes/casca";
 import { EditorDeAtalhos } from "@/componentes/editor-de-atalhos";
 import { EditorDeValores } from "@/componentes/editor-de-valores";
+import { PagamentoPadrao } from "@/componentes/pagamento-padrao";
 import { MeuAcesso, PessoasDoApp } from "@/componentes/pessoas";
+import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
 import { useEstado } from "@/componentes/usar-loja";
 import { hoje, partesDaData } from "@/lib/datas";
 import { paraCentavos } from "@/lib/dinheiro";
+import { CHAVE_DO_CARTAO, lerCartao } from "@/lib/fatura";
 import {
   ajustesDoAno,
   anosComDados,
@@ -48,6 +51,60 @@ import {
 import { calcularAnoEncadeado } from "@/lib/calculo";
 import { NOME_DO_TIPO, TIPOS, type Tipo } from "@/lib/tipos";
 
+type AbaDeAjustes = "geral" | "lancar" | "categorias" | "dados" | "conta";
+const CHAVE_DA_ABA = "financas-bp:aba-de-ajustes";
+const ABAS: { id: AbaDeAjustes; nome: string }[] = [
+  { id: "geral", nome: "Geral" },
+  { id: "lancar", nome: "Lançar" },
+  { id: "categorias", nome: "Categorias" },
+  { id: "dados", nome: "Dados" },
+  { id: "conta", nome: "Conta" },
+];
+
+function lerAba(): AbaDeAjustes {
+  try {
+    const v = window.localStorage.getItem(CHAVE_DA_ABA);
+    if (ABAS.some((a) => a.id === v)) return v as AbaDeAjustes;
+  } catch {
+    // Sem armazenamento, começa em Geral.
+  }
+  return "geral";
+}
+
+/** Os temas de Ajustes, em abas: cada coisa tem um lugar, em vez de uma tela só enorme. */
+function AbasDeAjustes({
+  aba,
+  aoTrocar,
+}: {
+  aba: AbaDeAjustes;
+  aoTrocar: (a: AbaDeAjustes) => void;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Temas dos ajustes"
+      className="fileira -mx-4 mt-4 flex gap-2 px-4"
+    >
+      {ABAS.map((a) => (
+        <button
+          key={a.id}
+          type="button"
+          role="tab"
+          aria-selected={aba === a.id}
+          onClick={() => aoTrocar(a.id)}
+          className={`min-h-[44px] shrink-0 rounded-full px-4 text-[14.5px] shadow-baixa ${
+            aba === a.id
+              ? "bg-heroi font-semibold text-heroi-tinta"
+              : "bg-cartao text-tinta"
+          }`}
+        >
+          {a.nome}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function TelaDeAjustes() {
   const estado = useEstado();
   const [ano, setAno] = useState(partesDaData(hoje()).ano);
@@ -74,279 +131,361 @@ export function TelaDeAjustes() {
   const [erroSaldo, setErroSaldo] = useState<string | null>(null);
   const saldoHerdado = emUso(ano).herdado;
   const [rateio, setRateio] = useState(String(ajustes.rateioAptoPercent));
-  const [confirmandoApagar, setConfirmandoApagar] = useState(false);
 
   const lancamentos = lancamentosVivos(estado);
   const ehDono = estado.usuario?.ehDono ?? false;
+  const cartao = lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor);
+  const [aba, setAba] = useState<AbaDeAjustes>("geral");
+  useEffect(() => setAba(lerAba()), []);
+  function trocarAba(nova: AbaDeAjustes) {
+    setAba(nova);
+    try {
+      window.localStorage.setItem(CHAVE_DA_ABA, nova);
+    } catch {
+      // Sem armazenamento, vale até fechar a tela.
+    }
+  }
 
   return (
     <div className="pb-6">
       <Sobrescrito>O app</Sobrescrito>
       <Titulo className="mt-0.5">Ajustes</Titulo>
+      <AbasDeAjustes aba={aba} aoTrocar={trocarAba} />
 
-      <section className="mt-5">
-        <Subtitulo>Trazer a planilha</Subtitulo>
-        <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          Importa um ano inteiro de uma vez, direto do arquivo do Excel.
-        </p>
-        <Link
-          href="/importar"
-          className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
-        >
-          Importar planilha
-        </Link>
-      </section>
-
-      <section className="mt-6">
-        <Subtitulo>Saldo de abertura</Subtitulo>
-        <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          Com quanto o ano começou — o número que na planilha vinha da última
-          célula de dezembro do ano anterior. Tudo o mais é somado a partir
-          daqui.
-        </p>
-
-        <label className="mt-3 block text-[15px] text-grafite">
-          Ano
-          <select
-            value={ano}
-            onChange={(e) => {
-              const novo = Number(e.target.value);
-              setAno(novo);
-              setSaldo((emUso(novo).cents / 100).toFixed(2).replace(".", ","));
-              setErroSaldo(null);
-            }}
-            className="ml-2 rounded-folha border border-regua bg-cartao px-3 py-2"
-          >
-            {anos.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="mt-3">
-          <Campo
-            rotulo={`Saldo em 1º de janeiro de ${ano}`}
-            dica={
-              saldoHerdado
-                ? `Herdado do fechamento de ${ano - 1}. Salvar aqui fixa este valor e interrompe a herança.`
-                : undefined
-            }
-          >
-            <CampoDeValor
-              valor={saldo}
-              aoMudar={(v) => {
-                setSaldo(v);
-                setErroSaldo(null);
-              }}
-            />
-          </Campo>
-          {erroSaldo && (
-            <p role="alert" className="mt-2 text-[14px] text-atencao">
-              {erroSaldo}
+      {aba === "dados" && (
+        <>
+          <section className="mt-5">
+            <Subtitulo>Trazer a planilha</Subtitulo>
+            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+              Importa um ano inteiro de uma vez, direto do arquivo do Excel.
             </p>
-          )}
-          <Botao
-            onClick={() => {
-              const cents = paraCentavos(saldo);
-              if (cents === null) {
-                // Recusar em silêncio parecia "salvou": o leigo saía achando
-                // que o saldo tinha entrado.
-                setErroSaldo(
-                  "Não entendi o valor. Digite só o número, como 1500 ou 1.500,00.",
-                );
-                return;
-              }
-              guardarSaldoInicial(ano, cents);
-              setSaldo((cents / 100).toFixed(2).replace(".", ","));
-            }}
-            className="mt-2"
-          >
-            Salvar saldo
-          </Botao>
-        </div>
-      </section>
-
-      <section className="mt-6">
-        <Subtitulo>Rateio do apartamento</Subtitulo>
-        <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          {ehDono
-            ? "Quanto das saídas marcadas como “do apartamento” é da outra pessoa. A planilha usava 40%."
-            : "Se você divide a casa, marque as contas dela como “do apartamento” e diga aqui quanto é da outra pessoa. Sem divisão, deixe 0%."}
-        </p>
-        <div className="mt-2 flex items-center gap-2">
-          <input
-            type="text"
-            inputMode="numeric"
-            value={rateio}
-            onChange={(e) => setRateio(e.target.value.replace(/[^0-9]/g, ""))}
-            className="w-24 rounded-folha border border-regua bg-cartao px-4 py-3 text-[17px] tabular outline-none focus:border-saldo"
-          />
-          <span className="text-[17px] text-grafite">%</span>
-          <Botao onClick={() => guardarRateio(Number(rateio) || 0)}>
-            Salvar
-          </Botao>
-        </div>
-      </section>
-
-      <Categorias estado={estado} />
-
-      <EditorDeValores estado={estado} />
-
-      <EditorDeAtalhos estado={estado} />
-
-      <ArrumarOsCentavos estado={estado} />
-
-      <section className="mt-6">
-        <Subtitulo>Levar os dados embora</Subtitulo>
-        <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          Tudo o que está aqui sai em arquivo, a qualquer momento. A planilha
-          abre no Excel e no Numbers; o backup volta inteiro por “Importar
-          planilha”, quando precisar.
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Botao onClick={() => baixarPlanilha(estado)}>Planilha (CSV)</Botao>
-          <Botao onClick={() => baixarBackup(estado)}>Backup (JSON)</Botao>
-        </div>
-      </section>
-
-      <section className="mt-6">
-        <Subtitulo>Atalho do iPhone</Subtitulo>
-        <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          Dá para lançar um gasto sem abrir o app — por dois toques na traseira
-          do aparelho, por um ícone na tela ou pedindo à Siri. O passo a passo
-          inteiro, com o endereço já preenchido, está aqui dentro:
-        </p>
-        <Link
-          href="/atalho"
-          className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
-        >
-          Como montar o atalho
-        </Link>
-        <Link
-          href="/apple-pay"
-          className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
-        >
-          Lançar sozinho pelo Apple Pay
-        </Link>
-      </section>
-
-      {estado.usuario && (ehDono ? <PessoasDoApp /> : <MeuAcesso />)}
-
-      <section className="mt-6">
-        <Subtitulo>Sincronização</Subtitulo>
-        <Cartao className="mt-2 px-4 py-1">
-          <Linha rotulo="Situação">
-            <span className="text-[15px]">
-              {RECADO_DA_SITUACAO[estado.situacao]}
-            </span>
-          </Linha>
-          <Linha rotulo="Esperando para enviar">
-            <span className="tabular text-[15px]">
-              {estado.pendentes.length}
-            </span>
-          </Linha>
-          <Linha rotulo="Lançamentos neste aparelho">
-            <span className="tabular text-[15px]">{lancamentos.length}</span>
-          </Linha>
-          <Linha rotulo="Fixos">
-            <span className="tabular text-[15px]">
-              {fixosVivos(estado).length}
-            </span>
-          </Linha>
-          <Linha rotulo="Última sincronização">
-            <span className="text-[15px]">
-              {estado.ultimaSincronizacao
-                ? new Date(estado.ultimaSincronizacao).toLocaleString("pt-BR")
-                : "ainda não"}
-            </span>
-          </Linha>
-        </Cartao>
-        {estado.recadoDeErro && (
-          <p className="mt-2 text-[13px] leading-snug text-fosco">
-            {estado.recadoDeErro}
-          </p>
-        )}
-        <Botao onClick={() => void loja.sincronizar()} className="mt-2">
-          Sincronizar agora
-        </Botao>
-      </section>
-
-      <section className="mt-6">
-        <Subtitulo>Versão do app</Subtitulo>
-        <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          O app se atualiza sozinho quando sai uma versão nova. Se algum dia
-          parecer preso numa versão antiga, este botão limpa a cópia guardada no
-          aparelho e busca a de agora — sem perder nada do que você lançou.
-        </p>
-        <p className="tabular mt-1.5 text-[12.5px] text-fosco">
-          Versão neste aparelho: {VERSAO_DO_APP}
-        </p>
-        <Botao onClick={() => void buscarAVersaoNova()} className="mt-2">
-          Buscar a versão nova
-        </Botao>
-      </section>
-
-      <section className="mt-6">
-        <Subtitulo>Sair</Subtitulo>
-        <form action="/sair" method="post" className="mt-2">
-          <Botao submit>Sair deste aparelho</Botao>
-        </form>
-      </section>
-
-      <section className="mt-8 border-t border-regua pt-5">
-        <Subtitulo className="text-atencao">Apagar tudo</Subtitulo>
-        <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          Quer recomeçar? O caminho seguro gera um PDF e um backup antes de
-          apagar, e recomeça do saldo do banco.{" "}
-          <Link href="/recomecar" className="underline">
-            Recomeçar do zero
-          </Link>
-        </p>
-        <p className="mt-1 text-[15px] leading-relaxed text-grafite">
-          Apaga todos os lançamentos e fixos, aqui e no servidor. Não tem volta
-          — baixe o backup antes.
-        </p>
-        {confirmandoApagar ? (
-          <div className="mt-2 flex gap-2">
-            <Botao
-              tipo="perigo"
-              onClick={() => {
-                void loja.apagarTudo();
-                setConfirmandoApagar(false);
-              }}
+            <Link
+              href="/importar"
+              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
             >
-              Sim, apagar tudo
-            </Botao>
-            <Botao onClick={() => setConfirmandoApagar(false)}>Cancelar</Botao>
-          </div>
-        ) : (
-          <Botao
-            tipo="perigo"
-            onClick={() => setConfirmandoApagar(true)}
-            className="mt-2"
-          >
-            Apagar tudo
-          </Botao>
-        )}
-      </section>
+              Importar planilha
+            </Link>
+          </section>
+        </>
+      )}
 
-      <div className="mt-8">
-        <Aviso>
-          Para instalar no iPhone: abra este endereço no <strong>Safari</strong>
-          , toque em Compartilhar e escolha{" "}
-          <strong>Adicionar à Tela de Início</strong>. O app passa a abrir em
-          janela própria, sem barra de endereço, e continua funcionando sem
-          internet.
-          <span className="mt-2 block">
-            Se você já tem o ícone e ele ainda abre com a barra do navegador,
-            apague o ícone e adicione de novo. O iPhone guarda os ajustes do app
-            na hora em que ele é instalado, e um ícone antigo carrega os ajustes
-            antigos — inclusive os que faziam essa barra aparecer.
-          </span>
-        </Aviso>
-      </div>
+      {aba === "geral" && (
+        <>
+          <section className="mt-6">
+            <Subtitulo>Saldo de abertura</Subtitulo>
+            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+              Com quanto o ano começou — o número que na planilha vinha da
+              última célula de dezembro do ano anterior. Tudo o mais é somado a
+              partir daqui.
+            </p>
+
+            <label className="mt-3 block text-[15px] text-grafite">
+              Ano
+              <select
+                value={ano}
+                onChange={(e) => {
+                  const novo = Number(e.target.value);
+                  setAno(novo);
+                  setSaldo(
+                    (emUso(novo).cents / 100).toFixed(2).replace(".", ","),
+                  );
+                  setErroSaldo(null);
+                }}
+                className="ml-2 rounded-folha border border-regua bg-cartao px-3 py-2"
+              >
+                {anos.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="mt-3">
+              <Campo
+                rotulo={`Saldo em 1º de janeiro de ${ano}`}
+                dica={
+                  saldoHerdado
+                    ? `Herdado do fechamento de ${ano - 1}. Salvar aqui fixa este valor e interrompe a herança.`
+                    : undefined
+                }
+              >
+                <CampoDeValor
+                  valor={saldo}
+                  aoMudar={(v) => {
+                    setSaldo(v);
+                    setErroSaldo(null);
+                  }}
+                />
+              </Campo>
+              {erroSaldo && (
+                <p role="alert" className="mt-2 text-[14px] text-atencao">
+                  {erroSaldo}
+                </p>
+              )}
+              <Botao
+                onClick={() => {
+                  const cents = paraCentavos(saldo);
+                  if (cents === null) {
+                    // Recusar em silêncio parecia "salvou": o leigo saía achando
+                    // que o saldo tinha entrado.
+                    setErroSaldo(
+                      "Não entendi o valor. Digite só o número, como 1500 ou 1.500,00.",
+                    );
+                    return;
+                  }
+                  guardarSaldoInicial(ano, cents);
+                  setSaldo((cents / 100).toFixed(2).replace(".", ","));
+                }}
+                className="mt-2"
+              >
+                Salvar saldo
+              </Botao>
+            </div>
+          </section>
+        </>
+      )}
+
+      {aba === "geral" && (
+        <>
+          <section className="mt-6">
+            <Subtitulo>Rateio do apartamento</Subtitulo>
+            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+              {ehDono
+                ? "Quanto das saídas marcadas como “do apartamento” é da outra pessoa. A planilha usava 40%."
+                : "Se você divide a casa, marque as contas dela como “do apartamento” e diga aqui quanto é da outra pessoa. Sem divisão, deixe 0%."}
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={rateio}
+                onChange={(e) =>
+                  setRateio(e.target.value.replace(/[^0-9]/g, ""))
+                }
+                className="w-24 rounded-folha border border-regua bg-cartao px-4 py-3 text-[17px] tabular outline-none focus:border-saldo"
+              />
+              <span className="text-[17px] text-grafite">%</span>
+              <Botao onClick={() => guardarRateio(Number(rateio) || 0)}>
+                Salvar
+              </Botao>
+            </div>
+          </section>
+        </>
+      )}
+
+      {aba === "geral" && (
+        <section className="mt-6">
+          <Subtitulo>Cartão de crédito</Subtitulo>
+          <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+            {cartao
+              ? `Fecha dia ${cartao.fechaDia} e vence dia ${cartao.venceDia}.`
+              : "Ainda não cadastrado: sem ele, as compras no crédito não vão para uma fatura."}
+          </p>
+          <Link
+            href="/fatura"
+            className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
+          >
+            {cartao ? "Ver a fatura e mudar os dias" : "Cadastrar o cartão"}
+          </Link>
+        </section>
+      )}
+      {aba === "categorias" && (
+        <>
+          <Categorias estado={estado} />
+        </>
+      )}
+
+      {aba === "lancar" && (
+        <>
+          <PagamentoPadrao />
+          <PrevisaoDoDia />
+        </>
+      )}
+      {aba === "lancar" && (
+        <>
+          <EditorDeValores estado={estado} />
+        </>
+      )}
+
+      {aba === "lancar" && (
+        <>
+          <EditorDeAtalhos estado={estado} />
+        </>
+      )}
+
+      {aba === "dados" && (
+        <>
+          <ArrumarOsCentavos estado={estado} />
+        </>
+      )}
+
+      {aba === "dados" && (
+        <>
+          <section className="mt-6">
+            <Subtitulo>Levar os dados embora</Subtitulo>
+            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+              Tudo o que está aqui sai em arquivo, a qualquer momento. A
+              planilha abre no Excel e no Numbers; o backup volta inteiro por
+              “Importar planilha”, quando precisar.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Botao onClick={() => baixarPlanilha(estado)}>
+                Planilha (CSV)
+              </Botao>
+              <Botao onClick={() => baixarBackup(estado)}>Backup (JSON)</Botao>
+            </div>
+          </section>
+        </>
+      )}
+
+      {aba === "lancar" && (
+        <>
+          <section className="mt-6">
+            <Subtitulo>Atalho do iPhone</Subtitulo>
+            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+              Dá para lançar um gasto sem abrir o app — por dois toques na
+              traseira do aparelho, por um ícone na tela ou pedindo à Siri. O
+              passo a passo inteiro, com o endereço já preenchido, está aqui
+              dentro:
+            </p>
+            <Link
+              href="/atalho"
+              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
+            >
+              Como montar o atalho
+            </Link>
+            <Link
+              href="/apple-pay"
+              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] shadow-baixa"
+            >
+              Lançar sozinho pelo Apple Pay
+            </Link>
+          </section>
+        </>
+      )}
+
+      {aba === "conta" && (
+        <>{estado.usuario && (ehDono ? <PessoasDoApp /> : <MeuAcesso />)}</>
+      )}
+
+      {aba === "conta" && (
+        <>
+          <section className="mt-6">
+            <Subtitulo>Sincronização</Subtitulo>
+            <Cartao className="mt-2 px-4 py-1">
+              <Linha rotulo="Situação">
+                <span className="text-[15px]">
+                  {RECADO_DA_SITUACAO[estado.situacao]}
+                </span>
+              </Linha>
+              <Linha rotulo="Esperando para enviar">
+                <span className="tabular text-[15px]">
+                  {estado.pendentes.length}
+                </span>
+              </Linha>
+              <Linha rotulo="Lançamentos neste aparelho">
+                <span className="tabular text-[15px]">
+                  {lancamentos.length}
+                </span>
+              </Linha>
+              <Linha rotulo="Fixos">
+                <span className="tabular text-[15px]">
+                  {fixosVivos(estado).length}
+                </span>
+              </Linha>
+              <Linha rotulo="Última sincronização">
+                <span className="text-[15px]">
+                  {estado.ultimaSincronizacao
+                    ? new Date(estado.ultimaSincronizacao).toLocaleString(
+                        "pt-BR",
+                      )
+                    : "ainda não"}
+                </span>
+              </Linha>
+            </Cartao>
+            {estado.recadoDeErro && (
+              <p className="mt-2 text-[13px] leading-snug text-fosco">
+                {estado.recadoDeErro}
+              </p>
+            )}
+            <Botao onClick={() => void loja.sincronizar()} className="mt-2">
+              Sincronizar agora
+            </Botao>
+          </section>
+        </>
+      )}
+
+      {aba === "conta" && (
+        <>
+          <section className="mt-6">
+            <Subtitulo>Versão do app</Subtitulo>
+            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+              O app se atualiza sozinho quando sai uma versão nova. Se algum dia
+              parecer preso numa versão antiga, este botão limpa a cópia
+              guardada no aparelho e busca a de agora — sem perder nada do que
+              você lançou.
+            </p>
+            <p className="tabular mt-1.5 text-[12.5px] text-fosco">
+              Versão neste aparelho: {VERSAO_DO_APP}
+            </p>
+            <Botao onClick={() => void buscarAVersaoNova()} className="mt-2">
+              Buscar a versão nova
+            </Botao>
+          </section>
+        </>
+      )}
+
+      {aba === "conta" && (
+        <>
+          <section className="mt-6">
+            <Subtitulo>Sair</Subtitulo>
+            <form action="/sair" method="post" className="mt-2">
+              <Botao submit>Sair deste aparelho</Botao>
+            </form>
+          </section>
+        </>
+      )}
+
+      {aba === "dados" && (
+        <>
+          <section className="mt-8 border-t border-regua pt-5">
+            <Subtitulo className="text-atencao">Recomeçar do zero</Subtitulo>
+            <p className="mt-1 text-[15px] leading-relaxed text-grafite">
+              Apaga todos os lançamentos e fixos, aqui e no servidor. Antes, o
+              app gera um PDF e um backup para você guardar, e depois recomeça
+              do saldo e da fatura que o banco mostra.
+            </p>
+            <Link
+              href="/recomecar"
+              className="mt-2 inline-flex min-h-[46px] items-center rounded-folha bg-cartao px-4 text-[16px] text-atencao shadow-baixa"
+            >
+              Recomeçar com PDF e backup
+            </Link>
+          </section>
+        </>
+      )}
+
+      {aba === "conta" && (
+        <>
+          <div className="mt-8">
+            <Aviso>
+              Para instalar no iPhone: abra este endereço no{" "}
+              <strong>Safari</strong>, toque em Compartilhar e escolha{" "}
+              <strong>Adicionar à Tela de Início</strong>. O app passa a abrir
+              em janela própria, sem barra de endereço, e continua funcionando
+              sem internet.
+              <span className="mt-2 block">
+                Se você já tem o ícone e ele ainda abre com a barra do
+                navegador, apague o ícone e adicione de novo. O iPhone guarda os
+                ajustes do app na hora em que ele é instalado, e um ícone antigo
+                carrega os ajustes antigos — inclusive os que faziam essa barra
+                aparecer.
+              </span>
+            </Aviso>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -445,7 +584,7 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
                   type="button"
                   aria-pressed={c.tipos.includes(t)}
                   onClick={() => alternarTipo(c, t)}
-                  className={`min-h-[30px] rounded-full px-3 text-[12.5px] ${
+                  className={`min-h-[44px] rounded-full px-3 text-[12.5px] ${
                     c.tipos.includes(t)
                       ? "bg-saldo font-medium text-white"
                       : "bg-papel text-fosco"
@@ -481,7 +620,7 @@ function Categorias({ estado }: { estado: EstadoDoApp }) {
                     : [...atual, t],
                 )
               }
-              className={`min-h-[34px] flex-1 rounded-full text-[13px] ${
+              className={`min-h-[44px] flex-1 rounded-full text-[13px] ${
                 tiposDaNova.includes(t)
                   ? "bg-saldo font-medium text-white"
                   : "bg-cartao shadow-baixa"

@@ -11,7 +11,13 @@
  */
 import { dataExiste } from "./datas";
 import { acharCategoria, type Categoria } from "./categorias";
-import { aoReal, comCifrao, paraCentavos, parcelas, TETO_CENTS } from "./dinheiro";
+import {
+  aoReal,
+  comCifrao,
+  paraCentavos,
+  parcelas,
+  TETO_CENTS,
+} from "./dinheiro";
 import type { Lancamento, Tipo } from "./tipos";
 
 const TIPOS_ACEITOS: Record<string, Tipo> = {
@@ -20,6 +26,9 @@ const TIPOS_ACEITOS: Record<string, Tipo> = {
   saida: "SAIDA",
   saída: "SAIDA",
   saidas: "SAIDA",
+  debito: "SAIDA",
+  débito: "SAIDA",
+  pix: "SAIDA",
   diario: "DIARIO",
   diário: "DIARIO",
   gasto: "DIARIO",
@@ -34,7 +43,10 @@ const FUSO_PADRAO = "America/Sao_Paulo";
  * em São Paulo nasceria no dia seguinte, e o saldo do dia sairia errado bem na
  * hora em que a pessoa mais olha para ele.
  */
-export function hojeNoFuso(fuso: string = FUSO_PADRAO, agora: Date = new Date()): string {
+export function hojeNoFuso(
+  fuso: string = FUSO_PADRAO,
+  agora: Date = new Date(),
+): string {
   // "en-CA" formata como AAAA-MM-DD, que é exatamente a forma que guardamos.
   return new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(agora);
 }
@@ -107,11 +119,14 @@ export function valorNoTexto(
   texto: string,
 ): { ok: true; valor: string } | { ok: false; erro: string } {
   const achados = new Set<string>();
-  for (const m of texto.matchAll(/R\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/gi)) {
+  for (const m of texto.matchAll(
+    /R\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/gi,
+  )) {
     const inteiro = m[1].replace(/\./g, "");
     achados.add(m[2] ? `${inteiro},${m[2]}` : inteiro);
   }
-  if (achados.size === 0) return { ok: false, erro: "Não achei um valor em reais no texto." };
+  if (achados.size === 0)
+    return { ok: false, erro: "Não achei um valor em reais no texto." };
   if (achados.size > 1) {
     return {
       ok: false,
@@ -159,7 +174,9 @@ export function lojaNoTexto(texto: string): string | null {
  */
 export function classificarNotificacao(
   texto: string,
-): { ok: true; tipo: Tipo; nota: string | null; credito: boolean } | { ok: false; erro: string } {
+):
+  | { ok: true; tipo: Tipo; nota: string | null; credito: boolean }
+  | { ok: false; erro: string } {
   const loja = lojaNoTexto(texto);
   // O título do Nubank também diz o que é: "Compra no débito aprovada".
   const tituloDeCompra =
@@ -169,7 +186,9 @@ export function classificarNotificacao(
   const compra =
     tituloDeCompra ||
     loja !== null ||
-    /R\$\s*[\d.,]+\s+no\s+d[ée]bito|R\$\s*[\d.,]+\s+no\s+cr[ée]dito/i.test(texto);
+    /R\$\s*[\d.,]+\s+no\s+d[ée]bito|R\$\s*[\d.,]+\s+no\s+cr[ée]dito/i.test(
+      texto,
+    );
   // A palavra "crédito" na notificação (o título diz "Compra no crédito
   // aprovada", ou o corpo "no crédito com NuPay") manda a compra para a fatura.
   if (compra)
@@ -207,7 +226,8 @@ export type LeituraDoPedido =
     }
   | { ok: false; erro: string };
 
-const ehData = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const ehData = (v: unknown): v is string =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 function comoTexto(v: unknown): string | null {
   if (typeof v === "string") return v;
@@ -217,7 +237,8 @@ function comoTexto(v: unknown): string | null {
 
 function comoBooleano(v: unknown): boolean {
   if (typeof v === "boolean") return v;
-  if (typeof v === "string") return ["1", "sim", "true", "yes"].includes(v.trim().toLowerCase());
+  if (typeof v === "string")
+    return ["1", "sim", "true", "yes"].includes(v.trim().toLowerCase());
   return v === 1;
 }
 
@@ -237,7 +258,8 @@ export function lerPedidoDoAtalho(
   } = {},
 ): LeituraDoPedido {
   let texto = comoTexto(corpo.valor);
-  let automatico: { tipo: Tipo; nota: string | null; credito: boolean } | null = null;
+  let automatico: { tipo: Tipo; nota: string | null; credito: boolean } | null =
+    null;
   if (texto === null || texto.trim() === "") {
     // Sem valor, mas com uma frase que o tenha dentro (a notificação do banco):
     // o app tira o número dela, em vez de exigir que o atalho o separe.
@@ -269,9 +291,14 @@ export function lerPedidoDoAtalho(
   }
 
   const pedido = comoTexto(corpo.tipo)?.trim().toLowerCase();
-  const tipo: Tipo = pedido ? (TIPOS_ACEITOS[pedido] ?? "DIARIO") : (automatico?.tipo ?? "DIARIO");
+  const tipo: Tipo = pedido
+    ? (TIPOS_ACEITOS[pedido] ?? "DIARIO")
+    : (automatico?.tipo ?? "DIARIO");
   if (pedido && !TIPOS_ACEITOS[pedido]) {
-    return { ok: false, erro: `Não conheço o tipo "${pedido}". Use entrada, saída ou diário.` };
+    return {
+      ok: false,
+      erro: `Não conheço o tipo "${pedido}". Use entrada, saída ou diário.`,
+    };
   }
 
   const data = ehData(corpo.data) ? corpo.data : (opcoes.hoje ?? hojeNoFuso());
@@ -295,7 +322,9 @@ export function lerPedidoDoAtalho(
   // notificação avisa. Perder o gasto porque a Siri ouviu "farmássia" seria
   // desfazer justamente o que o atalho veio resolver.
   const falada = comoTexto(corpo.categoria)?.trim() || null;
-  const achada = falada ? acharCategoria(opcoes.categorias ?? [], falada, tipo) : null;
+  const achada = falada
+    ? acharCategoria(opcoes.categorias ?? [], falada, tipo)
+    : null;
 
   const lancamentos = valores
     .filter((v) => v !== 0)
@@ -307,7 +336,9 @@ export function lerPedidoDoAtalho(
       categoria: achada?.id ?? null,
       nota,
       previsto: false,
-      credito: tipo === "DIARIO" && (comoBooleano(corpo.credito) || !!automatico?.credito),
+      credito:
+        tipo === "DIARIO" &&
+        (comoBooleano(corpo.credito) || !!automatico?.credito),
       rendaPropria: tipo === "ENTRADA" && comoBooleano(corpo.rendaPropria),
       investimento: tipo === "SAIDA" && comoBooleano(corpo.investimento),
       apartamento: tipo === "SAIDA" && comoBooleano(corpo.apartamento),
@@ -329,7 +360,8 @@ const REAIS_NO_FIM = /^([0-9.,]+)\s*(?:reais|real)$/;
  *  frase que ensina a escolher a coluna, é a leitura do pedido, logo adiante. */
 const SO_NUMERO = /^-?[0-9.,]+$/;
 /** "38 reais e 50", "38 reais e 50 centavos", "38 reais 50". */
-const REAIS_E_CENTAVOS = /^(\d+)\s*(?:reais|real)\s*(?:e\s*)?(\d{1,2})\s*(centavos?)?$/;
+const REAIS_E_CENTAVOS =
+  /^(\d+)\s*(?:reais|real)\s*(?:e\s*)?(\d{1,2})\s*(centavos?)?$/;
 /** "38 reais", "1 real". */
 const SO_REAIS = /^(\d+)\s*(?:reais|real)$/;
 
@@ -351,15 +383,21 @@ const NAO_ENTENDI = (texto: string) =>
  * trinta e oito e cinquenta centavos, pode ser dois valores, e adivinhar aqui é
  * colocar dinheiro errado na conta de alguém.
  */
-function lerValor(texto: string): { ok: true; valores: number[] } | { ok: false; erro: string } {
+function lerValor(
+  texto: string,
+): { ok: true; valores: number[] } | { ok: false; erro: string } {
   const limpo = texto.trim().toLowerCase().replace(CIFRAO_NA_FRENTE, "").trim();
 
   // A soma da planilha continua valendo, e ela só existe digitada.
   if (limpo.includes("+")) {
-    const partes = limpo.split("+").map((p) => p.trim().replace(CIFRAO_NA_FRENTE, "").trim());
-    if (!partes.every((p) => SO_NUMERO.test(p))) return { ok: false, erro: NAO_ENTENDI(texto) };
+    const partes = limpo
+      .split("+")
+      .map((p) => p.trim().replace(CIFRAO_NA_FRENTE, "").trim());
+    if (!partes.every((p) => SO_NUMERO.test(p)))
+      return { ok: false, erro: NAO_ENTENDI(texto) };
     const valores = parcelas(partes.join("+"));
-    if (!valores || valores.every((v) => v === 0)) return { ok: false, erro: NAO_ENTENDI(texto) };
+    if (!valores || valores.every((v) => v === 0))
+      return { ok: false, erro: NAO_ENTENDI(texto) };
     return { ok: true, valores };
   }
 
@@ -391,11 +429,13 @@ function lerValor(texto: string): { ok: true; valores: number[] } | { ok: false;
     return { ok: true, valores };
   }
 
-  const numero = REAIS_NO_FIM.exec(limpo)?.[1] ?? (SO_NUMERO.test(limpo) ? limpo : null);
+  const numero =
+    REAIS_NO_FIM.exec(limpo)?.[1] ?? (SO_NUMERO.test(limpo) ? limpo : null);
   if (numero === null) return { ok: false, erro: NAO_ENTENDI(texto) };
 
   const cents = paraCentavos(numero);
-  if (cents === null || cents === 0) return { ok: false, erro: NAO_ENTENDI(texto) };
+  if (cents === null || cents === 0)
+    return { ok: false, erro: NAO_ENTENDI(texto) };
   return { ok: true, valores: [cents] };
 }
 
@@ -419,7 +459,8 @@ export function recadoDoAtalho(
   saldoEm?: string,
 ): string {
   const total = lancamentos.reduce((soma, l) => soma + l.valorCents, 0);
-  const quantos = lancamentos.length > 1 ? `${lancamentos.length} lançamentos, ` : "";
+  const quantos =
+    lancamentos.length > 1 ? `${lancamentos.length} lançamentos, ` : "";
   const como = lancamentos[0]?.credito
     ? "no crédito"
     : COMO_SE_DIZ[lancamentos[0]?.tipo ?? "DIARIO"];

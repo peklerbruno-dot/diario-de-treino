@@ -12,6 +12,7 @@ import {
   Titulo,
 } from "@/componentes/pecas";
 import { PagarFatura } from "@/componentes/pagar-fatura";
+import { PagamentoPadrao } from "@/componentes/pagamento-padrao";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
 import { useEstado } from "@/componentes/usar-loja";
 import { nomeDaCategoria } from "@/lib/categorias";
@@ -228,47 +229,6 @@ export function TelaDaFatura() {
         />
       )}
     </div>
-  );
-}
-
-/** Como uma compra nova nasce. Um toque em Ajustes que o app inteiro respeita. */
-function PagamentoPadrao() {
-  const estado = useEstado();
-  const credito = comprasNascemNoCredito(estado);
-  return (
-    <section className="mt-6">
-      <Subtitulo className="mb-2">Compras novas começam no</Subtitulo>
-      <div
-        className="flex gap-2"
-        role="group"
-        aria-label="Como as compras novas começam"
-      >
-        {([true, false] as const).map((c) => (
-          <button
-            key={String(c)}
-            type="button"
-            aria-pressed={credito === c}
-            onClick={() =>
-              loja.definirAjuste(
-                CHAVE_DO_PAGAMENTO_PADRAO,
-                c ? "credito" : "debito",
-              )
-            }
-            className={`min-h-[44px] flex-1 rounded-full text-[14.5px] shadow-baixa ${
-              credito === c
-                ? "bg-heroi font-semibold text-heroi-tinta"
-                : "bg-cartao text-tinta"
-            }`}
-          >
-            {c ? "Crédito" : "Débito / Pix"}
-          </button>
-        ))}
-      </div>
-      <p className="mt-2 text-[13px] leading-snug text-fosco">
-        Vale para os botões do Gastei e para o + Diário. Em cada gasto dá para
-        trocar.
-      </p>
-    </section>
   );
 }
 

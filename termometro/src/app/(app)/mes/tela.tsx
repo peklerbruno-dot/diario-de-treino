@@ -423,13 +423,13 @@ function Rodape({ mes }: { mes: MesCalculado }) {
         <Linha rotulo="Entradas">
           <Dinheiro cents={t.entradasCents} papel="entrada" />
         </Linha>
-        <Linha rotulo="Saídas">
+        <Linha rotulo="Débito/Pix" detalhe="contas, Pix e débito">
           <Dinheiro cents={t.saidasCents} papel="saida" />
         </Linha>
         <Linha rotulo="Diário">
           <Dinheiro cents={t.diarioCents} papel="diario" />
         </Linha>
-        <Linha rotulo="Saída total" detalhe="saídas + diário">
+        <Linha rotulo="Saiu no total" detalhe="débito/Pix + diário">
           <span className="tabular text-[15px]">
             {comCifrao(t.saidaTotalCents)}
           </span>

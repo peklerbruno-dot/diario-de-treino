@@ -224,7 +224,7 @@ function Formulario({
               type="button"
               aria-pressed={tipo === t}
               onClick={() => setTipo(t)}
-              className={`min-h-[38px] flex-1 rounded-full text-[13.5px] ${
+              className={`min-h-[44px] flex-1 rounded-full text-[13.5px] ${
                 tipo === t
                   ? "bg-saldo font-medium text-white"
                   : "bg-papel text-grafite"
@@ -246,7 +246,7 @@ function Formulario({
                 type="button"
                 aria-pressed={escolhida === c.id}
                 onClick={() => setCategoriaId(escolhida === c.id ? null : c.id)}
-                className={`min-h-[34px] rounded-full px-3.5 text-[13.5px] ${
+                className={`min-h-[44px] rounded-full px-3.5 text-[13.5px] ${
                   escolhida === c.id
                     ? "bg-saldo font-medium text-white"
                     : "bg-papel text-grafite"
