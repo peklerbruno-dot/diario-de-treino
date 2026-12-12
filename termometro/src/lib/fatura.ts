@@ -1,4 +1,4 @@
-import { diasNoMes, montarData, partesDaData } from "./datas";
+import { diasNoMes, montarData, partesDaData, somarDias } from "./datas";
 import type { Lancamento } from "./tipos";
 
 /**
@@ -98,6 +98,20 @@ export const NOTA_DA_FATURA = "Fatura do cartão";
  */
 export const APAGADA_PELO_APP = "fatura-vazia";
 
+/**
+ * Marca (em `fixoId`) a saída prevista da fatura que a pessoa acertou à mão —
+ * o valor do banco, outro dia. O app deixa de recalcular essa: o que a pessoa
+ * digitou vale mais do que a soma das compras.
+ */
+export const FATURA_AJUSTADA = "fatura-ajustada";
+
+/**
+ * Depois de tantos dias do vencimento, uma fatura sem pagamento lançado é
+ * tratada como paga: quase sempre o banco a cobrou e ninguém avisou o app, e
+ * deixá-la "esperando o pagamento" para sempre enche a tela de dívidas velhas.
+ */
+const DIAS_ATE_CONSIDERAR_PAGA = 45;
+
 const vivo = (l: Lancamento) => !l.apagadoEm;
 export const ehCompraNoCredito = (l: Lancamento) =>
   vivo(l) && !!l.credito && l.tipo === "DIARIO" && !l.previsto;
@@ -142,11 +156,13 @@ export function faturasDoCartao(
         ...ciclo,
         compras,
         totalCents: compras.reduce((t, c) => t + c.valorCents, 0),
-        estado: pagas.has(idDaSaidaDaFatura(ciclo.id, usuarioId))
-          ? "paga"
-          : hoje < ciclo.fechamento
-            ? "aberta"
-            : "fechada",
+        estado:
+          pagas.has(idDaSaidaDaFatura(ciclo.id, usuarioId)) ||
+          somarDias(ciclo.vencimento, DIAS_ATE_CONSIDERAR_PAGA) < hoje
+            ? "paga"
+            : hoje < ciclo.fechamento
+              ? "aberta"
+              : "fechada",
       };
     })
     .sort((a, b) => b.vencimento.localeCompare(a.vencimento));
@@ -184,6 +200,8 @@ export function planoDaFatura(
     const atual = porId.get(id);
     if (atual && atual.apagadoEm && atual.fixoId !== APAGADA_PELO_APP) continue; // a pessoa a apagou
     if (atual && !atual.apagadoEm && !atual.previsto) continue; // já paga
+    // A pessoa acertou o valor ou o dia: não é o app que o desfaz.
+    if (atual && !atual.apagadoEm && atual.fixoId === FATURA_AJUSTADA) continue;
     if (
       atual &&
       !atual.apagadoEm &&
@@ -286,11 +304,11 @@ export function faturaPorDia(
     const ciclo = cicloDaCompra(c.data, cartao);
     return {
       de: c.data,
-      // A fatura só sai da lista quando sai da conta: na data da saída dela,
-      // prevista ou paga. Sem saída viva (a pessoa a apagou, ou pagou por fora),
-      // ela continua devida — soltar a fatura sem a conta cair era mostrar uma
-      // sobra que não existe.
-      ate: saidas.get(idDaSaidaDaFatura(ciclo.id, usuarioId)) ?? "9999-12-31",
+      // Sai na data da saída dela, prevista ou paga. Sem saída viva (a pessoa a
+      // apagou: "já cuidei disso"), vale o vencimento — uma fatura velha nunca
+      // fica devida para sempre só porque o app não viu o pagamento.
+      ate:
+        saidas.get(idDaSaidaDaFatura(ciclo.id, usuarioId)) ?? ciclo.vencimento,
       valor: c.valorCents,
     };
   });

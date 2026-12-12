@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aindaNaFatura,
+  FATURA_AJUSTADA,
   faturaPorDia,
   cicloDaCompra,
   nasceNoCredito,
@@ -297,16 +298,15 @@ describe("faturaPorDia", () => {
     expect(r[1]).toEqual({ faturaCents: 0, livreCents: 7000 });
   });
 
-  it("sem saída da fatura, ela continua devida: não some sem a conta cair", () => {
+  it("sem saída viva, a fatura sai no vencimento: nunca fica devida para sempre", () => {
     const lancs = [compra("a", "2026-11-20", 3000)];
     const r = faturaPorDia(
-      ["2026-12-04", "2026-12-06", "2027-01-20"],
+      ["2026-12-04", "2026-12-05", "2027-01-20"],
       [10000, 10000, 10000],
       lancs,
       cartao,
     );
-    expect(r.map((d) => d.faturaCents)).toEqual([3000, 3000, 3000]);
-    expect(r.map((d) => d.livreCents)).toEqual([7000, 7000, 7000]);
+    expect(r.map((d) => d.faturaCents)).toEqual([3000, 0, 0]);
   });
 
   it("pagar antes do vencimento tira da fatura na data do pagamento", () => {
@@ -337,5 +337,72 @@ describe("faturaPorDia", () => {
       cartao,
     );
     expect(r.map((d) => d.faturaCents)).toEqual([1000, 1000, 2000]);
+  });
+});
+
+describe("o que o app não desfaz", () => {
+  const cartao: Cartao = { fechaDia: 25, venceDia: 5 };
+  const c = (id: string, data: string, valorCents: number): Lancamento =>
+    ({
+      id,
+      data,
+      tipo: "DIARIO",
+      valorCents,
+      credito: true,
+      previsto: false,
+      apagadoEm: null,
+    }) as unknown as Lancamento;
+
+  it("a saída da fatura acertada à mão não é recalculada", () => {
+    const acertada = {
+      id: "fatura-2026-11",
+      data: "2026-12-07",
+      tipo: "SAIDA",
+      valorCents: 99900,
+      previsto: true,
+      fixoId: FATURA_AJUSTADA,
+      apagadoEm: null,
+    } as unknown as Lancamento;
+    const plano = planoDaFatura(
+      [c("a", "2026-11-20", 3000), acertada],
+      cartao,
+      "2026-12-01T00:00:00Z",
+    );
+    expect(plano.salvar).toEqual([]);
+  });
+
+  it("a que o app escreveu acompanha as compras", () => {
+    const doApp = {
+      id: "fatura-2026-11",
+      data: "2026-12-05",
+      tipo: "SAIDA",
+      valorCents: 3000,
+      previsto: true,
+      fixoId: null,
+      apagadoEm: null,
+    } as unknown as Lancamento;
+    const plano = planoDaFatura(
+      [c("a", "2026-11-20", 3000), c("b", "2026-11-21", 500), doApp],
+      cartao,
+      "2026-12-01T00:00:00Z",
+    );
+    expect(plano.salvar).toHaveLength(1);
+    expect(plano.salvar[0].valorCents).toBe(3500);
+  });
+
+  it("uma fatura sem pagamento lançado, muito depois do vencimento, conta como paga", () => {
+    const faturas = faturasDoCartao(
+      [c("a", "2026-09-20", 3000)],
+      cartao,
+      "2026-12-12",
+    );
+    expect(faturas[0].estado).toBe("paga");
+    // Recente, ainda está esperando.
+    const recente = faturasDoCartao(
+      [c("a", "2026-11-20", 3000)],
+      cartao,
+      "2026-12-12",
+    );
+    expect(recente[0].estado).toBe("fechada");
   });
 });

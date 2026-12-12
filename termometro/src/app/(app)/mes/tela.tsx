@@ -15,6 +15,7 @@ import {
   Titulo,
 } from "@/componentes/pecas";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
+import { Vencidos } from "@/componentes/vencidos";
 import { useAnoCalculado, useEstado } from "@/componentes/usar-loja";
 import type { DiaCalculado, MesCalculado } from "@/lib/calculo";
 import {
@@ -114,6 +115,7 @@ export function TelaDoMes() {
           olhar junto com elas, não depois delas. */}
       <div className="mt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_352px] lg:items-start lg:gap-6">
         <div>
+          <Vencidos agora={agora} />
           {visao === "lista" ? (
             <ListaDeDias
               mes={doMes}

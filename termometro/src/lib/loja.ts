@@ -24,6 +24,7 @@ import { previstoParaConfirmar } from "./conciliar";
 import { reajustarPrevistos } from "./previsao-do-fixo";
 import {
   APAGADA_PELO_APP,
+  FATURA_AJUSTADA,
   CHAVE_DO_CARTAO,
   CHAVE_DO_PAGAMENTO_PADRAO,
   nasceNoCredito,
@@ -323,6 +324,11 @@ export class Loja {
       atualizadoEm: agora(),
       apagadoEm: null,
     };
+    // Mexer na saída prevista de uma fatura é acertá-la à mão: o app passa a
+    // respeitar o valor e o dia, em vez de recalcular por cima na próxima vez.
+    if (id.startsWith("fatura-") && l.previsto && !l.apagadoEm) {
+      l.fixoId = FATURA_AJUSTADA;
+    }
     this.publicar({ lancamentos: { ...this.estado.lancamentos, [id]: l } });
     this.marcarPendente(`l:${id}`);
     // Compra no crédito nova, mudada ou que deixou de ser: a fatura acompanha.
