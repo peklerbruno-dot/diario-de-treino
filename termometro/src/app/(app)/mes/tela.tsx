@@ -18,6 +18,7 @@ import {
 } from "@/componentes/pecas";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
 import { LembreteDeConferencia } from "@/componentes/conferir-com-o-banco";
+import { LembreteDoFaturamento } from "@/componentes/confirmar-faturamento";
 import { Vencidos } from "@/componentes/vencidos";
 import { useAnoCalculado, useEstado } from "@/componentes/usar-loja";
 import type { DiaCalculado, MesCalculado } from "@/lib/calculo";
@@ -141,6 +142,7 @@ export function TelaDoMes() {
         <div>
           <Vencidos agora={agora} />
           <LembreteDeConferencia agora={agora} />
+          <LembreteDoFaturamento agora={agora} />
           {visao === "lista" ? (
             <ListaDeDias
               mes={doMes}
@@ -249,7 +251,8 @@ function ListaDeDias({
 
   const t = mes.totais;
   const ultimo = faturas ? faturas[faturas.length - 1] : null;
-  const cab = "pb-2 pl-1 text-right text-[0.6875rem] font-medium";
+  const cab =
+    "sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-1 text-right text-[0.6875rem] font-medium";
   // Com cartão, "Déb/Pix" é tudo o que saiu da conta (contas, Pix, débito) e
   // "Diário" é o que foi no cartão. Sem cartão, são as duas colunas de sempre.
   const debitoDoDia = (d: DiaCalculado) =>
@@ -263,10 +266,10 @@ function ListaDeDias({
     <>
       {/* Rola de lado quando não cabe: em 320px a última coluna ficava cortada
           fora da tela, sem nenhum jeito de alcançá-la. */}
-      <div className="fileira overflow-y-hidden rounded-cartao bg-cartao px-2 pb-1 pt-2.5 shadow-cartao">
+      <div className="overflow-clip rounded-cartao bg-cartao pb-1 shadow-cartao">
         {/* Larguras em proporção, e não conforme o conteúdo: deixada solta, a
             coluna do dia engolia toda a sobra numa tela de computador. */}
-        <table className="tabular w-full min-w-[340px] table-fixed border-collapse">
+        <table className="tabular w-full table-fixed border-separate border-spacing-0">
           <colgroup>
             {["w-[21%]", "w-[19%]", "w-[19%]", "w-[18%]", "w-[23%]"].map(
               (w) => (
@@ -278,7 +281,7 @@ function ListaDeDias({
             <tr className="uppercase tracking-wide text-fosco">
               <th
                 scope="col"
-                className="pb-2 pl-1.5 text-left text-[0.6875rem] font-medium"
+                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
               >
                 Dia
               </th>
@@ -293,7 +296,7 @@ function ListaDeDias({
               </th>
               <th
                 scope="col"
-                className="pb-2 pl-1 pr-1.5 text-right text-[0.6875rem] font-medium"
+                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-1 pr-3.5 text-right text-[0.6875rem] font-medium"
               >
                 {comCartao ? "Conta" : "Saldo"}
               </th>
@@ -321,7 +324,7 @@ function ListaDeDias({
                   onClick={() => aoAbrirDia(dia)}
                   className="cursor-pointer hover:bg-papel"
                 >
-                  <td className="py-[3px] pl-1.5 pr-0.5">
+                  <td className="py-[3px] pl-3.5 pr-0.5">
                     <button
                       type="button"
                       aria-label={`${ehHoje ? "Hoje, dia" : "Dia"} ${dia.dia}, ${nomeDoDiaDaSemana(
@@ -364,7 +367,7 @@ function ListaDeDias({
                     classe={comCartao ? "text-grafite" : "text-diario"}
                     fraco={futuro}
                   />
-                  <td className="py-[3px] pl-1 pr-1.5">
+                  <td className="py-[3px] pl-1 pr-3.5">
                     <span
                       className={`block w-full rounded-[8px] px-1 py-1 text-right text-[0.7812rem] font-semibold ${cor}`}
                     >
@@ -377,11 +380,11 @@ function ListaDeDias({
           </tbody>
           {/* O total, colado na tabela: a soma de cada coluna e, com cartão, a
               fatura e a sobra — os números que se procura ao fim de olhar os dias. */}
-          <tfoot className="border-t-2 border-regua">
+          <tfoot>
             <tr className="font-semibold">
               <th
                 scope="row"
-                className="py-2 pl-1.5 text-left text-[0.7812rem] font-semibold"
+                className="border-t-2 border-regua py-2 pl-3.5 text-left text-[0.7812rem] font-semibold"
               >
                 Total
               </th>
@@ -394,6 +397,7 @@ function ListaDeDias({
               <TotalDaColuna
                 cents={t.saldoFechamentoCents}
                 classe="text-tinta"
+                ultimo
               />
             </tr>
             {comCartao && ultimo && (
@@ -402,7 +406,7 @@ function ListaDeDias({
                   <th
                     scope="row"
                     colSpan={3}
-                    className="pb-1 pl-1.5 text-left text-[0.8438rem] font-semibold"
+                    className="pb-1 pl-3.5 text-left text-[0.8438rem] font-semibold"
                   >
                     Fatura do cartão
                     {vencimento && (
@@ -413,7 +417,7 @@ function ListaDeDias({
                   </th>
                   <td
                     colSpan={2}
-                    className="pb-1 pr-1.5 text-right text-[1rem] font-bold"
+                    className="pb-1 pr-3.5 text-right text-[1rem] font-bold"
                   >
                     {comCifrao(ultimo.faturaCents)}
                   </td>
@@ -422,13 +426,13 @@ function ListaDeDias({
                   <th
                     scope="row"
                     colSpan={3}
-                    className="pb-2 pl-1.5 text-left text-[0.7812rem] font-normal text-fosco"
+                    className="pb-2 pl-3.5 text-left text-[0.7812rem] font-normal text-fosco"
                   >
                     Sobra, depois de pagar a fatura
                   </th>
                   <td
                     colSpan={2}
-                    className="pb-2 pr-1.5 text-right text-[0.8438rem] font-semibold text-grafite"
+                    className="pb-2 pr-3.5 text-right text-[0.8438rem] font-semibold text-grafite"
                   >
                     {comCifrao(ultimo.livreCents)}
                   </td>
@@ -438,13 +442,13 @@ function ListaDeDias({
                     <th
                       scope="row"
                       colSpan={3}
-                      className="pb-2 pl-1.5 text-left text-[0.7812rem] font-normal text-fosco"
+                      className="pb-2 pl-3.5 text-left text-[0.7812rem] font-normal text-fosco"
                     >
                       Limite livre do cartão
                     </th>
                     <td
                       colSpan={2}
-                      className="pb-2 pr-1.5 text-right text-[0.8438rem] font-semibold text-grafite"
+                      className="pb-2 pr-3.5 text-right text-[0.8438rem] font-semibold text-grafite"
                     >
                       {comCifrao(limiteLivreCents)}
                     </td>
@@ -468,10 +472,20 @@ function ListaDeDias({
   );
 }
 
-function TotalDaColuna({ cents, classe }: { cents: number; classe: string }) {
+function TotalDaColuna({
+  cents,
+  classe,
+  ultimo = false,
+}: {
+  cents: number;
+  classe: string;
+  ultimo?: boolean;
+}) {
   return (
     <td
-      className={`whitespace-nowrap py-2 pl-1 pr-0.5 text-right text-[0.7812rem] ${classe}`}
+      className={`whitespace-nowrap border-t-2 border-regua py-2 pl-1 text-right text-[0.7812rem] ${
+        ultimo ? "pr-3.5" : "pr-0.5"
+      } ${classe}`}
     >
       {emReais(cents)}
     </td>

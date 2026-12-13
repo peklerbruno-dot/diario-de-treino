@@ -18,9 +18,21 @@ import {
   lerCategorias,
   type Categoria,
 } from "./categorias";
-import { hoje as dataDeHoje, somarDias } from "./datas";
+import { hoje as dataDeHoje, mesesDepois, somarDias } from "./datas";
 import { aoReal, comCifrao } from "./dinheiro";
 import { previstoParaConfirmar } from "./conciliar";
+import {
+  APAGADA_PELO_APP_IMPOSTO,
+  CHAVE_DOS_IMPOSTOS,
+  IMPOSTO_AJUSTADO,
+  chaveDoFaturamento,
+  escreverConfigDosImpostos,
+  guiasDosImpostos,
+  lerConfigDosImpostos,
+  planoDosImpostos,
+  prefixoDoFaturamento,
+  type ConfigDosImpostos,
+} from "./impostos";
 import { reajustarPrevistos } from "./previsao-do-fixo";
 import {
   APAGADA_PELO_APP,
@@ -330,21 +342,24 @@ export class Loja {
     // respeitar o valor e o dia, em vez de recalcular por cima na próxima vez.
     // Só quando valor ou dia mudaram de fato: abrir e salvar sem mexer, ou
     // desfazer um apagar, não é acertar nada (e preservaria a marca antiga).
-    if (
-      id.startsWith("fatura-") &&
-      l.previsto &&
-      anterior &&
-      !anterior.apagadoEm &&
-      anterior.previsto &&
-      (anterior.valorCents !== l.valorCents || anterior.data !== l.data)
-    ) {
-      l.fixoId = FATURA_AJUSTADA;
-    } else if (
-      id.startsWith("fatura-") &&
-      l.previsto &&
-      anterior?.fixoId === FATURA_AJUSTADA
-    ) {
-      l.fixoId = FATURA_AJUSTADA;
+    // Vale para a saída prevista da fatura e para as guias de imposto: o que a
+    // pessoa acertou à mão o app não recalcula por cima.
+    const marca = id.startsWith("fatura-")
+      ? FATURA_AJUSTADA
+      : id.startsWith("imposto-")
+        ? IMPOSTO_AJUSTADO
+        : null;
+    if (marca && l.previsto) {
+      if (
+        anterior &&
+        !anterior.apagadoEm &&
+        anterior.previsto &&
+        (anterior.valorCents !== l.valorCents || anterior.data !== l.data)
+      ) {
+        l.fixoId = marca;
+      } else if (anterior?.fixoId === marca) {
+        l.fixoId = marca;
+      }
     }
     this.publicar({ lancamentos: { ...this.estado.lancamentos, [id]: l } });
     this.marcarPendente(`l:${id}`);
@@ -472,6 +487,70 @@ export class Loja {
       fixoId: null,
     });
     this.registrarConferencia();
+  }
+
+  /**
+   * Mantém as guias de imposto previstas em dia com a configuração e com os
+   * faturamentos confirmados. Como `ajustarFatura`: só depois da primeira
+   * sincronização, e sem desfazer o que a pessoa apagou ou acertou à mão.
+   */
+  atualizarImpostos() {
+    if (!this.estado.sincronizou) return;
+    const config = lerConfigDosImpostos(
+      this.estado.ajustes[CHAVE_DOS_IMPOSTOS]?.valor,
+    );
+    if (!config) return;
+    const hojeStr = dataDeHoje();
+    const confirmados: Record<string, number> = {};
+    for (const [chave, a] of Object.entries(this.estado.ajustes)) {
+      if (!chave.startsWith(prefixoDoFaturamento)) continue;
+      const n = Number(a.valor);
+      if (Number.isFinite(n) && n > 0)
+        confirmados[chave.slice(prefixoDoFaturamento.length)] = n;
+    }
+    const quando = agora();
+    const plano = planoDosImpostos({
+      existentes: Object.values(this.estado.lancamentos),
+      guias: guiasDosImpostos({
+        config,
+        confirmados,
+        de: hojeStr,
+        ate: mesesDepois(hojeStr, 12),
+      }),
+      agora: quando,
+      hoje: hojeStr,
+      usuarioId: this.estado.usuario?.id ?? "dono",
+    });
+    if (plano.salvar.length === 0 && plano.apagar.length === 0) return;
+
+    const lancamentos = { ...this.estado.lancamentos };
+    const pendentes = new Set(this.estado.pendentes);
+    for (const l of plano.salvar) {
+      lancamentos[l.id] = { ...l, valorCents: aoReal(l.valorCents) };
+      pendentes.add(`l:${l.id}`);
+    }
+    for (const id of plano.apagar) {
+      const atual = lancamentos[id];
+      if (!atual) continue;
+      lancamentos[id] = {
+        ...atual,
+        fixoId: APAGADA_PELO_APP_IMPOSTO,
+        apagadoEm: quando,
+        atualizadoEm: quando,
+      };
+      pendentes.add(`l:${id}`);
+    }
+    this.publicar({ lancamentos, pendentes: [...pendentes] });
+    this.agendarEnvio();
+  }
+
+  salvarImpostos(config: ConfigDosImpostos) {
+    this.definirAjuste(CHAVE_DOS_IMPOSTOS, escreverConfigDosImpostos(config));
+  }
+
+  /** O faturamento real de um mês ("AAAA-MM"): o DAS do mês seguinte passa a ser exato. */
+  confirmarFaturamento(competencia: string, cents: number) {
+    this.definirAjuste(chaveDoFaturamento(competencia), String(aoReal(cents)));
   }
 
   /** Marca hoje como o dia em que a fatura foi conferida com o banco. */
@@ -689,6 +768,12 @@ export class Loja {
     this.marcarPendente(`a:${chave}`);
     // Cadastrar (ou mudar) o cartão muda as faturas de todas as compras no crédito.
     if (chave === CHAVE_DO_CARTAO) this.ajustarFatura();
+    if (
+      chave === CHAVE_DOS_IMPOSTOS ||
+      chave.startsWith(prefixoDoFaturamento)
+    ) {
+      this.atualizarImpostos();
+    }
   }
 
   /** Apaga tudo deste aparelho e do servidor. Só a tela de Ajustes chama. */
@@ -916,6 +1001,7 @@ export class Loja {
       // Compras no crédito feitas por outro aparelho (ou pela notificação do
       // banco) chegam aqui: a fatura delas é escrita agora.
       this.ajustarFatura();
+      this.atualizarImpostos();
     } catch (erro) {
       const semRede =
         typeof navigator !== "undefined" && navigator.onLine === false;

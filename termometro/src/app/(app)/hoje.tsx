@@ -41,6 +41,7 @@ import {
 import Link from "next/link";
 import { useEstado } from "@/componentes/usar-loja";
 import { LembreteDeConferencia } from "@/componentes/conferir-com-o-banco";
+import { LembreteDoFaturamento } from "@/componentes/confirmar-faturamento";
 import { Vencidos } from "@/componentes/vencidos";
 import {
   faturaPorDia,
@@ -199,6 +200,7 @@ export function TelaDeHoje() {
         <section className="mt-6 lg:mt-4">
           <Vencidos agora={agora} />
           <LembreteDeConferencia agora={agora} />
+          <LembreteDoFaturamento agora={agora} />
 
           <Subtitulo className="mb-2">Lançado hoje</Subtitulo>
           {doDia.lancamentos.length === 0 ? (

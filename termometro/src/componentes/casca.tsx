@@ -74,6 +74,7 @@ const DESTINOS = [
 const GUARDADAS_POR_MAIS = [
   "/mais",
   "/agenda",
+  "/impostos",
   "/buscar",
   "/ano",
   "/fixos",
