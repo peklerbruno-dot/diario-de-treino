@@ -39,6 +39,12 @@ const DESTINOS = [
     descricao: "Tudo o que está marcado daqui para a frente, mês a mês.",
   },
   {
+    href: "/impostos",
+    Icone: IconeFixos,
+    titulo: "Impostos da empresa",
+    descricao: "DAS, DARF e taxa anual: a previsão e o faturamento do mês.",
+  },
+  {
     href: "/fixos",
     Icone: IconeFixos,
     titulo: "Fixos",
