@@ -120,13 +120,22 @@ export function FolhaDoDia({
       </div>
 
       <div className="mt-4 flex gap-2">
-        <Botao onClick={() => setNovo("ENTRADA")} className="flex-1">
+        <Botao
+          onClick={() => setNovo("ENTRADA")}
+          className="flex-1 whitespace-nowrap !px-2"
+        >
           + Entrada
         </Botao>
-        <Botao onClick={() => setNovo("SAIDA")} className="flex-1">
+        <Botao
+          onClick={() => setNovo("SAIDA")}
+          className="flex-1 whitespace-nowrap !px-2"
+        >
           + Débito/Pix
         </Botao>
-        <Botao onClick={() => setNovo("DIARIO")} className="flex-1">
+        <Botao
+          onClick={() => setNovo("DIARIO")}
+          className="flex-1 whitespace-nowrap !px-2"
+        >
           + Diário
         </Botao>
       </div>

@@ -28,6 +28,11 @@ export interface TotaisPorCategoria {
 
 const SEM = "__sem__";
 
+/** A saída que paga a fatura do cartão: a do app ou uma lançada à mão como "Fatura". */
+export const ehPagamentoDeFatura = (l: Lancamento): boolean =>
+  l.tipo === "SAIDA" &&
+  (l.id.startsWith("fatura-") || l.categoria === "fatura");
+
 /**
  * Agrupa por categoria, de maior para menor.
  *
@@ -45,15 +50,22 @@ export function totaisPorCategoria(
   tipo: Tipo,
   /** Com a data de hoje, a estimativa do diário de hoje e de antes não entra. */
   hoje?: string,
+  /**
+   * Com o cartão cadastrado, as compras no crédito já estão no Diário: o
+   * pagamento da fatura, no Débito/Pix, seria o mesmo dinheiro contado de novo.
+   */
+  semPagamentoDeFatura = false,
 ): TotaisPorCategoria {
   const soma = new Map<string, { centavos: number; quantos: number }>();
   let total = 0;
   // O previsto do diário que um gasto real já substituiu não entra: seria o
   // mesmo dia contado duas vezes.
-  const substituidos = tipo === "DIARIO" ? previstosSubstituidos(lancamentos, hoje) : null;
+  const substituidos =
+    tipo === "DIARIO" ? previstosSubstituidos(lancamentos, hoje) : null;
 
   for (const l of lancamentos) {
     if (l.tipo !== tipo || l.apagadoEm) continue;
+    if (semPagamentoDeFatura && ehPagamentoDeFatura(l)) continue;
     if (substituidos?.has(l.id)) continue;
     const chave = l.categoria || SEM;
     const atual = soma.get(chave) ?? { centavos: 0, quantos: 0 };
@@ -76,7 +88,9 @@ export function totaisPorCategoria(
 
   // Do maior para o menor: é onde está o dinheiro que a pessoa veio ver. Empate
   // desempata pelo nome, para a lista não dançar a cada recálculo.
-  lista.sort((a, b) => b.centavos - a.centavos || a.nome.localeCompare(b.nome, "pt-BR"));
+  lista.sort(
+    (a, b) => b.centavos - a.centavos || a.nome.localeCompare(b.nome, "pt-BR"),
+  );
 
   return { tipo, totalCents: total, categorias: lista };
 }
@@ -87,6 +101,7 @@ export function doPeriodo(
   ano: number,
   mes: number | null,
 ): Lancamento[] {
-  const prefixo = mes === null ? `${ano}-` : `${ano}-${String(mes).padStart(2, "0")}-`;
+  const prefixo =
+    mes === null ? `${ano}-` : `${ano}-${String(mes).padStart(2, "0")}-`;
   return lancamentos.filter((l) => l.data.startsWith(prefixo));
 }

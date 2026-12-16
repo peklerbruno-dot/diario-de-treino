@@ -37,6 +37,7 @@ import { reajustarPrevistos } from "./previsao-do-fixo";
 import {
   APAGADA_PELO_APP,
   FATURA_AJUSTADA,
+  faturasDebitadas,
   CHAVE_DA_CONFERENCIA,
   DIAS_ENTRE_CONFERENCIAS,
   CHAVE_DO_CARTAO,
@@ -388,7 +389,13 @@ export class Loja {
       this.estado.usuario?.id ?? "dono",
       dataDeHoje(),
     );
-    if (plano.salvar.length === 0 && plano.apagar.length === 0) return;
+    if (
+      plano.salvar.length === 0 &&
+      plano.apagar.length === 0 &&
+      !cartao.debitoAutomatico
+    ) {
+      return;
+    }
 
     const lancamentos = { ...this.estado.lancamentos };
     const pendentes = new Set(this.estado.pendentes);
@@ -406,6 +413,25 @@ export class Loja {
         atualizadoEm: quando,
       };
       pendentes.add(`l:${id}`);
+    }
+    // Débito automático: a fatura cujo vencimento chegou está paga.
+    const debitadas = cartao.debitoAutomatico
+      ? faturasDebitadas(Object.values(lancamentos), dataDeHoje())
+      : [];
+    for (const id of debitadas) {
+      lancamentos[id] = {
+        ...lancamentos[id],
+        previsto: false,
+        atualizadoEm: quando,
+      };
+      pendentes.add(`l:${id}`);
+    }
+    if (
+      plano.salvar.length === 0 &&
+      plano.apagar.length === 0 &&
+      debitadas.length === 0
+    ) {
+      return;
     }
     this.publicar({ lancamentos, pendentes: [...pendentes] });
     this.agendarEnvio();
