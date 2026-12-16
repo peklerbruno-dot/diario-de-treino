@@ -33,15 +33,14 @@ function decifrar(guardado: string): string | null {
   }
 }
 
-const cache = new Map<string, { valor: string | null; ate: number }>();
-
+/**
+ * Sem cache de propósito: o Next empacota as ações e as páginas em pedaços
+ * separados, e um cache no módulo deixaria a tela de entrada sem ver, por um
+ * minuto, o que o dono acabou de salvar. É uma consulta pequena por pedido.
+ */
 async function ler(chave: string): Promise<string | null> {
-  const c = cache.get(chave);
-  if (c && c.ate > Date.now()) return c.valor;
   const linha = await bd.configuracao.findUnique({ where: { chave } });
-  const valor = linha ? decifrar(linha.valor) : null;
-  cache.set(chave, { valor, ate: Date.now() + 60_000 });
-  return valor;
+  return linha ? decifrar(linha.valor) : null;
 }
 
 async function gravar(chave: string, valor: string | null): Promise<void> {
@@ -51,7 +50,6 @@ async function gravar(chave: string, valor: string | null): Promise<void> {
   } else {
     await bd.configuracao.deleteMany({ where: { chave } });
   }
-  cache.delete(chave);
 }
 
 // --- Gemini -----------------------------------------------------------------

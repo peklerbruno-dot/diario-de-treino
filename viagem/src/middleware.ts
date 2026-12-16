@@ -10,12 +10,12 @@ export function middleware(pedido: NextRequest) {
     pathname === "/entrar" ||
     pathname === "/criar-conta" ||
     pathname.startsWith("/convite/") ||
+    pathname.startsWith("/api/auth/") ||
     pathname.startsWith("/_next");
 
   if (!pedido.cookies.has("viagem_sessao") && !publica) {
     const url = pedido.nextUrl.clone();
     url.pathname = "/entrar";
-    // Volta para onde ia depois de entrar — importa no "compartilhar" do Android.
     url.search = pathname === "/" ? "" : `?volta=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(url);
   }
@@ -23,6 +23,6 @@ export function middleware(pedido: NextRequest) {
 }
 
 export const config = {
-  // O atalho do iPhone entra pela chave própria, sem cookie.
-  matcher: ["/((?!api/atalho|api/saude|api/cron|manifest.webmanifest|sw.js|offline.html|icone-|apple-touch-icon|favicon).*)"],
+  // As rotas de API respondem com o próprio erro (a fila sem internet precisa de 401, não de um redirecionamento).
+  matcher: ["/((?!api/g|api/cron|api/saude|manifest.webmanifest|sw.js|offline.html|icone-|apple-touch-icon|favicon).*)"],
 };

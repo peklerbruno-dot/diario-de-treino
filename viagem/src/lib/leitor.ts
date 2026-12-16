@@ -52,7 +52,7 @@ export type Recibo = { descricao: string; valor: number; moeda: string; data: st
 export async function lerRecibo(imagem: Part, hoje: string): Promise<Recibo> {
   const j = (await gerarJson(
     [imagem],
-    `Você lê a foto de uma conta, nota fiscal, recibo ou comprovante de pagamento de uma viagem (em qualquer país).
+    `Você lê a foto de uma conta, nota fiscal, recibo ou comprovante de pagamento (de qualquer país).
 Devolva:
 - descricao: o nome do estabelecimento, ou o que foi comprado, curto (ex.: "Contramar", "Uber aeroporto", "Oxxo").
 - total: o TOTAL efetivamente pago, incluindo gorjeta (propina) se estiver somada. Número com ponto decimal.

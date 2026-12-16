@@ -1,4 +1,5 @@
 import "server-only";
+import type { Prisma } from "@prisma/client";
 import { bd } from "./bd";
 import { novoId } from "./ids";
 import { ehData, hoje, curta } from "./datas";
@@ -108,12 +109,12 @@ export async function gravarDespesa(
     throw e;
   }
 
-  let recibo: { mime: string; dados: Buffer } | null = null;
+  let recibo: { mime: string; dados: Uint8Array<ArrayBuffer> } | null = null;
   const reciboBruto = texto("recibo");
   if (reciboBruto) {
     const m = reciboBruto.match(RECIBO);
     if (!m) return { erro: "A foto do recibo veio num formato estranho. Tente de novo." };
-    const dados = Buffer.from(m[2], "base64");
+    const dados = new Uint8Array(Buffer.from(m[2], "base64"));
     if (dados.length > RECIBO_MAXIMO) return { erro: "A foto do recibo ficou grande demais. Tente de novo." };
     recibo = { mime: m[1], dados };
   }
@@ -137,16 +138,14 @@ export async function gravarDespesa(
       include: { pagadores: true, partes: true },
     });
     if (!antes) return { erro: "Essa despesa não existe mais." };
-    await bd.$transaction([
+    const operacoes: Prisma.PrismaPromise<unknown>[] = [
       bd.pagadorDespesa.deleteMany({ where: { despesaId } }),
       bd.parteDespesa.deleteMany({ where: { despesaId } }),
       bd.despesa.update({ where: { id: despesaId }, data: { ...campos, ...linhas, atualizadoEm: new Date() } }),
-      ...(recibo
-        ? [bd.recibo.upsert({ where: { despesaId }, create: { despesaId, ...recibo }, update: { ...recibo, criadoEm: new Date() } })]
-        : texto("removerRecibo") === "sim"
-          ? [bd.recibo.deleteMany({ where: { despesaId } })]
-          : []),
-    ]);
+    ];
+    if (recibo) operacoes.push(bd.recibo.upsert({ where: { despesaId }, create: { despesaId, ...recibo }, update: { ...recibo, criadoEm: new Date() } }));
+    else if (texto("removerRecibo") === "sim") operacoes.push(bd.recibo.deleteMany({ where: { despesaId } }));
+    await bd.$transaction(operacoes);
 
     const mudou = descreverMudancas(antes, { ...campos, pagadores, partes }, nomeDe);
     const efeitoAntes = efeitos({ valor: antes.valor, cambio: antes.cambio, pagadores: antes.pagadores, partes: antes.partes });
@@ -268,7 +267,9 @@ function descreverMudancas(
   if (antes.data !== depois.data) m.push(`data ${curta(antes.data)} → ${curta(depois.data)}`);
   if (antes.categoria !== depois.categoria) m.push(`categoria ${infoCategoriaDeDespesa(depois.categoria).nome.toLowerCase()}`);
   const chave = (xs: Entrada[]) => xs.map((x) => `${x.membroId}:${x.valor}`).sort().join("|");
-  if (chave(antes.pagadores) !== chave(depois.pagadores)) {
+  // Quem pagou mudou só se mudaram as pessoas — o valor de cada um acompanha o total.
+  const quem = (xs: Entrada[]) => xs.map((x) => x.membroId).sort().join("|");
+  if (quem(antes.pagadores) !== quem(depois.pagadores)) {
     m.push(`quem pagou: ${depois.pagadores.map((p) => nomeDe(p.membroId)).join(" e ")}`);
   }
   if (chave(antes.partes) !== chave(depois.partes) && antes.valor === depois.valor) m.push("a divisão");

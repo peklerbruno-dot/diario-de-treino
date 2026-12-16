@@ -69,8 +69,8 @@ export function AtivarAvisos({ chavePublica }: { chavePublica: string }) {
         No iPhone, os avisos só funcionam com o app instalado: abra no Safari → Compartilhar → <strong>Adicionar à Tela de Início</strong>, entre pelo ícone e volte aqui.
       </>
     ),
-    negado: "Os avisos foram bloqueados neste aparelho. No iPhone: Ajustes → Notificações → Viagem → Permitir.",
-    desligado: "Saiba na hora quando alguém lançar despesa, mandar lugar, abrir votação ou te passar uma tarefa — e receba o roteiro do dia de manhã.",
+    negado: "Os avisos foram bloqueados neste aparelho. No iPhone: Ajustes → Notificações → Racha → Permitir.",
+    desligado: "Saiba na hora quando alguém lançar uma despesa com você, comentar, acertar ou te lembrar de pagar.",
     ligado: "✓ Avisos ligados neste aparelho.",
   };
 

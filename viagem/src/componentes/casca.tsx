@@ -20,7 +20,7 @@ export function Navegacao({ novas }: { novas: number }) {
     { chave: "conta", nome: "Conta", href: "/conta", ativa: caminho.startsWith("/conta") },
   ];
   return (
-    <nav className="abas fixed inset-x-0 bottom-0 z-30 border-t border-linha bg-cartao/90 backdrop-blur-xl" aria-label="Seções">
+    <nav className="abas fixed inset-x-0 bottom-0 z-30 border-t border-linha bg-cartao backdrop-blur-xl" aria-label="Seções">
       <ul className="mx-auto flex max-w-xl">
         {abas.map((a) => (
           <li key={a.chave} className="flex-1">

@@ -90,6 +90,13 @@ export function FormularioDeDespesa({
     setCategoria(adivinharCategoria(descricao) ?? "");
   }, [descricao, categoriaEscolhida]);
 
+  // A categoria escolhida (ou adivinhada) rola para a vista na faixa de categorias.
+  const faixa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = faixa.current?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (el && faixa.current) faixa.current.scrollTo({ left: el.offsetLeft - 16, behavior: "smooth" });
+  }, [categoria]);
+
   const parteDe = (mid: string) => despesa?.partes.find((p) => p.membroId === mid);
   const [incluidos, setIncluidos] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(membros.map((m) => [m.id, despesa ? Boolean(parteDe(m.id)) : true])),
@@ -267,7 +274,7 @@ export function FormularioDeDespesa({
       </div>
 
       {/* Categoria */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="radiogroup" aria-label="Categoria">
+      <div ref={faixa} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="radiogroup" aria-label="Categoria">
         {CATEGORIAS_DE_DESPESA.map((c) => (
           <button
             key={c.valor}

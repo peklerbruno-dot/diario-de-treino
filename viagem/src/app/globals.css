@@ -79,7 +79,7 @@ summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
 
 .campo {
-  @apply w-full rounded-folha border border-regua bg-cartao px-3.5 py-3 text-tinta outline-none transition-colors placeholder:text-fosco focus:border-realce focus:ring-2 focus:ring-realce/20;
+  @apply w-full rounded-folha border border-regua bg-cartao px-3.5 py-3 text-tinta outline-none transition-colors placeholder:text-fosco focus:border-realce focus:ring-2 focus:ring-realce-fraco;
 }
 .botao {
   @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-folha bg-realce px-5 font-semibold text-realce-tinta transition active:scale-[0.98] disabled:opacity-60;

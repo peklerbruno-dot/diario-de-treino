@@ -9,7 +9,7 @@
  *  - nada que não seja GET passa por aqui: lançar despesa sem rede é com a
  *    fila do próprio app (ver src/componentes/fila.tsx).
  */
-const VERSAO = "v1";
+const VERSAO = "racha-1";
 const ESTATICO = `estatico-${VERSAO}`;
 const PAGINAS = `paginas-${VERSAO}`;
 
@@ -31,9 +31,9 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  // A API não entra no cache — menos os documentos: a passagem tem que abrir
-  // no aeroporto mesmo sem sinal.
-  if (url.pathname.startsWith("/api/") && !/^\/api\/v\/[^/]+\/documentos\//.test(url.pathname)) return;
+  // A API não entra no cache — menos as fotos de recibo, que abrem
+  // mesmo sem sinal.
+  if (url.pathname.startsWith("/api/") && !/^\/api\/g\/[^/]+\/recibo\//.test(url.pathname)) return;
 
   if (url.pathname.startsWith("/_next/static/") || /\.(png|svg|webp|ico|woff2?)$/.test(url.pathname)) {
     e.respondWith(
@@ -69,7 +69,7 @@ self.addEventListener("fetch", (e) => {
 });
 
 self.addEventListener("push", (e) => {
-  let aviso = { titulo: "Viagem", corpo: "", url: "/" };
+  let aviso = { titulo: "Racha", corpo: "", url: "/" };
   try {
     aviso = { ...aviso, ...e.data.json() };
   } catch {}

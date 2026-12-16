@@ -35,9 +35,9 @@ export function Avatar({ nome, cor, foto, tamanho = 36 }: { nome: string; cor: s
   );
 }
 
-export function Pilha({ pessoas, tamanho = 28, max = 5 }: { pessoas: { nome: string; cor: string; foto?: string }[]; tamanho?: number; max?: number }) {
+export function Pilha({ pessoas, tamanho = 32, max = 5 }: { pessoas: { nome: string; cor: string; foto?: string }[]; tamanho?: number; max?: number }) {
   return (
-    <span className="flex -space-x-2">
+    <span className="flex -space-x-1.5">
       {pessoas.slice(0, max).map((p, i) => (
         <span key={i} className="rounded-full ring-2 ring-cartao">
           <Avatar nome={p.nome} cor={p.cor} foto={p.foto} tamanho={tamanho} />

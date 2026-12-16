@@ -273,7 +273,7 @@ export type RespostaDaImportacao = ComValores & { resumo?: string };
  * mesmo primeiro nome, ou um novo, sem conta. Os saldos ficam exatamente como
  * estavam no Splitwise.
  */
-export async function importarSplitwise(_: RespostaDaImportacao, dados: FormData): Promise<RespostaDaImportacao> {
+export async function importarSplitwise(_: RespostaDaImportacao | null, dados: FormData): Promise<RespostaDaImportacao> {
   const grupoId = texto(dados, "grupoId");
   const { eu, grupo } = await exigirAdmin(grupoId);
   const arquivo = dados.get("arquivo");

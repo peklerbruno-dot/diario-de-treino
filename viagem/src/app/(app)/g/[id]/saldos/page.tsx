@@ -72,7 +72,7 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
               const souCredor = t.paraId === eu.id;
               const souDevedor = t.deId === eu.id;
               return (
-                <li key={i} className={`px-4 py-3.5 ${souCredor || souDevedor ? "bg-realce-fraco/40" : ""}`}>
+                <li key={i} className={`px-4 py-3.5 ${souCredor || souDevedor ? "bg-realce-fraco" : ""}`}>
                   <div className="flex items-center gap-2.5">
                     <Avatar nome={devedor?.nome ?? "?"} cor={devedor?.cor ?? "#999"} foto={devedor?.foto} tamanho={30} />
                     <span className="text-fosco" aria-hidden>→</span>
