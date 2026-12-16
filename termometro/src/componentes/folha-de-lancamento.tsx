@@ -6,6 +6,7 @@ import { avaliar } from "@/lib/calculadora";
 import { categoriaPelaNota } from "@/lib/busca";
 import { categoriasDoTipo, nomeDaCategoria } from "@/lib/categorias";
 import { comCifrao, paraOTeclado } from "@/lib/dinheiro";
+import { CHAVE_DO_CARTAO, lerCartao } from "@/lib/fatura";
 import { curta, dataExiste, hoje, mesesDepois, porExtenso } from "@/lib/datas";
 import {
   categoriasDe,
@@ -25,9 +26,10 @@ import { useEstado } from "./usar-loja";
 import { ComoAsTeclasFuncionam, Teclado } from "./teclado";
 
 /**
- * Lançar é uma tela só: a coluna, o valor, e pronto. A nota, a data e as
- * marcações estão ali, mas fora do caminho de quem só quer registrar os 38
- * reais do almoço antes de guardar o celular.
+ * Lançar tem duas etapas. Na primeira, a coluna e o valor — e já dá para
+ * lançar, para quem só quer registrar os 38 reais do almoço antes de guardar o
+ * celular. A segunda (categoria, nota, dia, parcelas, marcações) é opcional.
+ * Uma etapa por vez, em vez de uma tela comprida que rola.
  */
 export function FolhaDeLancamento({
   data,
@@ -51,6 +53,16 @@ export function FolhaDeLancamento({
 }) {
   const editando = !!lancamento;
   const estado = useEstado();
+  // Com o cartão cadastrado, a coluna do dia a dia é o Crédito: compra nova ali
+  // é sempre no cartão (o débito e o Pix vão em Débito/Pix). Só um lançamento
+  // antigo, de diário no débito, continua mostrando a escolha.
+  const temCartao = !!lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor);
+  const creditoFixo = temCartao && (!lancamento || !!lancamento.credito);
+  // Primeiro o valor; os detalhes (categoria, nota, dia, parcelas) vêm numa
+  // segunda etapa, que dá para pular. Quem edita já começa nos detalhes.
+  const [etapa, setEtapa] = useState<"valor" | "detalhes">(
+    editando ? "detalhes" : "valor",
+  );
 
   const [tipo, setTipo] = useState<Tipo>(
     lancamento?.tipo ?? partida?.tipo ?? tipoInicial,
@@ -83,14 +95,24 @@ export function FolhaDeLancamento({
   const [vezes, setVezes] = useState(1);
   // Parcela quem gasta uma saída ou uma compra no crédito (cada parcela cai na
   // fatura do seu mês). No débito, à vista, não há o que parcelar.
-  const parcelavel =
-    !editando && (tipo === "SAIDA" || (tipo === "DIARIO" && marcado.credito));
+  const noCartao = tipo === "DIARIO" && (creditoFixo || marcado.credito);
+  const parcelavel = !editando && (tipo === "SAIDA" || noCartao);
   const parcelar = parcelavel && vezes > 1;
 
   const conta = avaliar(valor);
   const dataOk = dataExiste(quando);
   const categorias = categoriasDe(estado);
-  const daColuna = categoriasDoTipo(categorias, tipo);
+  // Com o cartão, o Débito/Pix também recebe o gasto do dia a dia (o almoço
+  // pago no Pix): as categorias dele aparecem junto.
+  const daColuna =
+    temCartao && tipo === "SAIDA"
+      ? [
+          ...categoriasDoTipo(categorias, "SAIDA"),
+          ...categoriasDoTipo(categorias, "DIARIO").filter(
+            (c) => !c.tipos.includes("SAIDA"),
+          ),
+        ]
+      : categoriasDoTipo(categorias, tipo);
   // Trocar de coluna troca a lista, e a categoria escolhida pode não existir na
   // nova: "fatura" não é gasto do dia a dia. Em vez de guardar uma escolha
   // impossível, ela é esquecida — e o que fica na tela é o que vai ser salvo.
@@ -148,7 +170,7 @@ export function FolhaDeLancamento({
       rendaPropria: tipo === "ENTRADA" && marcado.rendaPropria,
       investimento: comInvestimento,
       apartamento: comApartamento,
-      credito: tipo === "DIARIO" && marcado.credito,
+      credito: noCartao,
       fixoId: lancamento?.fixoId ?? null,
     };
 
@@ -188,278 +210,331 @@ export function FolhaDeLancamento({
     aoFechar();
   }
 
+  const nomeDoTipo = (t: Tipo) =>
+    t === "DIARIO" && temCartao ? "Crédito" : NOME_DO_TIPO[t];
+  const explicacao =
+    tipo === "DIARIO" && creditoFixo
+      ? "Compra no cartão de crédito: vai para a fatura, e não mexe no saldo de agora."
+      : EXPLICACAO_DO_TIPO[tipo];
+  const textoDoBotao = editando
+    ? "Salvar"
+    : dataOk
+      ? `Lançar em ${curta(quando)}`
+      : "Escolha um dia";
+
+  const rodape =
+    etapa === "valor" ? (
+      <div className="flex gap-2">
+        <Botao tipo="primario" onClick={salvar} className="flex-1">
+          {textoDoBotao}
+        </Botao>
+        <Botao onClick={() => setEtapa("detalhes")}>Detalhes →</Botao>
+      </div>
+    ) : (
+      <div className="flex gap-2">
+        <Botao onClick={() => setEtapa("valor")}>← Valor</Botao>
+        <Botao tipo="primario" onClick={salvar} className="flex-1">
+          {textoDoBotao}
+        </Botao>
+        {editando && (
+          <Botao
+            tipo="perigo"
+            onClick={() => {
+              loja.apagarLancamento(lancamento.id);
+              aoFechar();
+            }}
+          >
+            Apagar
+          </Botao>
+        )}
+      </div>
+    );
+
   return (
     <Folha
       titulo={editando ? "Editar lançamento" : "Novo lançamento"}
       aoFechar={aoFechar}
       // O botão fica fora da rolagem: assim não cobre o teclado nem os chips.
-      rodape={
-        <div className="flex gap-2">
-          <Botao tipo="primario" onClick={salvar} className="flex-1">
-            {editando
-              ? "Salvar"
-              : dataOk
-                ? `Lançar em ${curta(quando)}`
-                : "Escolha um dia"}
-          </Botao>
-          {editando && (
-            <Botao
-              tipo="perigo"
-              onClick={() => {
-                loja.apagarLancamento(lancamento.id);
-                aoFechar();
-              }}
-            >
-              Apagar
-            </Botao>
-          )}
-        </div>
-      }
+      rodape={rodape}
     >
-      <div className="space-y-3">
-        <div className="flex gap-2">
-          {TIPOS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTipo(t)}
-              aria-pressed={tipo === t}
-              className={`min-h-[44px] flex-1 rounded-folha text-[1rem] shadow-baixa ${
-                tipo === t
-                  ? "bg-heroi font-semibold text-heroi-tinta"
-                  : "bg-cartao text-tinta"
-              }`}
-            >
-              {NOME_DO_TIPO[t]}
-            </button>
-          ))}
-        </div>
-        <p className="!mt-2 text-[0.7812rem] leading-snug text-fosco">
-          {EXPLICACAO_DO_TIPO[tipo]}
-        </p>
-
-        <Teclado valor={valor} aoMudar={setValor} />
-
-        {tipo === "DIARIO" && (
-          <Marcacoes>
-            <Chip
-              ligado={marcado.credito}
-              aoTocar={() => setMarcado((m) => ({ ...m, credito: !m.credito }))}
-            >
-              No crédito
-            </Chip>
-            <span className="text-[0.7812rem] leading-snug text-fosco">
-              {marcado.credito
-                ? "Vai para a fatura do cartão e não mexe no saldo de agora."
-                : "Pago na hora (débito, Pix, dinheiro). Se foi no cartão de crédito, marque."}
-            </span>
-          </Marcacoes>
-        )}
-
-        {parcelavel && (
-          <Marcacoes>
-            <label className="flex items-center gap-2 text-[0.875rem] text-grafite">
-              Em
-              <select
-                value={vezes}
-                onChange={(e) => setVezes(Number(e.target.value))}
-                className="rounded-folha border border-regua bg-cartao px-2 py-2 text-[0.9375rem]"
+      {etapa === "valor" ? (
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            {TIPOS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTipo(t)}
+                aria-pressed={tipo === t}
+                className={`min-h-[44px] flex-1 whitespace-nowrap rounded-folha px-1 text-[0.9375rem] shadow-baixa ${
+                  tipo === t
+                    ? "bg-heroi font-semibold text-heroi-tinta"
+                    : "bg-cartao text-tinta"
+                }`}
               >
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => (
-                  <option key={n} value={n}>
-                    {n === 1 ? "1 vez" : `${n}x`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {vezes > 1 && (
-              <span className="text-[0.7812rem] leading-snug text-fosco">
-                O valor é o de cada parcela
-                {conta
-                  ? ` (${vezes}x ${comCifrao(conta.totalCents)} = ${comCifrao(conta.totalCents * vezes)})`
-                  : ""}
-                . Uma por mês a partir de {dataOk ? curta(quando) : "…"}
-                {tipo === "SAIDA"
-                  ? "; as futuras entram como previstas."
-                  : ", cada uma na fatura do seu mês."}
-              </span>
-            )}
-          </Marcacoes>
-        )}
-
-        {daColuna.length > 0 && (
-          <div className="!mt-4">
-            <Sobrescrito>
-              {tipo === "ENTRADA" ? "De onde veio" : "Para onde foi"}
-            </Sobrescrito>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {daColuna.map((c) => (
-                <Chip
-                  key={c.id}
-                  ligado={escolhida === c.id}
-                  aoTocar={() => setCategoria(escolhida === c.id ? null : c.id)}
-                >
-                  {c.nome}
-                </Chip>
-              ))}
-            </div>
-            {sugestao && (
-              <p className="mt-1.5 text-[0.7812rem] text-fosco">
-                Da última vez, “{nota.trim()}” foi{" "}
-                <button
-                  type="button"
-                  onClick={() => setCategoria(sugestao)}
-                  className="font-medium text-tinta underline"
-                >
-                  {nomeDaCategoria(categorias, sugestao)}
-                </button>
-                .
-              </p>
-            )}
+                {nomeDoTipo(t)}
+              </button>
+            ))}
           </div>
-        )}
-
-        <div className="flex gap-2">
-          <CampoDeTexto
-            valor={nota}
-            aoMudar={setNota}
-            placeholder="Observação"
-            maxLength={500}
-          />
-          <input
-            type="date"
-            value={quando}
-            onChange={(e) => setQuando(e.target.value)}
-            aria-label="Dia do lançamento"
-            className="tabular mt-1.5 w-[150px] shrink-0 rounded-folha border border-regua bg-cartao px-3 py-3 text-[0.9375rem] outline-none focus:border-saldo"
-          />
-        </div>
-        {dataOk && quando !== data && (
-          <p className="!mt-1.5 text-[0.7812rem] text-fosco">
-            {porExtenso(quando)}
+          <p className="!mt-2 text-[0.7812rem] leading-snug text-fosco">
+            {explicacao}
           </p>
-        )}
 
-        {editando && lancamento.previsto && (
-          <Marcacoes>
-            <Chip ligado={aconteceu} aoTocar={() => setAconteceu(!aconteceu)}>
-              Aconteceu
-            </Chip>
-            <span className="text-[0.7812rem] leading-snug text-fosco">
-              Isto é uma previsão. Marque quando acontecer de verdade.
-            </span>
-          </Marcacoes>
-        )}
+          <Teclado valor={valor} aoMudar={setValor} />
 
-        {tipo === "ENTRADA" && (
-          <Marcacoes>
-            <Chip
-              ligado={marcado.rendaPropria}
-              aoTocar={() =>
-                setMarcado((m) => ({ ...m, rendaPropria: !m.rendaPropria }))
-              }
-            >
-              Dinheiro seu
-            </Chip>
-            <span className="text-[0.7812rem] leading-snug text-fosco">
-              Salário, freela, trabalho. Repasse de fora e resgate não contam.
-            </span>
-          </Marcacoes>
-        )}
-
-        {tipo === "SAIDA" && (
-          <details
-            className="rounded-folha bg-cartao px-3 py-2 shadow-baixa"
-            open={marcado.investimento || marcado.apartamento}
-          >
-            <summary className="min-h-[44px] cursor-pointer py-1.5 text-[0.8438rem] text-grafite">
-              Marcações para o fim do mês (opcional)
-            </summary>
-            <div className="space-y-2 pb-1 pt-1">
-              {escolhida === "investimento" ? (
-                <p className="text-[0.7812rem] text-fosco">
-                  Conta como investimento (pela categoria).
-                </p>
-              ) : (
-                <Marcacoes>
-                  <Chip
-                    ligado={marcado.investimento}
-                    aoTocar={() =>
-                      setMarcado((m) => ({
-                        ...m,
-                        investimento: !m.investimento,
-                      }))
-                    }
-                  >
-                    Investimento
-                  </Chip>
-                  <span className="text-[0.7812rem] leading-snug text-fosco">
-                    Aparece como “Investido” no fim do mês. Continua saindo da
-                    conta.
-                  </span>
-                </Marcacoes>
-              )}
-              {escolhida === "apartamento" ? (
-                <p className="text-[0.7812rem] text-fosco">
-                  Conta como do apartamento (pela categoria): entra na divisão
-                  com a outra pessoa.
-                </p>
-              ) : (
-                <Marcacoes>
-                  <Chip
-                    ligado={marcado.apartamento}
-                    aoTocar={() =>
-                      setMarcado((m) => ({ ...m, apartamento: !m.apartamento }))
-                    }
-                  >
-                    Dividir com a outra pessoa
-                  </Chip>
-                  <span className="text-[0.7812rem] leading-snug text-fosco">
-                    Entra na divisão do apartamento com a outra pessoa (o rateio
-                    de Ajustes).
-                  </span>
-                </Marcacoes>
-              )}
-            </div>
-          </details>
-        )}
-
-        {editando && (
+          {erro && (
+            <p role="alert" className="text-[0.875rem] text-atencao">
+              {erro}
+            </p>
+          )}
+          <p className="text-[0.7812rem] leading-snug text-fosco">
+            Lance já, ou toque em <b className="text-grafite">Detalhes</b> para
+            escolher categoria, observação, dia
+            {parcelavel ? " e parcelas" : ""}.
+          </p>
+          <ComoAsTeclasFuncionam />
+        </div>
+      ) : (
+        <div className="space-y-3">
           <button
             type="button"
-            onClick={() => {
-              if (!conta) return;
-              // O gasto que se repete sem ser fixo: mesmo valor, mesma nota,
-              // mesma categoria — só a data é a de hoje.
-              loja.salvarLancamento({
-                data: hoje(),
-                tipo,
-                valorCents: conta.totalCents,
-                nota: nota.trim() || null,
-                categoria: escolhida,
-                previsto: false,
-                rendaPropria: tipo === "ENTRADA" && marcado.rendaPropria,
-                investimento: comInvestimento,
-                apartamento: comApartamento,
-                credito: tipo === "DIARIO" && marcado.credito,
-                fixoId: null,
-              });
-              aoFechar();
-            }}
-            className="text-[0.8438rem] text-grafite underline"
+            onClick={() => setEtapa("valor")}
+            className="flex min-h-[44px] w-full items-baseline justify-between gap-3 rounded-folha bg-cartao px-4 py-2 text-left shadow-baixa"
           >
-            Lançar um igual hoje
+            <span className="text-[0.875rem] text-grafite">
+              {nomeDoTipo(tipo)}
+            </span>
+            <span className="tabular text-[1.25rem] font-semibold">
+              {conta ? comCifrao(conta.totalCents) : "R$ 0"}
+            </span>
           </button>
-        )}
 
-        {erro && (
-          <p role="alert" className="text-[0.875rem] text-atencao">
-            {erro}
-          </p>
-        )}
+          {tipo === "DIARIO" && !creditoFixo && (
+            <Marcacoes>
+              <Chip
+                ligado={marcado.credito}
+                aoTocar={() =>
+                  setMarcado((m) => ({ ...m, credito: !m.credito }))
+                }
+              >
+                No crédito
+              </Chip>
+              <span className="text-[0.7812rem] leading-snug text-fosco">
+                {marcado.credito
+                  ? "Vai para a fatura do cartão e não mexe no saldo de agora."
+                  : "Pago na hora (débito, Pix, dinheiro). Se foi no cartão de crédito, marque."}
+              </span>
+            </Marcacoes>
+          )}
 
-        <ComoAsTeclasFuncionam />
-      </div>
+          {parcelavel && (
+            <Marcacoes>
+              <label className="flex items-center gap-2 text-[0.875rem] text-grafite">
+                Em
+                <select
+                  value={vezes}
+                  onChange={(e) => setVezes(Number(e.target.value))}
+                  className="rounded-folha border border-regua bg-cartao px-2 py-2 text-[0.9375rem]"
+                >
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24].map((n) => (
+                    <option key={n} value={n}>
+                      {n === 1 ? "1 vez" : `${n}x`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {vezes > 1 && (
+                <span className="text-[0.7812rem] leading-snug text-fosco">
+                  O valor é o de cada parcela
+                  {conta
+                    ? ` (${vezes}x ${comCifrao(conta.totalCents)} = ${comCifrao(conta.totalCents * vezes)})`
+                    : ""}
+                  . Uma por mês a partir de {dataOk ? curta(quando) : "…"}
+                  {tipo === "SAIDA"
+                    ? "; as futuras entram como previstas."
+                    : ", cada uma na fatura do seu mês."}
+                </span>
+              )}
+            </Marcacoes>
+          )}
+
+          {daColuna.length > 0 && (
+            <div>
+              <Sobrescrito>
+                {tipo === "ENTRADA" ? "De onde veio" : "Para onde foi"}
+              </Sobrescrito>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {daColuna.map((c) => (
+                  <Chip
+                    key={c.id}
+                    ligado={escolhida === c.id}
+                    aoTocar={() =>
+                      setCategoria(escolhida === c.id ? null : c.id)
+                    }
+                  >
+                    {c.nome}
+                  </Chip>
+                ))}
+              </div>
+              {sugestao && (
+                <p className="mt-1.5 text-[0.7812rem] text-fosco">
+                  Da última vez, “{nota.trim()}” foi{" "}
+                  <button
+                    type="button"
+                    onClick={() => setCategoria(sugestao)}
+                    className="font-medium text-tinta underline"
+                  >
+                    {nomeDaCategoria(categorias, sugestao)}
+                  </button>
+                  .
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="flex gap-2">
+            <CampoDeTexto
+              valor={nota}
+              aoMudar={setNota}
+              placeholder="Observação"
+              maxLength={500}
+            />
+            <input
+              type="date"
+              value={quando}
+              onChange={(e) => setQuando(e.target.value)}
+              aria-label="Dia do lançamento"
+              className="tabular mt-1.5 w-[150px] shrink-0 rounded-folha border border-regua bg-cartao px-3 py-3 text-[0.9375rem] outline-none focus:border-saldo"
+            />
+          </div>
+          {dataOk && quando !== data && (
+            <p className="!mt-1.5 text-[0.7812rem] text-fosco">
+              {porExtenso(quando)}
+            </p>
+          )}
+
+          {editando && lancamento.previsto && (
+            <Marcacoes>
+              <Chip ligado={aconteceu} aoTocar={() => setAconteceu(!aconteceu)}>
+                Aconteceu
+              </Chip>
+              <span className="text-[0.7812rem] leading-snug text-fosco">
+                Isto é uma previsão. Marque quando acontecer de verdade.
+              </span>
+            </Marcacoes>
+          )}
+
+          {tipo === "ENTRADA" && (
+            <Marcacoes>
+              <Chip
+                ligado={marcado.rendaPropria}
+                aoTocar={() =>
+                  setMarcado((m) => ({ ...m, rendaPropria: !m.rendaPropria }))
+                }
+              >
+                Salário (dinheiro seu)
+              </Chip>
+              <span className="text-[0.7812rem] leading-snug text-fosco">
+                Salário, freela, trabalho. Repasse de fora e resgate não contam.
+              </span>
+            </Marcacoes>
+          )}
+
+          {tipo === "SAIDA" && (
+            <details
+              className="rounded-folha bg-cartao px-3 py-2 shadow-baixa"
+              open={marcado.investimento || marcado.apartamento}
+            >
+              <summary className="min-h-[44px] cursor-pointer py-1.5 text-[0.8438rem] text-grafite">
+                Marcações para o fim do mês (opcional)
+              </summary>
+              <div className="space-y-2 pb-1 pt-1">
+                {escolhida === "investimento" ? (
+                  <p className="text-[0.7812rem] text-fosco">
+                    Conta como investimento (pela categoria).
+                  </p>
+                ) : (
+                  <Marcacoes>
+                    <Chip
+                      ligado={marcado.investimento}
+                      aoTocar={() =>
+                        setMarcado((m) => ({
+                          ...m,
+                          investimento: !m.investimento,
+                        }))
+                      }
+                    >
+                      Investimento
+                    </Chip>
+                    <span className="text-[0.7812rem] leading-snug text-fosco">
+                      Aparece como “Investido” no fim do mês. Continua saindo da
+                      conta.
+                    </span>
+                  </Marcacoes>
+                )}
+                {escolhida === "apartamento" ? (
+                  <p className="text-[0.7812rem] text-fosco">
+                    Conta como do apartamento (pela categoria): entra na divisão
+                    com a outra pessoa.
+                  </p>
+                ) : (
+                  <Marcacoes>
+                    <Chip
+                      ligado={marcado.apartamento}
+                      aoTocar={() =>
+                        setMarcado((m) => ({
+                          ...m,
+                          apartamento: !m.apartamento,
+                        }))
+                      }
+                    >
+                      Dividir com a outra pessoa
+                    </Chip>
+                    <span className="text-[0.7812rem] leading-snug text-fosco">
+                      Entra na divisão do apartamento com a outra pessoa (o
+                      rateio de Ajustes).
+                    </span>
+                  </Marcacoes>
+                )}
+              </div>
+            </details>
+          )}
+
+          {editando && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!conta) return;
+                // O gasto que se repete sem ser fixo: mesmo valor, mesma nota,
+                // mesma categoria — só a data é a de hoje.
+                loja.salvarLancamento({
+                  data: hoje(),
+                  tipo,
+                  valorCents: conta.totalCents,
+                  nota: nota.trim() || null,
+                  categoria: escolhida,
+                  previsto: false,
+                  rendaPropria: tipo === "ENTRADA" && marcado.rendaPropria,
+                  investimento: comInvestimento,
+                  apartamento: comApartamento,
+                  credito: noCartao,
+                  fixoId: null,
+                });
+                aoFechar();
+              }}
+              className="text-[0.8438rem] text-grafite underline"
+            >
+              Lançar um igual hoje
+            </button>
+          )}
+
+          {erro && (
+            <p role="alert" className="text-[0.875rem] text-atencao">
+              {erro}
+            </p>
+          )}
+        </div>
+      )}
     </Folha>
   );
 }
