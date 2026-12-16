@@ -23,6 +23,8 @@ export interface Cartao {
   venceDia: number;
   /** O limite do cartão, em centavos. Opcional: sem ele não há "limite livre". */
   limiteCents?: number;
+  /** O banco debita a fatura sozinho no vencimento: o app a dá por paga nesse dia. */
+  debitoAutomatico?: boolean;
 }
 
 export const CHAVE_DO_CARTAO = "cartao";
@@ -37,6 +39,7 @@ export function lerCartao(bruto: string | undefined): Cartao | null {
       fecha?: unknown;
       vence?: unknown;
       limite?: unknown;
+      debito?: unknown;
     };
     if (diaValido(lido.fecha) && diaValido(lido.vence)) {
       const limite =
@@ -49,6 +52,7 @@ export function lerCartao(bruto: string | undefined): Cartao | null {
         fechaDia: lido.fecha,
         venceDia: lido.vence,
         ...(limite ? { limiteCents: limite } : {}),
+        ...(lido.debito === true ? { debitoAutomatico: true } : {}),
       };
     }
   } catch {
@@ -62,6 +66,7 @@ export const escreverCartao = (c: Cartao): string =>
     fecha: c.fechaDia,
     vence: c.venceDia,
     ...(c.limiteCents ? { limite: c.limiteCents } : {}),
+    ...(c.debitoAutomatico ? { debito: true } : {}),
   });
 
 export interface Ciclo {
@@ -422,3 +427,20 @@ export function diasSemConferir(
 
 /** A conferência semanal: já passou uma semana (ou nunca houve) e há fatura a conferir. */
 export const DIAS_ENTRE_CONFERENCIAS = 7;
+
+/**
+ * Com débito automático, as saídas de fatura previstas cujo dia já chegou
+ * estão pagas: o banco tirou o dinheiro sozinho. Devolve os ids para o app
+ * confirmar, sem o "Aconteceu mesmo?" perguntar todo mês.
+ */
+export function faturasDebitadas(
+  existentes: readonly Lancamento[],
+  hoje: string,
+): string[] {
+  return existentes
+    .filter(
+      (l) =>
+        vivo(l) && l.previsto && l.id.startsWith("fatura-") && l.data <= hoje,
+    )
+    .map((l) => l.id);
+}

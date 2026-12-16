@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   aindaNaFatura,
   diasSemConferir,
+  faturasDebitadas,
   lerConferencia,
   limiteUsado,
   FATURA_AJUSTADA,
@@ -513,5 +514,43 @@ describe("limite do cartão e conferência", () => {
     expect(lerConferencia("lixo")).toBeNull();
     expect(diasSemConferir("2026-12-01", "2026-12-09")).toBe(8);
     expect(diasSemConferir(null, "2026-12-09")).toBeNull();
+  });
+});
+
+describe("débito automático", () => {
+  it("lê e escreve a opção, e não muda o texto de quem não a usa", () => {
+    const c = lerCartao(
+      escreverCartao({ fechaDia: 5, venceDia: 12, debitoAutomatico: true }),
+    );
+    expect(c?.debitoAutomatico).toBe(true);
+    expect(escreverCartao({ fechaDia: 5, venceDia: 12 })).toBe(
+      '{"fecha":5,"vence":12}',
+    );
+  });
+
+  it("dá por paga a saída prevista da fatura cujo dia já chegou, e só ela", () => {
+    const l = (id: string, data: string, extras: Partial<Lancamento> = {}) =>
+      ({
+        id,
+        data,
+        tipo: "SAIDA",
+        valorCents: 1000,
+        previsto: true,
+        apagadoEm: null,
+        ...extras,
+      }) as unknown as Lancamento;
+    const ids = faturasDebitadas(
+      [
+        l("fatura-2026-11", "2026-12-12"),
+        l("fatura-2026-12", "2027-01-12"),
+        l("fatura-2026-10", "2026-11-12", { previsto: false }),
+        l("aluguel", "2026-12-05"),
+        l("fatura-2026-09", "2026-10-12", {
+          apagadoEm: "2026-10-01T00:00:00Z",
+        }),
+      ],
+      "2026-12-12",
+    );
+    expect(ids).toEqual(["fatura-2026-11"]);
   });
 });
