@@ -307,7 +307,7 @@ function FolhaDeFixo({
                       : "bg-cartao text-grafite"
                   }`}
                 >
-                  {categoria === c.id ? "✓ " : ""}
+                  {categoria === c.id ? <span aria-hidden>✓ </span> : ""}
                   {c.nome}
                 </button>
               ))}
