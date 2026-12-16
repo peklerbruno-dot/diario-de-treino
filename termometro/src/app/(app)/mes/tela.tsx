@@ -612,7 +612,7 @@ function CopiarAcerto({ mes }: { mes: MesCalculado }) {
       <button
         type="button"
         onClick={copiar}
-        className="text-[0.8438rem] text-grafite underline"
+        className="inline-flex min-h-[44px] items-center text-[0.8438rem] text-grafite underline"
       >
         {copiado
           ? "Copiado — é só colar na conversa"

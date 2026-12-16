@@ -227,7 +227,7 @@ export function TelaDaFatura() {
         <button
           type="button"
           onClick={() => setEditandoCartao(true)}
-          className="underline"
+          className="inline-flex min-h-[44px] items-center underline"
         >
           Mudar os dias
         </button>
@@ -350,7 +350,10 @@ function FaturaFechada({
         <PagarFatura fatura={fatura} aoFechar={() => setPagando(false)} />
       )}
       {conferindo && (
-        <ConferirComOBanco fatura={fatura} aoFechar={() => setConferindo(false)} />
+        <ConferirComOBanco
+          fatura={fatura}
+          aoFechar={() => setConferindo(false)}
+        />
       )}
     </section>
   );

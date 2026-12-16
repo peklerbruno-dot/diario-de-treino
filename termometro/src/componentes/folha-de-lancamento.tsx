@@ -488,7 +488,7 @@ function Chip({
           : "bg-cartao text-grafite"
       }`}
     >
-      {ligado ? "✓ " : ""}
+      {ligado ? <span aria-hidden>✓ </span> : ""}
       {children}
     </button>
   );
