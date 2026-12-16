@@ -3,17 +3,16 @@ import "./globals.css";
 import { RegistrarServiceWorker } from "@/componentes/fila";
 
 export const metadata: Metadata = {
-  title: "Viagem",
-  description: "Lugares, roteiro e contas da viagem em grupo.",
+  title: { default: "Racha", template: "%s · Racha" },
+  description: "Divida as contas do grupo: viagem, casa, casal ou rolê.",
   robots: { index: false, follow: false },
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Viagem", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Racha", statusBarStyle: "default" },
   icons: { icon: "/icone-192.png", apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }] },
   other: {
     // Sem esta etiqueta o ícone da tela de início abre com as barras do
-    // Safari em cima e embaixo. O `appleWebApp.capable` acima deveria bastar,
-    // mas do Next 15 em diante ele emite só `mobile-web-app-capable`, que o
-    // iOS não conhece — o mesmo tropeço que o Termômetro já tinha resolvido.
+    // Safari: o `appleWebApp.capable` do Next 15 emite só
+    // `mobile-web-app-capable`, que o iOS não conhece.
     "apple-mobile-web-app-capable": "yes",
   },
 };
@@ -23,8 +22,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf6f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#141211" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f6f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0f0e" },
   ],
 };
 

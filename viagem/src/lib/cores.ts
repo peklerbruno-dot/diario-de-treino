@@ -1,5 +1,8 @@
-/** As cores de cada pessoa, na ordem em que entram. Escolhidas para serem distinguíveis entre si. */
-export const CORES = ["#c2185b", "#1f5f8f", "#1b7148", "#8a5300", "#6b3fa0", "#b3352c", "#00796b", "#5d4037", "#ad1457", "#283593"];
+/**
+ * As cores de cada pessoa, na ordem em que entram. Todas escuras o bastante
+ * para as iniciais em branco (≥ 4,5:1) e distinguíveis entre si.
+ */
+export const CORES = ["#0f766e", "#4338ca", "#be123c", "#a16207", "#7c3aed", "#0369a1", "#15803d", "#c2410c", "#a21caf", "#334155"];
 export const corDoMembro = (i: number) => CORES[i % CORES.length];
 
 /** "Ana Beatriz Souza" → "AB" */
@@ -12,3 +15,16 @@ export function iniciais(nome: string): string {
 
 /** "Ana Beatriz Souza" → "Ana" */
 export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? nome;
+
+/** Os tipos de grupo, com o desenho e a cor de cada um. */
+export const TIPOS_DE_GRUPO = [
+  { valor: "viagem", nome: "Viagem", emoji: "✈️", cor: "#0369a1" },
+  { valor: "casa", nome: "Casa", emoji: "🏠", cor: "#a16207" },
+  { valor: "casal", nome: "Casal", emoji: "❤️", cor: "#be123c" },
+  { valor: "outro", nome: "Outro", emoji: "👥", cor: "#0f766e" },
+] as const;
+
+export const infoTipo = (t: string) =>
+  t === "dupla"
+    ? { valor: "dupla", nome: "Só vocês dois", emoji: "🤝", cor: "#4338ca" }
+    : (TIPOS_DE_GRUPO.find((x) => x.valor === t) ?? TIPOS_DE_GRUPO[3]);

@@ -3,13 +3,12 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import { bd } from "./bd";
 
 /**
- * A chave do Gemini pode vir de dois lugares: da variável `GEMINI_API_KEY`
- * (quem configura pela Vercel) ou da tela Grupo, onde quem organiza cola a
- * chave e ela fica no banco — cifrada com AES-GCM sobre o `AUTH_SECRET`, para
- * que um backup do banco sozinho não a entregue.
+ * Ajustes do app inteiro que o dono muda pela tela, sem mexer na Vercel: a
+ * chave do Gemini (leitura de recibo) e o cliente OAuth do Google (entrar com o
+ * Google). Ficam no banco cifrados com AES-GCM sobre o `AUTH_SECRET`, para que
+ * um backup do banco sozinho não os entregue. Variável de ambiente, quando
+ * existe, tem precedência.
  */
-
-const CHAVE_GEMINI = "gemini_api_key";
 
 function cifra(): Buffer {
   const segredo = process.env.AUTH_SECRET || "segredo-de-desenvolvimento-nao-use-em-producao";
@@ -30,35 +29,41 @@ function decifrar(guardado: string): string | null {
     d.setAuthTag(tag);
     return Buffer.concat([d.update(dados), d.final()]).toString("utf8");
   } catch {
-    return null; // AUTH_SECRET trocado: a chave guardada deixa de valer.
+    return null; // AUTH_SECRET trocado: o que estava guardado deixa de valer.
   }
 }
 
-let emCache: { valor: string | null; ate: number } | null = null;
+const cache = new Map<string, { valor: string | null; ate: number }>();
 
-export async function chaveDoGemini(): Promise<string | null> {
-  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;
-  if (emCache && emCache.ate > Date.now()) return emCache.valor;
-  const linha = await bd.configuracao.findUnique({ where: { chave: CHAVE_GEMINI } });
+async function ler(chave: string): Promise<string | null> {
+  const c = cache.get(chave);
+  if (c && c.ate > Date.now()) return c.valor;
+  const linha = await bd.configuracao.findUnique({ where: { chave } });
   const valor = linha ? decifrar(linha.valor) : null;
-  emCache = { valor, ate: Date.now() + 60_000 };
+  cache.set(chave, { valor, ate: Date.now() + 60_000 });
   return valor;
 }
 
-export async function guardarChaveDoGemini(chave: string | null): Promise<void> {
-  if (chave) {
-    const valor = cifrar(chave);
-    await bd.configuracao.upsert({ where: { chave: CHAVE_GEMINI }, create: { chave: CHAVE_GEMINI, valor }, update: { valor } });
+async function gravar(chave: string, valor: string | null): Promise<void> {
+  if (valor) {
+    const v = cifrar(valor);
+    await bd.configuracao.upsert({ where: { chave }, create: { chave, valor: v }, update: { valor: v } });
   } else {
-    await bd.configuracao.deleteMany({ where: { chave: CHAVE_GEMINI } });
+    await bd.configuracao.deleteMany({ where: { chave } });
   }
-  emCache = null;
+  cache.delete(chave);
 }
 
-export const chaveVemDaVercel = () => Boolean(process.env.GEMINI_API_KEY);
+// --- Gemini -----------------------------------------------------------------
+
+export async function chaveDoGemini(): Promise<string | null> {
+  return process.env.GEMINI_API_KEY || (await ler("gemini_api_key"));
+}
+export const guardarChaveDoGemini = (chave: string | null) => gravar("gemini_api_key", chave);
+export const geminiVemDaVercel = () => Boolean(process.env.GEMINI_API_KEY);
 
 /** Pergunta ao Google se a chave serve, sem gastar cota de geração. */
-export async function chaveFunciona(chave: string): Promise<boolean> {
+export async function chaveDoGeminiFunciona(chave: string): Promise<boolean> {
   try {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=${encodeURIComponent(chave)}`, {
       signal: AbortSignal.timeout(10000),
@@ -69,3 +74,23 @@ export async function chaveFunciona(chave: string): Promise<boolean> {
     return false;
   }
 }
+
+// --- Google (entrar com o Google) -------------------------------------------
+
+export type ClienteGoogle = { id: string; segredo: string };
+
+export async function clienteDoGoogle(): Promise<ClienteGoogle | null> {
+  if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+    return { id: process.env.GOOGLE_CLIENT_ID, segredo: process.env.GOOGLE_CLIENT_SECRET };
+  }
+  const bruto = await ler("google_oauth");
+  if (!bruto) return null;
+  try {
+    const j = JSON.parse(bruto) as ClienteGoogle;
+    return j.id && j.segredo ? j : null;
+  } catch {
+    return null;
+  }
+}
+export const guardarClienteDoGoogle = (c: ClienteGoogle | null) => gravar("google_oauth", c ? JSON.stringify(c) : null);
+export const googleVemDaVercel = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);

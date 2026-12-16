@@ -1,0 +1,104 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { bd } from "@/lib/bd";
+import { novoId } from "@/lib/ids";
+import { exigirMembro } from "@/lib/auth";
+import { valoresDigitados, type ComValores } from "@/lib/formulario";
+import { ehData, hoje } from "@/lib/datas";
+import { formatar, lerValor } from "@/lib/dinheiro";
+import { registrar } from "@/lib/atividade";
+import { primeiroNome } from "@/lib/cores";
+
+const texto = (d: FormData, campo: string) => String(d.get(campo) ?? "").trim();
+const METODOS = ["pix", "dinheiro", "cartao", "outro"];
+
+export async function registrarAcerto(_: ComValores, dados: FormData): Promise<ComValores> {
+  const grupoId = texto(dados, "grupoId");
+  const { eu, grupo } = await exigirMembro(grupoId);
+  const recusar = (erro: string) => ({ erro, valores: valoresDigitados(dados) });
+
+  const deId = texto(dados, "deId");
+  const paraId = texto(dados, "paraId");
+  const valor = lerValor(texto(dados, "valor"));
+  if (deId === paraId) return recusar("Quem paga e quem recebe precisam ser pessoas diferentes.");
+  const pessoas = await bd.membro.findMany({ where: { grupoId, id: { in: [deId, paraId] } }, select: { id: true, nome: true } });
+  if (pessoas.length !== 2) return recusar("Escolha quem pagou e quem recebeu.");
+  if (valor == null || valor <= 0) return recusar("Escreva o valor.");
+  const nome = (id: string) => primeiroNome(pessoas.find((p) => p.id === id)?.nome ?? "Alguém");
+
+  const id = novoId();
+  await bd.pagamento.create({
+    data: {
+      id,
+      grupoId,
+      deId,
+      paraId,
+      valor,
+      data: ehData(texto(dados, "data")) ? texto(dados, "data") : hoje(),
+      notas: texto(dados, "notas").slice(0, 300),
+      metodo: METODOS.includes(texto(dados, "metodo")) ? texto(dados, "metodo") : "",
+      criadoPorId: eu.id,
+    },
+  });
+  await registrar({
+    grupoId,
+    autorId: eu.id,
+    tipo: "acerto",
+    texto: `${nome(deId)} pagou ${formatar(valor, grupo.moedaBase)} para ${nome(paraId)}`,
+    envolvidos: [deId, paraId],
+    efeitos: { [deId]: valor, [paraId]: -valor },
+    pagamentoId: id,
+    aviso: { titulo: "🤝 Acerto registrado", url: `/g/${grupoId}`, corpo: `${nome(deId)} pagou ${formatar(valor, grupo.moedaBase)} para ${nome(paraId)} em ${grupo.nome}.` },
+  });
+  revalidatePath(`/g/${grupoId}`, "layout");
+  revalidatePath("/", "layout");
+  redirect(`/g/${grupoId}?acerto=1`);
+}
+
+export async function apagarAcerto(dados: FormData): Promise<void> {
+  const grupoId = texto(dados, "grupoId");
+  const { eu, grupo } = await exigirMembro(grupoId);
+  const p = await bd.pagamento.findFirst({ where: { id: texto(dados, "pagamentoId"), grupoId, apagadoEm: null }, include: { de: true, para: true } });
+  if (!p) return;
+  await bd.pagamento.update({ where: { id: p.id }, data: { apagadoEm: new Date() } });
+  await registrar({
+    grupoId,
+    autorId: eu.id,
+    tipo: "acerto_apagado",
+    texto: `${primeiroNome(eu.nome)} desfez o acerto de ${formatar(p.valor, grupo.moedaBase)} de ${primeiroNome(p.de.nome)} para ${primeiroNome(p.para.nome)}`,
+    envolvidos: [p.deId, p.paraId],
+    efeitos: { [p.deId]: -p.valor, [p.paraId]: p.valor },
+    pagamentoId: p.id,
+  });
+  revalidatePath(`/g/${grupoId}`, "layout");
+  revalidatePath("/", "layout");
+}
+
+/**
+ * "Lembrar": avisa no celular de quem deve, uma vez a cada 12 horas por
+ * dupla — lembrete que vira insistência estraga amizade.
+ */
+export async function lembrar(grupoId: string, devedorId: string, valor: number): Promise<{ ok: boolean; erro?: string }> {
+  const { eu, grupo } = await exigirMembro(grupoId);
+  const devedor = await bd.membro.findFirst({ where: { id: devedorId, grupoId, saiuEm: null } });
+  if (!devedor || devedor.id === eu.id) return { ok: false, erro: "Pessoa inválida." };
+  const recente = await bd.atividade.findFirst({
+    where: { grupoId, tipo: "lembrete", autorId: eu.id, envolvidos: { has: devedorId }, criadoEm: { gt: new Date(Date.now() - 12 * 3600_000) } },
+  });
+  if (recente) return { ok: false, erro: "Você já lembrou essa pessoa há pouco. Dá um tempo 🙂" };
+  await registrar({
+    grupoId,
+    autorId: eu.id,
+    tipo: "lembrete",
+    texto: `${primeiroNome(eu.nome)} lembrou ${primeiroNome(devedor.nome)} de acertar ${formatar(valor, grupo.moedaBase)}`,
+    envolvidos: [devedorId],
+    aviso: {
+      titulo: `🔔 ${grupo.nome}`,
+      url: `/g/${grupoId}/acertar?de=${devedorId}&para=${eu.id}&valor=${valor}`,
+      corpo: `${primeiroNome(eu.nome)} está lembrando: você deve ${formatar(valor, grupo.moedaBase)}. Toque para pagar por Pix.`,
+    },
+  });
+  return { ok: true };
+}

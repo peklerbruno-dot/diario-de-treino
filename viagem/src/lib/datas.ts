@@ -54,9 +54,44 @@ export function periodo(inicio: string, fim: string): string {
   return `${ini} a ${b.getUTCDate()} de ${MESES[b.getUTCMonth()]} de ${b.getUTCFullYear()}`;
 }
 
-/** Hoje, no fuso de quem viaja. O padrão é o da Cidade do México. */
-export function hoje(fuso = process.env.FUSO || "America/Mexico_City"): string {
+/** Hoje, no fuso do grupo. O padrão é o de São Paulo (`FUSO` muda). */
+export function hoje(fuso = process.env.FUSO || "America/Sao_Paulo"): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: fuso, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
 export const ehHora = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
+/** Soma meses mantendo o dia — e, se o mês não tiver esse dia, cai no último: 31/jan + 1 = 28/fev. */
+export function somarMeses(s: string, n: number, diaDesejado?: number): string {
+  const [a, m, d] = s.split("-").map(Number);
+  const dia = diaDesejado ?? d;
+  const total = a * 12 + (m - 1) + n;
+  const ano = Math.floor(total / 12);
+  const mes = (total % 12) + 1;
+  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  return `${ano}-${String(mes).padStart(2, "0")}-${String(Math.min(dia, ultimo)).padStart(2, "0")}`;
+}
+
+/** "dezembro de 2026", a partir de "2026-12-05" ou "2026-12". */
+export function mesPorExtenso(s: string): string {
+  const [a, m] = s.split("-").map(Number);
+  return `${MESES[m - 1]} de ${a}`;
+}
+
+/** "5 dez", para a etiqueta de data das listas. */
+export function diaEMes(s: string): { dia: string; mes: string } {
+  const d = meioDia(s);
+  return { dia: String(d.getUTCDate()), mes: MESES_CURTOS[d.getUTCMonth()] };
+}
+
+/** "agora", "há 5 min", "há 3 h", "ontem", "há 4 dias", "12 de dez". */
+export function haQuanto(instante: Date, agora = new Date()): string {
+  const s = Math.round((agora.getTime() - instante.getTime()) / 1000);
+  if (s < 60) return "agora";
+  if (s < 3600) return `há ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
+  const dias = Math.floor(s / 86400);
+  if (dias === 1) return "ontem";
+  if (dias < 7) return `há ${dias} dias`;
+  return `${instante.getUTCDate()} de ${MESES_CURTOS[instante.getUTCMonth()]}`;
+}

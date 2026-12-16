@@ -254,16 +254,54 @@ export function dividasPorPar(
   return saida.sort((x, y) => y.valor - x.valor);
 }
 
+/**
+ * As categorias, com as palavras que as denunciam na descrição — é o que faz
+ * "Uber aeroporto" já nascer como transporte. As chaves antigas (comida,
+ * bebida, mercado, transporte, hospedagem, passeio, compras, outro) ficam:
+ * são as que estão nas despesas já lançadas.
+ */
 export const CATEGORIAS_DE_DESPESA = [
-  { valor: "comida", nome: "Comida", emoji: "🌮" },
-  { valor: "bebida", nome: "Bebida / balada", emoji: "🍹" },
-  { valor: "mercado", nome: "Mercado", emoji: "🛒" },
-  { valor: "transporte", nome: "Transporte", emoji: "🚕" },
-  { valor: "hospedagem", nome: "Hospedagem", emoji: "🏨" },
-  { valor: "passeio", nome: "Passeios / ingressos", emoji: "🎟️" },
-  { valor: "compras", nome: "Compras", emoji: "🛍️" },
-  { valor: "outro", nome: "Outro", emoji: "💸" },
+  { valor: "comida", nome: "Restaurante", emoji: "🍽️", palavras: ["jantar", "almoço", "almoco", "restaurante", "taco", "pizza", "lanche", "café da manhã", "brunch", "comida", "ifood", "rappi", "hamburguer", "sushi", "padaria"] },
+  { valor: "bebida", nome: "Bar e balada", emoji: "🍹", palavras: ["bar", "cerveja", "drink", "balada", "mezcal", "tequila", "vinho", "chopp", "festa"] },
+  { valor: "mercado", nome: "Mercado", emoji: "🛒", palavras: ["mercado", "supermercado", "oxxo", "feira", "hortifruti", "atacad", "carrefour", "walmart", "pão de açúcar"] },
+  { valor: "transporte", nome: "Transporte", emoji: "🚕", palavras: ["uber", "99", "táxi", "taxi", "metrô", "metro", "ônibus", "onibus", "passagem", "voo", "avião", "trem", "pedágio", "pedagio", "estacionamento", "didi", "cabify"] },
+  { valor: "combustivel", nome: "Combustível", emoji: "⛽", palavras: ["gasolina", "combustível", "combustivel", "posto", "etanol", "diesel"] },
+  { valor: "hospedagem", nome: "Hospedagem", emoji: "🏨", palavras: ["hotel", "airbnb", "hostel", "pousada", "booking", "hospedagem"] },
+  { valor: "aluguel", nome: "Aluguel", emoji: "🏠", palavras: ["aluguel", "condomínio", "condominio", "iptu"] },
+  { valor: "contas", nome: "Contas da casa", emoji: "💡", palavras: ["luz", "água", "agua", "internet", "gás", "gas", "energia", "enel", "sabesp", "net", "vivo", "claro", "streaming", "netflix", "spotify"] },
+  { valor: "passeio", nome: "Passeio e ingresso", emoji: "🎟️", palavras: ["ingresso", "passeio", "museu", "show", "cinema", "tour", "parque", "entrada"] },
+  { valor: "compras", nome: "Compras", emoji: "🛍️", palavras: ["compra", "roupa", "loja", "lembrancinha", "souvenir", "farmácia"] },
+  { valor: "presente", nome: "Presente", emoji: "🎁", palavras: ["presente", "vaquinha", "aniversário", "aniversario"] },
+  { valor: "saude", nome: "Saúde", emoji: "💊", palavras: ["remédio", "remedio", "médico", "medico", "seguro viagem", "consulta", "hospital"] },
+  { valor: "outro", nome: "Outro", emoji: "💸", palavras: [] },
 ] as const;
 
 export const infoCategoriaDeDespesa = (c: string) =>
   CATEGORIAS_DE_DESPESA.find((x) => x.valor === c) ?? CATEGORIAS_DE_DESPESA[CATEGORIAS_DE_DESPESA.length - 1];
+
+const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** O palpite de categoria pela descrição. Palavra inteira, sem acento; nada encontrado → null. */
+export function adivinharCategoria(descricao: string): string | null {
+  const texto = ` ${semAcento(descricao).replace(/[^a-z0-9 ]/g, " ")} `;
+  for (const c of CATEGORIAS_DE_DESPESA) {
+    for (const p of c.palavras) {
+      const alvo = semAcento(p);
+      if (alvo.length <= 3 ? texto.includes(` ${alvo} `) : texto.includes(alvo)) return c.valor;
+    }
+  }
+  return null;
+}
+
+/**
+ * O efeito de uma despesa sobre cada um, na moeda base: quanto pagou menos
+ * quanto lhe cabia. Positivo = emprestou; negativo = pegou emprestado.
+ * É o "você emprestou R$ 40" / "você deve R$ 40" da lista de despesas.
+ */
+export function efeitos(d: DespesaParaSaldo): Record<string, number> {
+  const b = naBase(d);
+  const saida: Record<string, number> = {};
+  for (const p of b.pagadores) saida[p.membroId] = (saida[p.membroId] ?? 0) + p.valor;
+  for (const p of b.partes) saida[p.membroId] = (saida[p.membroId] ?? 0) - p.valor;
+  return saida;
+}
