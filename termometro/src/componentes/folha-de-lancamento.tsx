@@ -129,6 +129,14 @@ export function FolhaDeLancamento({
       setErro("Escolha um dia.");
       return;
     }
+    // Apagado em outro aparelho enquanto esta folha estava aberta: salvar
+    // agora traria a linha de volta sem ninguém pedir.
+    if (editando && loja.instantaneo().lancamentos[lancamento.id]?.apagadoEm) {
+      setErro(
+        "Este lançamento foi apagado (talvez em outro aparelho). Feche e lance de novo, se ainda quiser.",
+      );
+      return;
+    }
     jaSalvou.current = true;
 
     const comum = {

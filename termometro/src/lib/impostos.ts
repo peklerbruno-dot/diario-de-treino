@@ -6,6 +6,7 @@ import {
   partesDaData,
 } from "./datas";
 import { diaUtilAnterior, proximoDiaUtil } from "./dia-util";
+import { aoReal } from "./dinheiro";
 import type { Lancamento } from "./tipos";
 
 /**
@@ -244,11 +245,15 @@ export function planoDosImpostos(opcoes: {
     if (atual && vivo(atual) && !atual.previsto) continue; // já paga
     if (atual && vivo(atual) && atual.fixoId === IMPOSTO_AJUSTADO) continue; // acertada à mão
     const nota = notaDaGuia(g);
+    // O app guarda reais inteiros: a guia é comparada e escrita já arredondada.
+    // Comparar os centavos do cálculo (R$ 761,52) com o valor guardado (R$ 762)
+    // nunca dava igual, e a guia era reescrita a cada sincronização.
+    const valorCents = aoReal(g.valorCents);
     if (
       atual &&
       vivo(atual) &&
       atual.data === g.vencimento &&
-      atual.valorCents === g.valorCents &&
+      atual.valorCents === valorCents &&
       atual.nota === nota
     ) {
       continue;
@@ -257,7 +262,7 @@ export function planoDosImpostos(opcoes: {
       id,
       data: g.vencimento,
       tipo: "SAIDA",
-      valorCents: g.valorCents,
+      valorCents,
       nota,
       categoria: "contas",
       previsto: true,
