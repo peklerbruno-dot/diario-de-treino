@@ -184,6 +184,29 @@ export function FolhaDeLancamento({
     <Folha
       titulo={editando ? "Editar lançamento" : "Novo lançamento"}
       aoFechar={aoFechar}
+      // O botão fica fora da rolagem: assim não cobre o teclado nem os chips.
+      rodape={
+        <div className="flex gap-2">
+          <Botao tipo="primario" onClick={salvar} className="flex-1">
+            {editando
+              ? "Salvar"
+              : dataOk
+                ? `Lançar em ${curta(quando)}`
+                : "Escolha um dia"}
+          </Botao>
+          {editando && (
+            <Botao
+              tipo="perigo"
+              onClick={() => {
+                loja.apagarLancamento(lancamento.id);
+                aoFechar();
+              }}
+            >
+              Apagar
+            </Botao>
+          )}
+        </div>
+      }
     >
       <div className="space-y-3">
         <div className="flex gap-2">
@@ -426,30 +449,6 @@ export function FolhaDeLancamento({
             {erro}
           </p>
         )}
-
-        {/* Grudado no rodapé do que está visível: a folha inteira é mais alta
-            que a tela do iPhone, e o botão de confirmar ficava sempre abaixo
-            da dobra — lançar pedia uma rolagem às cegas. */}
-        <div className="sticky bottom-0 -mx-1 flex gap-2 bg-papel px-1 pb-1 pt-2">
-          <Botao tipo="primario" onClick={salvar} className="flex-1">
-            {editando
-              ? "Salvar"
-              : dataOk
-                ? `Lançar em ${curta(quando)}`
-                : "Escolha um dia"}
-          </Botao>
-          {editando && (
-            <Botao
-              tipo="perigo"
-              onClick={() => {
-                loja.apagarLancamento(lancamento.id);
-                aoFechar();
-              }}
-            >
-              Apagar
-            </Botao>
-          )}
-        </div>
 
         <ComoAsTeclasFuncionam />
       </div>

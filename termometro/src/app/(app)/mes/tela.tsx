@@ -73,7 +73,7 @@ export function TelaDoMes() {
       )
     : null;
 
-  // As faturas ainda não pagas: de lá saem o vencimento mais perto e o limite livre.
+  // As faturas ainda não pagas: de lá sai o limite livre.
   const aPagar = cartao
     ? faturasDoCartao(
         lancamentosVivos(estado),
@@ -82,7 +82,6 @@ export function TelaDoMes() {
         estado.usuario?.id ?? "dono",
       ).filter((f) => f.estado !== "paga")
     : [];
-  const vencimento = aPagar.map((f) => f.vencimento).sort()[0] ?? null;
   const limiteLivreCents = cartao?.limiteCents
     ? cartao.limiteCents - limiteUsado(aPagar)
     : null;
@@ -149,7 +148,6 @@ export function TelaDoMes() {
               hoje={agora}
               aoAbrirDia={(d) => setDiaAberto(d.data)}
               faturas={faturas}
-              vencimento={vencimento}
               limiteLivreCents={limiteLivreCents}
             />
           ) : (
@@ -218,12 +216,22 @@ function AlternarVisao({
  * Célula vazia quer dizer zero, como na planilha. O travessão que havia ali
  * antes era ruído repetido trinta vezes: o olho já lê o branco como "não teve".
  */
+/**
+ * Onde o total e a fatura grudam: logo acima da barra de baixo (a barra tem uns
+ * 73 px mais a faixa do gesto do iPhone). O Total fica uma linha acima da
+ * Fatura, que tem 44 px. As classes precisam estar escritas por extenso: o
+ * Tailwind lê o código como texto.
+ */
+const FIXO_EM_CIMA_DA_BARRA_1 =
+  "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+74px)]";
+const FIXO_EM_CIMA_DA_BARRA_2 =
+  "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+118px)]";
+
 function ListaDeDias({
   mes,
   hoje: agora,
   aoAbrirDia,
   faturas,
-  vencimento,
   limiteLivreCents,
 }: {
   mes: MesCalculado;
@@ -231,8 +239,6 @@ function ListaDeDias({
   aoAbrirDia: (dia: DiaCalculado) => void;
   /** Nulo quando não há cartão cadastrado. */
   faturas: DiaDeFatura[] | null;
-  /** Quando vence a próxima fatura a pagar, se houver. */
-  vencimento: string | null;
   /** O limite que ainda está livre, quando o cartão tem limite cadastrado. */
   limiteLivreCents: number | null;
 }) {
@@ -252,7 +258,7 @@ function ListaDeDias({
   const t = mes.totais;
   const ultimo = faturas ? faturas[faturas.length - 1] : null;
   const cab =
-    "sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-1 text-right text-[0.6875rem] font-medium";
+    "sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 shadow-[0_-80px_0_0_var(--cartao)] pb-2 pl-1 text-right text-[0.6875rem] font-medium";
   // Com cartão, "Déb/Pix" é tudo o que saiu da conta (contas, Pix, débito) e
   // "Diário" é o que foi no cartão. Sem cartão, são as duas colunas de sempre.
   const debitoDoDia = (d: DiaCalculado) =>
@@ -281,7 +287,7 @@ function ListaDeDias({
             <tr className="uppercase tracking-wide text-fosco">
               <th
                 scope="col"
-                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
+                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 shadow-[0_-80px_0_0_var(--cartao)] pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
               >
                 Dia
               </th>
@@ -296,7 +302,7 @@ function ListaDeDias({
               </th>
               <th
                 scope="col"
-                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-1 pr-3.5 text-right text-[0.6875rem] font-medium"
+                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 shadow-[0_-80px_0_0_var(--cartao)] pb-2 pl-1 pr-3.5 text-right text-[0.6875rem] font-medium"
               >
                 {comCartao ? "Conta" : "Saldo"}
               </th>
@@ -380,11 +386,15 @@ function ListaDeDias({
           </tbody>
           {/* O total, colado na tabela: a soma de cada coluna e, com cartão, a
               fatura e a sobra — os números que se procura ao fim de olhar os dias. */}
+          {/* O total e a fatura, colados no fim da tabela e fixos acima da barra
+              de baixo enquanto se rola: são os números que se quer ver o tempo
+              todo. `sticky` com `bottom`: a Fatura fica logo acima da barra, e o
+              Total logo acima dela (a Fatura tem 44 px de altura). */}
           <tfoot>
             <tr className="font-semibold">
               <th
                 scope="row"
-                className="border-t-2 border-regua py-2 pl-3.5 text-left text-[0.7812rem] font-semibold"
+                className={`${FIXO_EM_CIMA_DA_BARRA_2} border-t-2 border-regua bg-cartao py-2 pl-3.5 text-left text-[0.7812rem] font-semibold`}
               >
                 Total
               </th>
@@ -401,64 +411,39 @@ function ListaDeDias({
               />
             </tr>
             {comCartao && ultimo && (
-              <>
-                <tr>
-                  <th
-                    scope="row"
-                    colSpan={3}
-                    className="pb-1 pl-3.5 text-left text-[0.8438rem] font-semibold"
-                  >
-                    Fatura do cartão
-                    {vencimento && (
-                      <span className="ml-1.5 text-[0.75rem] font-normal text-fosco">
-                        vence {curta(vencimento)}
-                      </span>
-                    )}
-                  </th>
-                  <td
-                    colSpan={2}
-                    className="pb-1 pr-3.5 text-right text-[1rem] font-bold"
-                  >
-                    {comCifrao(ultimo.faturaCents)}
-                  </td>
-                </tr>
-                <tr>
-                  <th
-                    scope="row"
-                    colSpan={3}
-                    className="pb-2 pl-3.5 text-left text-[0.7812rem] font-normal text-fosco"
-                  >
-                    Sobra, depois de pagar a fatura
-                  </th>
-                  <td
-                    colSpan={2}
-                    className="pb-2 pr-3.5 text-right text-[0.8438rem] font-semibold text-grafite"
-                  >
-                    {comCifrao(ultimo.livreCents)}
-                  </td>
-                </tr>
-                {limiteLivreCents !== null && (
-                  <tr>
-                    <th
-                      scope="row"
-                      colSpan={3}
-                      className="pb-2 pl-3.5 text-left text-[0.7812rem] font-normal text-fosco"
-                    >
-                      Limite livre do cartão
-                    </th>
-                    <td
-                      colSpan={2}
-                      className="pb-2 pr-3.5 text-right text-[0.8438rem] font-semibold text-grafite"
-                    >
-                      {comCifrao(limiteLivreCents)}
-                    </td>
-                  </tr>
-                )}
-              </>
+              <tr>
+                <th
+                  scope="row"
+                  colSpan={3}
+                  className={`${FIXO_EM_CIMA_DA_BARRA_1} h-11 bg-cartao pl-3.5 text-left text-[0.9375rem] font-semibold`}
+                >
+                  Fatura
+                </th>
+                <td
+                  colSpan={2}
+                  className={`${FIXO_EM_CIMA_DA_BARRA_1} h-11 bg-cartao pr-3.5 text-right text-[1.0625rem] font-bold`}
+                >
+                  {comCifrao(ultimo.faturaCents)}
+                </td>
+              </tr>
             )}
           </tfoot>
         </table>
       </div>
+      {comCartao && ultimo && (
+        <div className="mt-2 space-y-0.5 text-[0.875rem] text-grafite">
+          <p>
+            Sobra, depois de pagar a fatura:{" "}
+            <b className="tabular">{comCifrao(ultimo.livreCents)}</b>
+          </p>
+          {limiteLivreCents !== null && (
+            <p>
+              Limite livre do cartão:{" "}
+              <b className="tabular">{comCifrao(limiteLivreCents)}</b>
+            </p>
+          )}
+        </div>
+      )}
       {comCartao && (
         <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
           <b>Déb/Pix</b>: tudo o que saiu da conta (contas, Pix, débito).{" "}
@@ -483,7 +468,7 @@ function TotalDaColuna({
 }) {
   return (
     <td
-      className={`whitespace-nowrap border-t-2 border-regua py-2 pl-1 text-right text-[0.7812rem] ${
+      className={`${FIXO_EM_CIMA_DA_BARRA_2} whitespace-nowrap border-t-2 border-regua bg-cartao py-2 pl-1 text-right text-[0.7812rem] ${
         ultimo ? "pr-3.5" : "pr-0.5"
       } ${classe}`}
     >
