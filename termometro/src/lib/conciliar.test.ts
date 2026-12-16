@@ -238,3 +238,45 @@ describe("só a categoria em comum é indício fraco", () => {
     ).toBe("p");
   });
 });
+
+describe("o pagamento do imposto confirma a guia prevista", () => {
+  const guia = {
+    id: "imposto-das-2026-12",
+    data: "2026-12-21",
+    tipo: "SAIDA",
+    valorCents: 54000,
+    nota: "DAS de novembro",
+    categoria: "contas",
+    previsto: true,
+    fixoId: "imposto",
+    apagadoEm: null,
+  } as unknown as Lancamento;
+  it("lançar 'DAS' (sem categoria) confirma a guia", () => {
+    expect(
+      previstoParaConfirmar(
+        {
+          tipo: "SAIDA",
+          data: "2026-12-21",
+          valorCents: 54300,
+          nota: "DAS",
+          categoria: null,
+        },
+        [guia],
+      )?.id,
+    ).toBe("imposto-das-2026-12");
+  });
+  it("uma saída qualquer de valor parecido não confirma", () => {
+    expect(
+      previstoParaConfirmar(
+        {
+          tipo: "SAIDA",
+          data: "2026-12-21",
+          valorCents: 54000,
+          nota: "Mercado",
+          categoria: null,
+        },
+        [guia],
+      ),
+    ).toBeNull();
+  });
+});

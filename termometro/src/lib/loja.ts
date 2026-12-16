@@ -683,7 +683,9 @@ export class Loja {
   /** Confirmar é dizer "aconteceu mesmo, e foi este valor". */
   confirmarLancamento(id: string, valorCents?: number, data?: string) {
     const atual = this.estado.lancamentos[id];
-    if (!atual) return;
+    // Apagado em outro aparelho enquanto a lista estava aberta aqui: confirmar
+    // não pode trazê-lo de volta.
+    if (!atual || atual.apagadoEm) return;
     this.salvarLancamento({
       ...atual,
       valorCents: valorCents ?? atual.valorCents,
@@ -820,7 +822,14 @@ export class Loja {
         id,
         {
           ...l,
-          fixoId: id.startsWith("fatura-") ? APAGADA_PELO_APP : l.fixoId,
+          // As saídas da fatura e as guias de imposto apagadas aqui ficam
+          // marcadas como "apagadas pelo app": sem isso, contariam como
+          // decisão da pessoa e nunca mais seriam previstas.
+          fixoId: id.startsWith("fatura-")
+            ? APAGADA_PELO_APP
+            : id.startsWith("imposto-")
+              ? APAGADA_PELO_APP_IMPOSTO
+              : l.fixoId,
           apagadoEm: quando,
           atualizadoEm: quando,
         },
@@ -952,33 +961,52 @@ export class Loja {
       // continua no aparelho, e o recado diz qual foi e por quê.
       const recusadas = new Set((vindo.recusados ?? []).map((r) => r.id));
 
+      // Sai da fila só o que não foi mexido de novo enquanto o pedido ia e
+      // voltava. O que mudou no meio do caminho fica, e sobe no próximo envio.
+      let pendentes = this.estado.pendentes.filter((chave) => {
+        if (recusadas.has(chave.slice(2))) return false;
+        if (!relogioNoEnvio.has(chave)) return true;
+        return this.relogioDe(chave) !== relogioNoEnvio.get(chave);
+      });
+      const naFila = new Set(pendentes);
+      const vencidas = new Set<string>();
+
+      // Quem vale, linha a linha. Sem mudança pendente aqui, vale a do
+      // servidor, sempre: ele já decidiu entre os aparelhos. Comparar os
+      // relógios nesse caso deixava um aparelho com o relógio adiantado preso
+      // na versão velha dele, mostrando números diferentes dos outros. Com
+      // mudança pendente, vale a mais nova; se for a do servidor, a daqui sai
+      // da fila (subir depois seria recusado, e a diferença ficaria para sempre).
+      const vale = (chave: string, deLa?: string, daqui?: string): boolean => {
+        if (!naFila.has(chave)) return true;
+        if ((deLa ?? "") > (daqui ?? "")) {
+          vencidas.add(chave);
+          return true;
+        }
+        return false;
+      };
+
       const lancamentos = { ...this.estado.lancamentos };
       for (const l of vindo.lancamentos) {
         const meu = lancamentos[l.id];
-        if (!meu || (l.atualizadoEm ?? "") > (meu.atualizadoEm ?? ""))
+        if (!meu || vale(`l:${l.id}`, l.atualizadoEm, meu.atualizadoEm))
           lancamentos[l.id] = l;
       }
       const fixos = { ...this.estado.fixos };
       for (const f of vindo.fixos) {
         const meu = fixos[f.id];
-        if (!meu || (f.atualizadoEm ?? "") > (meu.atualizadoEm ?? ""))
+        if (!meu || vale(`f:${f.id}`, f.atualizadoEm, meu.atualizadoEm))
           fixos[f.id] = f;
       }
       const ajustes = { ...this.estado.ajustes };
       for (const a of vindo.ajustes) {
         const meu = ajustes[a.chave];
-        if (!meu || a.atualizadoEm > meu.atualizadoEm) {
+        if (!meu || vale(`a:${a.chave}`, a.atualizadoEm, meu.atualizadoEm)) {
           ajustes[a.chave] = { valor: a.valor, atualizadoEm: a.atualizadoEm };
         }
       }
-
-      // Sai da fila só o que não foi mexido de novo enquanto o pedido ia e
-      // voltava. O que mudou no meio do caminho fica, e sobe no próximo envio.
-      const pendentes = this.estado.pendentes.filter((chave) => {
-        if (recusadas.has(chave.slice(2))) return false;
-        if (!relogioNoEnvio.has(chave)) return true;
-        return this.relogioDe(chave) !== relogioNoEnvio.get(chave);
-      });
+      if (vencidas.size > 0)
+        pendentes = pendentes.filter((c) => !vencidas.has(c));
 
       const recusadosAgora = vindo.recusados ?? [];
       const recusados = [

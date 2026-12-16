@@ -1,10 +1,24 @@
+import { anotarErro, origemDe, podeTentar } from "@/lib/tentativas";
 import { NextResponse } from "next/server";
 import { usuarioDoPedido } from "@/lib/auth";
 import { bd } from "@/lib/bd";
-import { camposDoEndereco, hojeNoFuso, lerPedidoDoAtalho, recadoDoAtalho } from "@/lib/atalho";
+import {
+  camposDoEndereco,
+  hojeNoFuso,
+  lerPedidoDoAtalho,
+  recadoDoAtalho,
+} from "@/lib/atalho";
 import { categoriaDaLoja } from "@/lib/categoria-da-loja";
-import { confirmadoCom, janelaDeBusca, previstoParaConfirmar } from "@/lib/conciliar";
-import { CHAVE_DAS_CATEGORIAS, lerCategorias, nomeDaCategoria } from "@/lib/categorias";
+import {
+  confirmadoCom,
+  janelaDeBusca,
+  previstoParaConfirmar,
+} from "@/lib/conciliar";
+import {
+  CHAVE_DAS_CATEGORIAS,
+  lerCategorias,
+  nomeDaCategoria,
+} from "@/lib/categorias";
 import { curta } from "@/lib/datas";
 import { saldoNoServidor } from "@/lib/saldo-no-servidor";
 
@@ -40,14 +54,29 @@ const recusa = (erro: string, status: number) =>
 
 const naoAutorizado = () => recusa("Código de acesso inválido.", 401);
 
+/** Um lançamento cabe em poucas centenas de letras; acima disto é abuso ou engano. */
+const TETO_DO_CORPO = 10_000;
+
 export async function POST(pedido: Request) {
   const doCabecalho = pedido.headers.get("x-codigo");
+  const origem = origemDe(pedido.headers);
+  if (!podeTentar(origem)) {
+    return recusa(
+      "Muitas tentativas com código errado. Espere alguns minutos.",
+      429,
+    );
+  }
+  if (Number(pedido.headers.get("content-length") ?? 0) > TETO_DO_CORPO) {
+    return recusa("O pedido é grande demais.", 413);
+  }
 
   // O valor pode vir no endereço ("?valor=38,50") ou no corpo JSON. O endereço é
   // o caminho curto, que deixa o atalho com quatro ajustes em vez de sete; o
   // corpo continua valendo para quem já montou assim. Corpo ganha do endereço.
   let corpo: Record<string, unknown> = camposDoEndereco(pedido.url);
   const texto = await pedido.text();
+  if (texto.length > TETO_DO_CORPO)
+    return recusa("O pedido é grande demais.", 413);
   if (texto.trim()) {
     try {
       corpo = { ...corpo, ...(JSON.parse(texto) as Record<string, unknown>) };
@@ -63,7 +92,10 @@ export async function POST(pedido: Request) {
   // O código diz não só SE pode, mas DE QUEM é o lançamento: cada pessoa tem o
   // seu, e o atalho da Siri de um amigo lança no Diário dele.
   const usuarioId = await usuarioDoPedido(doCabecalho, doCorpo);
-  if (!usuarioId) return naoAutorizado();
+  if (!usuarioId) {
+    anotarErro(origem);
+    return naoAutorizado();
+  }
 
   // A lista de categorias vive no banco, e é o servidor que traduz o que foi
   // falado ("mercado", "conta de luz") no identificador que o lançamento guarda.
@@ -81,14 +113,28 @@ export async function POST(pedido: Request) {
   // lugar como nota, e quem já classificou "Uber" uma vez não classifica de novo.
   // Categoria dita (ou "não achei") nunca é trocada por palpite.
   let aprendida = false;
-  if (!leitura.categoriaNaoAchada && !lancamentos[0].categoria && lancamentos[0].nota) {
+  if (
+    !leitura.categoriaNaoAchada &&
+    !lancamentos[0].categoria &&
+    lancamentos[0].nota
+  ) {
     const historico = await bd.lancamento.findMany({
-      where: { usuarioId, apagadoEm: null, categoria: { not: null }, nota: { not: null } },
+      where: {
+        usuarioId,
+        apagadoEm: null,
+        categoria: { not: null },
+        nota: { not: null },
+      },
       select: { nota: true, categoria: true, tipo: true },
       orderBy: { atualizadoEm: "desc" },
       take: 1500,
     });
-    const id = categoriaDaLoja(lancamentos[0].nota, lancamentos[0].tipo, historico, categorias);
+    const id = categoriaDaLoja(
+      lancamentos[0].nota,
+      lancamentos[0].tipo,
+      historico,
+      categorias,
+    );
     if (id) {
       for (const l of lancamentos) l.categoria = id;
       aprendida = true;
@@ -101,7 +147,8 @@ export async function POST(pedido: Request) {
   // para lançamento vindo de notificação (`texto`): quem digita dois cafés de R$ 8
   // seguidos quer dois lançamentos.
   const veioDaNotificacao =
-    String(corpo.valor ?? "").trim() === "" && String(corpo.texto ?? "").trim() !== "";
+    String(corpo.valor ?? "").trim() === "" &&
+    String(corpo.texto ?? "").trim() !== "";
   if (veioDaNotificacao && lancamentos.length === 1) {
     const alvo = lancamentos[0];
     const corte = new Date(Date.now() - 3 * 60 * 1000);
@@ -205,7 +252,10 @@ export async function POST(pedido: Request) {
 
   const data = lancamentos[0].data;
 
-  const { saldoDoDiaCents: saldoDoDia } = await saldoNoServidor(data, usuarioId);
+  const { saldoDoDiaCents: saldoDoDia } = await saldoNoServidor(
+    data,
+    usuarioId,
+  );
 
   const recado = recadoDoAtalho(
     lancamentos,

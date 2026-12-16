@@ -122,6 +122,10 @@ export function TelaDeAjustes() {
       lancamentos: lancamentosVivos(estado),
       saldosIniciais: saldosIniciaisDigitados(estado),
       rateioAptoPercent: rateioApto(estado),
+      // Com a data de hoje, como o Mês e o Hoje: sem ela, a estimativa do
+      // diário dos dias que já passaram contava, e o saldo herdado mostrado
+      // aqui era diferente do que o app usa.
+      hoje: hoje(),
     });
     return { cents: calculado.saldoInicialCents, herdado: true };
   };

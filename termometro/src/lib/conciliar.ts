@@ -39,6 +39,15 @@ const palavras = (t: string | null | undefined): Set<string> =>
       .filter((w) => w.length >= 4),
   );
 
+const siglasDeImposto = (t: string | null | undefined): Set<string> =>
+  new Set(
+    (t ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .match(/\b(das|darf|tfe|imposto)\b/g) ?? [],
+  );
+
 /**
  * Para uma SAÍDA, valor e data não bastam: R$ 1.800 de conserto do carro, cinco
  * dias antes de um aluguel previsto de R$ 2.000, não é o aluguel. A saída só
@@ -55,6 +64,14 @@ function mesmaCoisa(
   if (previsto.id.startsWith("fatura-")) {
     if (novo.categoria === "fatura" || /fatura/i.test(novo.nota ?? ""))
       return "palavra";
+  }
+  // As guias de imposto têm nomes curtos ("DAS", "TFE") que a regra das
+  // palavras de 4 letras ignorava: o pagamento lançado como "DAS" não
+  // confirmava a guia prevista, e o imposto contava duas vezes.
+  if (previsto.id.startsWith("imposto-")) {
+    const doPrevisto = siglasDeImposto(previsto.nota);
+    for (const s of siglasDeImposto(novo.nota))
+      if (doPrevisto.has(s)) return "palavra";
   }
   if (
     novo.categoria &&

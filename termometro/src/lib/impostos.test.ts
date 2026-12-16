@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  APAGADA_PELO_APP_IMPOSTO,
   CONFIG_INICIAL,
   IMPOSTO_AJUSTADO,
   IMPOSTO_DO_APP,
@@ -168,5 +169,62 @@ describe("o plano das guias previstas", () => {
       hoje,
     });
     expect(apagar).toEqual([id]);
+  });
+});
+
+describe("a guia com centavos não é reescrita a cada sincronização", () => {
+  it("escrever o plano e rodar de novo não muda nada", () => {
+    // Inventado: faturamento com centavos e DARF com centavos.
+    const comCentavos: ConfigDosImpostos = { ...config, darfCents: 15050 };
+    const guias = guiasDosImpostos({
+      config: comCentavos,
+      confirmados: { "2026-11": 900050 },
+      de: "2026-12-13",
+      ate: "2027-01-31",
+    });
+    const hoje = "2026-12-13";
+    const primeiro = planoDosImpostos({
+      existentes: [],
+      guias,
+      agora: "2026-12-13T10:00:00Z",
+      hoje,
+    });
+    expect(primeiro.salvar.every((l) => l.valorCents % 100 === 0)).toBe(true);
+    const segundo = planoDosImpostos({
+      existentes: primeiro.salvar,
+      guias,
+      agora: "2026-12-13T11:00:00Z",
+      hoje,
+    });
+    expect(segundo.salvar).toEqual([]);
+  });
+});
+
+describe("depois de Recomeçar do zero, as guias voltam", () => {
+  it("guia apagada pelo app (e não pela pessoa) é escrita de novo", () => {
+    const guias = guiasDosImpostos({
+      config,
+      confirmados: {},
+      de: "2026-12-13",
+      ate: "2026-12-31",
+    });
+    const id = idDaGuia("das-2026-12");
+    const { salvar } = planoDosImpostos({
+      existentes: [
+        {
+          id,
+          data: "2026-12-21",
+          tipo: "SAIDA",
+          valorCents: 51000,
+          previsto: true,
+          fixoId: APAGADA_PELO_APP_IMPOSTO,
+          apagadoEm: "2026-12-13T09:00:00Z",
+        } as unknown as Lancamento,
+      ],
+      guias,
+      agora: "2026-12-13T10:00:00Z",
+      hoje: "2026-12-13",
+    });
+    expect(salvar.some((l) => l.id === id)).toBe(true);
   });
 });
