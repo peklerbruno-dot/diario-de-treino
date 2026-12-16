@@ -125,6 +125,41 @@ function useAbrirNoMes(caminho: string) {
   }, []);
 }
 
+/**
+ * No Mês, a barra de baixo sai do caminho enquanto se rola a tabela e volta no
+ * topo e no fim da página. A altura dela vai para `--barra`, que o Total e a
+ * Fatura da tabela usam para ficar logo acima dela (ou encostar embaixo).
+ */
+function useBarraQueSome(caminho: string): boolean {
+  const [visivel, setVisivel] = useState(true);
+  useEffect(() => {
+    const raiz = document.documentElement;
+    if (caminho !== "/mes") {
+      setVisivel(true);
+      raiz.style.setProperty("--barra", "74px");
+      return;
+    }
+    const conferir = () => {
+      const topo = window.scrollY < 40;
+      const fim =
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 40;
+      const v = topo || fim;
+      setVisivel(v);
+      raiz.style.setProperty("--barra", v ? "74px" : "0px");
+    };
+    conferir();
+    window.addEventListener("scroll", conferir, { passive: true });
+    window.addEventListener("resize", conferir);
+    return () => {
+      window.removeEventListener("scroll", conferir);
+      window.removeEventListener("resize", conferir);
+      raiz.style.setProperty("--barra", "74px");
+    };
+  }, [caminho]);
+  return visivel;
+}
+
 export function Casca({
   children,
   usuario,
@@ -138,6 +173,7 @@ export function Casca({
   const montado = useMontado();
   const caminho = usePathname();
   useAbrirNoMes(caminho);
+  const barraVisivel = useBarraQueSome(caminho);
 
   // Um app aberto às 23:59 e olhado às 00:01 continuava no dia de ontem: o
   // "hoje" só era lido quando algo mandava desenhar a tela. Aqui a data é
@@ -188,7 +224,22 @@ export function Casca({
         {temBarraDeLancar && <BarraDeLancar />}
         <Desfazer acimaDaBarra={temBarraDeLancar} />
         <Situacao acimaDaBarra={temBarraDeLancar} />
-        <Navegacao caminho={caminho} />
+        <Navegacao caminho={caminho} visivel={barraVisivel} />
+        {/* A faixa do relógio, opaca: a tabela passava por trás dela e
+            aparecia borrada acima do cabeçalho. */}
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-x-0 top-0 z-30 bg-papel lg:hidden"
+          style={{ height: "env(safe-area-inset-top, 0px)" }}
+        />
+        {/* Com a barra escondida, a faixa do gesto do iPhone também fica opaca. */}
+        <div
+          aria-hidden
+          className={`pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-papel transition-opacity lg:hidden ${
+            barraVisivel ? "opacity-0" : "opacity-100"
+          }`}
+          style={{ height: "env(safe-area-inset-bottom, 0px)" }}
+        />
       </div>
     </div>
   );
@@ -253,10 +304,18 @@ function Lateral({ caminho }: { caminho: string }) {
 }
 
 /** A barra flutuante de baixo, com ícone e nome em cada aba. */
-function Navegacao({ caminho }: { caminho: string }) {
+function Navegacao({
+  caminho,
+  visivel,
+}: {
+  caminho: string;
+  visivel: boolean;
+}) {
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-20 px-3 pt-2 lg:hidden"
+      className={`fixed inset-x-0 bottom-0 z-20 px-3 pt-2 transition-transform duration-200 lg:hidden ${
+        visivel ? "" : "pointer-events-none translate-y-[130%]"
+      }`}
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 8px)" }}
     >
       <ul className="mx-auto flex max-w-2xl rounded-[26px] bg-cartao px-1 py-1.5 shadow-cartao">

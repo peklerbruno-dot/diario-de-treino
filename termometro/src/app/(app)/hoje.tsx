@@ -191,7 +191,7 @@ export function TelaDeHoje() {
               onClick={() => setLancando("DIARIO")}
               className="flex-1 whitespace-nowrap !px-2 !text-[0.9375rem]"
             >
-              + Diário
+              {cartao ? "+ Crédito" : "+ Diário"}
             </Botao>
           </div>
 
@@ -209,7 +209,7 @@ export function TelaDeHoje() {
             <Cartao className="px-4 py-3.5">
               <p className="text-[0.9062rem] text-grafite">
                 Nada ainda. Toque num valor em <b>Gastei</b>, ou em{" "}
-                <b>+ Diário</b>.
+                <b>{cartao ? "+ Crédito" : "+ Diário"}</b>.
               </p>
             </Cartao>
           ) : (
