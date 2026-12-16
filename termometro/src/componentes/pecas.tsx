@@ -287,10 +287,17 @@ export function Seta({
 export function Folha({
   titulo,
   aoFechar,
+  rodape,
   children,
 }: {
   titulo: string;
   aoFechar: () => void;
+  /**
+   * O que fica preso embaixo da folha, FORA da área que rola: o botão de
+   * confirmar. Dentro da rolagem ele cobria o que estava por baixo (o teclado
+   * de números, os chips); fora, a rolagem termina onde ele começa.
+   */
+  rodape?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const tituloId = useId();
@@ -363,28 +370,44 @@ export function Folha({
         role="dialog"
         aria-modal="true"
         aria-labelledby={tituloId}
-        className="relative max-h-[92svh] w-full max-w-2xl overflow-y-auto rounded-t-[26px] bg-papel px-4 pt-3"
-        style={{
-          paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 18px)",
-        }}
+        className="relative flex max-h-[92svh] w-full max-w-2xl flex-col rounded-t-[26px] bg-papel"
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-regua" />
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2
-            id={tituloId}
-            className="font-titulo text-[1.3125rem] font-semibold tracking-tight"
-          >
-            {titulo}
-          </h2>
-          <button
-            type="button"
-            onClick={aoFechar}
-            className="min-h-[44px] rounded-full bg-cartao px-4 text-[0.875rem] text-grafite shadow-baixa"
-          >
-            Fechar
-          </button>
+        <div
+          className="min-h-0 flex-1 overflow-y-auto px-4 pt-3"
+          style={{
+            paddingBottom: rodape
+              ? "12px"
+              : "calc(env(safe-area-inset-bottom, 0px) + 18px)",
+          }}
+        >
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-regua" />
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2
+              id={tituloId}
+              className="font-titulo text-[1.3125rem] font-semibold tracking-tight"
+            >
+              {titulo}
+            </h2>
+            <button
+              type="button"
+              onClick={aoFechar}
+              className="min-h-[44px] rounded-full bg-cartao px-4 text-[0.875rem] text-grafite shadow-baixa"
+            >
+              Fechar
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
+        {rodape && (
+          <div
+            className="flex-none border-t border-linha bg-papel px-4 pt-3"
+            style={{
+              paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 14px)",
+            }}
+          >
+            {rodape}
+          </div>
+        )}
       </div>
     </div>
   );
