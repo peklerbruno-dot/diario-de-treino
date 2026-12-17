@@ -237,7 +237,7 @@ function ListaDeDias({
   const t = mes.totais;
   const ultimo = faturas ? faturas[faturas.length - 1] : null;
   const cab =
-    "sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] pb-2 pl-1 text-right text-[0.6875rem] font-medium";
+    "sticky top-0 z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-1 text-right text-[0.6875rem] font-medium";
   // Com cartão, "Déb/Pix" é tudo o que saiu da conta (contas, Pix, débito) e
   // "Diário" é o que foi no cartão. Sem cartão, são as duas colunas de sempre.
   const debitoDoDia = (d: DiaCalculado) =>
@@ -266,7 +266,7 @@ function ListaDeDias({
             <tr className="uppercase tracking-wide text-tinta">
               <th
                 scope="col"
-                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
+                className="sticky top-0 z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
               >
                 Dia
               </th>
@@ -281,7 +281,7 @@ function ListaDeDias({
               </th>
               <th
                 scope="col"
-                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] pb-2 pl-1 pr-3.5 text-right text-[0.6875rem] font-medium"
+                className="sticky top-0 z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-1 pr-3.5 text-right text-[0.6875rem] font-medium"
               >
                 {comCartao ? "Conta" : "Saldo"}
               </th>

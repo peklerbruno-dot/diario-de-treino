@@ -318,8 +318,12 @@ export function Folha({
     const antes = document.activeElement as HTMLElement | null;
     caixa.current?.focus();
     document.body.style.overflow = "hidden";
+    // No celular quem rola é a caixa #rolagem: ela também fica parada.
+    const rolagem = document.getElementById("rolagem");
+    if (rolagem) rolagem.style.overflowY = "hidden";
     return () => {
       document.body.style.overflow = "";
+      if (rolagem) rolagem.style.overflowY = "";
       antes?.focus?.();
     };
   }, []);
