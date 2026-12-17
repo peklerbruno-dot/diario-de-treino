@@ -104,13 +104,10 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/* Tamanho de letra do iPhone (Ajustes > Tela e Brilho > Tamanho do Texto): os
-   textos do app estão em rem, e o rem parte do corpo de texto do sistema. */
-@supports (font: -apple-system-body) {
-  html {
-    font: -apple-system-body;
-  }
-}
+/* O corpo do texto fica nos 16 px de sempre. Seguir o tamanho de letra do
+   sistema do iPhone (font: -apple-system-body) partia de 17 px e crescia com o
+   "Texto Maior" dos Ajustes: o app inteiro ficou grande demais. Os textos
+   continuam em rem, então dá para voltar a essa ideia com um teto, se quiser. */
 
 /* Foco visível para quem navega por teclado ou por controle de botão. */
 a:focus-visible,

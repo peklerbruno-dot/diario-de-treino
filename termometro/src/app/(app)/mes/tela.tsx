@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Calendario } from "@/componentes/calendario";
 import { FolhaDeLancamento } from "@/componentes/folha-de-lancamento";
 import { FolhaDoDia } from "@/componentes/folha-do-dia";
-import { IconeCalendario, IconeLista } from "@/componentes/icones";
 import {
   Aviso,
   Botao,
@@ -40,8 +38,8 @@ import {
   type DiaDeFatura,
 } from "@/lib/fatura";
 import { lancamentosVivos } from "@/lib/loja";
-
-type Visao = "lista" | "calendario";
+import { ehPagamentoDeFatura } from "@/lib/totais";
+import type { Tipo } from "@/lib/tipos";
 
 /**
  * A tela do mês: a mesma coluna de dias da planilha, com o saldo andando linha
@@ -53,9 +51,14 @@ export function TelaDoMes() {
   const inicial = partesDaData(agora);
   const [ano, setAno] = useState(inicial.ano);
   const [mes, setMes] = useState(inicial.mes);
-  const [visao, setVisao] = useState<Visao>("lista");
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const [lancando, setLancando] = useState(false);
+  // Tocar num espaço da coluna Entra, Déb/Pix ou Crédito abre o lançamento já
+  // naquele tipo e naquele dia, sem precisar escolher de novo.
+  const [lancandoEm, setLancandoEm] = useState<{
+    data: string;
+    tipo: Tipo;
+  } | null>(null);
 
   const estado = useEstado();
   const anoCalculado = useAnoCalculado(ano);
@@ -131,7 +134,6 @@ export function TelaDoMes() {
         >
           + Lançar
         </Botao>
-        <AlternarVisao visao={visao} aoTrocar={setVisao} />
       </div>
 
       {/* No computador, o rodapé sobe para o lado da tabela. Empilhado, ele
@@ -142,66 +144,35 @@ export function TelaDoMes() {
           <Vencidos agora={agora} />
           <LembreteDeConferencia agora={agora} />
           <LembreteDoFaturamento agora={agora} />
-          {visao === "lista" ? (
-            <ListaDeDias
-              mes={doMes}
-              hoje={agora}
-              aoAbrirDia={(d) => setDiaAberto(d.data)}
-              faturas={faturas}
-              limiteLivreCents={limiteLivreCents}
-            />
-          ) : (
-            <Calendario
-              mes={doMes}
-              hoje={agora}
-              aoAbrirDia={(d) => setDiaAberto(d.data)}
-            />
-          )}
+          <ListaDeDias
+            mes={doMes}
+            hoje={agora}
+            aoAbrirDia={(d) => setDiaAberto(d.data)}
+            aoLancarNoDia={(d, tipo) => setLancandoEm({ data: d.data, tipo })}
+            faturas={faturas}
+            limiteLivreCents={limiteLivreCents}
+          />
         </div>
 
         <div className="lg:sticky lg:top-8">
-          <Rodape mes={doMes} />
+          <Rodape mes={doMes} comCartao={!!cartao} />
         </div>
       </div>
 
       {lancando && (
         <FolhaDeLancamento data={agora} aoFechar={() => setLancando(false)} />
       )}
+      {lancandoEm && (
+        <FolhaDeLancamento
+          data={lancandoEm.data}
+          tipoInicial={lancandoEm.tipo}
+          noCredito={lancandoEm.tipo === "DIARIO" && cartao ? true : undefined}
+          aoFechar={() => setLancandoEm(null)}
+        />
+      )}
       {diaSelecionado && (
         <FolhaDoDia dia={diaSelecionado} aoFechar={() => setDiaAberto(null)} />
       )}
-    </div>
-  );
-}
-
-function AlternarVisao({
-  visao,
-  aoTrocar,
-}: {
-  visao: Visao;
-  aoTrocar: (v: Visao) => void;
-}) {
-  return (
-    <div className="flex gap-1 rounded-full bg-cartao p-1 shadow-baixa">
-      {(
-        [
-          ["lista", "Lista", IconeLista],
-          ["calendario", "Calendário", IconeCalendario],
-        ] as const
-      ).map(([chave, nome, Icone]) => (
-        <button
-          key={chave}
-          type="button"
-          aria-label={nome}
-          aria-pressed={visao === chave}
-          onClick={() => aoTrocar(chave)}
-          className={`flex h-11 w-12 items-center justify-center rounded-full ${
-            visao === chave ? "bg-heroi text-heroi-tinta" : "text-fosco"
-          }`}
-        >
-          <Icone />
-        </button>
-      ))}
     </div>
   );
 }
@@ -223,20 +194,22 @@ function AlternarVisao({
  * Tailwind lê o código como texto.
  */
 const FIXO_EM_CIMA_DA_BARRA_1 =
-  "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+74px)]";
+  "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+var(--barra,74px))] transition-[bottom] duration-200";
 const FIXO_EM_CIMA_DA_BARRA_2 =
-  "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+118px)]";
+  "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+var(--barra,74px)+44px)] transition-[bottom] duration-200";
 
 function ListaDeDias({
   mes,
   hoje: agora,
   aoAbrirDia,
+  aoLancarNoDia,
   faturas,
   limiteLivreCents,
 }: {
   mes: MesCalculado;
   hoje: string;
   aoAbrirDia: (dia: DiaCalculado) => void;
+  aoLancarNoDia: (dia: DiaCalculado, tipo: Tipo) => void;
   /** Nulo quando não há cartão cadastrado. */
   faturas: DiaDeFatura[] | null;
   /** O limite que ainda está livre, quando o cartão tem limite cadastrado. */
@@ -284,7 +257,7 @@ function ListaDeDias({
             )}
           </colgroup>
           <thead>
-            <tr className="uppercase tracking-wide text-fosco">
+            <tr className="uppercase tracking-wide text-tinta">
               <th
                 scope="col"
                 className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 shadow-[0_-80px_0_0_var(--cartao)] pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
@@ -298,7 +271,7 @@ function ListaDeDias({
                 Déb/Pix
               </th>
               <th scope="col" className={cab}>
-                Diário
+                {comCartao ? "Crédito" : "Diário"}
               </th>
               <th
                 scope="col"
@@ -362,16 +335,22 @@ function ListaDeDias({
                     cents={dia.entradaCents}
                     classe="text-entrada"
                     fraco={futuro}
+                    rotulo={`Lançar entrada no dia ${dia.dia}`}
+                    aoTocar={() => aoLancarNoDia(dia, "ENTRADA")}
                   />
                   <Valor
                     cents={debitoDoDia(dia)}
                     classe="text-saida"
                     fraco={futuro}
+                    rotulo={`Lançar débito ou Pix no dia ${dia.dia}`}
+                    aoTocar={() => aoLancarNoDia(dia, "SAIDA")}
                   />
                   <Valor
                     cents={diarioDoDia(dia)}
                     classe={comCartao ? "text-grafite" : "text-diario"}
                     fraco={futuro}
+                    rotulo={`Lançar ${comCartao ? "no crédito" : "no diário"} no dia ${dia.dia}`}
+                    aoTocar={() => aoLancarNoDia(dia, "DIARIO")}
                   />
                   <td className="py-[3px] pl-1 pr-3.5">
                     <span
@@ -444,14 +423,6 @@ function ListaDeDias({
           )}
         </div>
       )}
-      {comCartao && (
-        <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
-          <b>Déb/Pix</b>: tudo o que saiu da conta (contas, Pix, débito).{" "}
-          <b>Diário</b>: o que foi no cartão no dia. <b>Conta</b>: o dinheiro na
-          conta, como no app do banco. A fatura é a soma do que já foi no cartão
-          e ainda não foi paga.
-        </p>
-      )}
       {comCartao && <PrevisaoDoDia />}
     </>
   );
@@ -485,14 +456,26 @@ function Valor({
   cents,
   classe,
   fraco,
+  rotulo,
+  aoTocar,
 }: {
   cents: number;
   classe: string;
   fraco: boolean;
+  rotulo: string;
+  aoTocar: () => void;
 }) {
   return (
     <td
-      className={`whitespace-nowrap py-[3px] pl-1 text-right text-[0.7812rem] ${classe} ${
+      onClick={(e) => {
+        // O toque na coluna lança naquele tipo; não abre a folha do dia.
+        e.stopPropagation();
+        aoTocar();
+      }}
+      // "title", e não aria-label: o leitor de tela continua lendo o valor da
+      // célula. Pelo teclado, o botão do dia abre a folha com os três tipos.
+      title={rotulo}
+      className={`cursor-pointer whitespace-nowrap py-[3px] pl-1 text-right text-[0.7812rem] ${classe} ${
         fraco ? "opacity-80" : ""
       }`}
     >
@@ -501,9 +484,36 @@ function Valor({
   );
 }
 
-/** O rodapé da planilha, com as duas contas que lá estavam erradas já certas. */
-function Rodape({ mes }: { mes: MesCalculado }) {
+/**
+ * O rodapé da planilha: o mês inteiro em poucas linhas.
+ *
+ * Com o cartão, o gasto do dia a dia é o Crédito; o Débito/Pix junta contas,
+ * Pix e débito (como a coluna da tabela). O Gasto total é os dois juntos, sem o
+ * pagamento da fatura (as compras dela já estão no Crédito) e sem o que foi
+ * investido (sai da conta, mas não é gasto), e a Média por dia
+ * é o gasto do dia a dia (crédito e débito) dividido pelos dias do mês.
+ */
+function Rodape({ mes, comCartao }: { mes: MesCalculado; comCartao: boolean }) {
   const t = mes.totais;
+  const pagamentosDeFatura = comCartao
+    ? mes.dias
+        .flatMap((d) => d.lancamentos)
+        .filter(ehPagamentoDeFatura)
+        .reduce((soma, l) => soma + l.valorCents, 0)
+    : 0;
+  const debitoPix = t.saidasCents + (comCartao ? t.diarioCents : 0);
+  // Investimento sai da conta, mas não é gasto: fica de fora (tem linha própria).
+  const gastoTotal =
+    (comCartao
+      ? debitoPix + t.creditoCents - pagamentosDeFatura
+      : t.saidaTotalCents) - t.investidoCents;
+  const mediaPorDia = comCartao
+    ? Math.floor((t.diarioCents + t.creditoCents) / mes.dias.length / 100) * 100
+    : t.mediaDiariaCents;
+  const percentual =
+    t.entradaPropriaCents > 0
+      ? `${((t.investidoCents / t.entradaPropriaCents) * 100).toFixed(1).replace(".", ",")}% do salário`
+      : null;
   return (
     <section className="mt-6 lg:mt-0">
       <Subtitulo className="mb-2">O mês fechado</Subtitulo>
@@ -512,41 +522,47 @@ function Rodape({ mes }: { mes: MesCalculado }) {
           <Dinheiro cents={t.entradasCents} papel="entrada" />
         </Linha>
         <Linha rotulo="Débito/Pix" detalhe="contas, Pix e débito">
-          <Dinheiro cents={t.saidasCents} papel="saida" />
+          <Dinheiro cents={debitoPix} papel="saida" />
         </Linha>
-        <Linha rotulo="Diário">
-          <Dinheiro cents={t.diarioCents} papel="diario" />
-        </Linha>
-        <Linha rotulo="Saiu no total" detalhe="débito/Pix + diário">
-          <span className="tabular text-[0.9375rem]">
-            {comCifrao(t.saidaTotalCents)}
-          </span>
-        </Linha>
-        <Linha rotulo="Média por dia" detalhe={`${mes.dias.length} dias`}>
-          <span className="tabular text-[0.9375rem]">
-            {comCifrao(t.mediaDiariaCents)}
-          </span>
-        </Linha>
-        {t.creditoCents > 0 && (
-          <Linha rotulo="No crédito" detalhe="vai para a fatura, fora do saldo">
+        {comCartao ? (
+          <Linha rotulo="Crédito" detalhe="compras no cartão">
             <span className="tabular text-[0.9375rem]">
               {comCifrao(t.creditoCents)}
             </span>
           </Linha>
+        ) : (
+          <Linha rotulo="Diário">
+            <Dinheiro cents={t.diarioCents} papel="diario" />
+          </Linha>
         )}
-        <Linha rotulo="Entrada sua" detalhe="sem repasse de fora">
+        <Linha
+          rotulo="Gasto total"
+          detalhe={
+            comCartao
+              ? "débito/Pix + crédito, sem fatura e sem investimento"
+              : "débito/Pix + diário, sem investimento"
+          }
+        >
+          <span className="tabular text-[0.9375rem]">
+            {comCifrao(gastoTotal)}
+          </span>
+        </Linha>
+        <Linha
+          rotulo="Média por dia"
+          detalhe={`gasto do dia a dia, ${mes.dias.length} dias`}
+        >
+          <span className="tabular text-[0.9375rem]">
+            {comCifrao(mediaPorDia)}
+          </span>
+        </Linha>
+        <Linha rotulo="Salário" detalhe="o dinheiro que é seu, sem repasse">
           <span className="tabular text-[0.9375rem]">
             {comCifrao(t.entradaPropriaCents)}
           </span>
         </Linha>
-        <Linha rotulo="Investido">
+        <Linha rotulo="Investido" detalhe={percentual ?? undefined}>
           <span className="tabular text-[0.9375rem]">
             {comCifrao(t.investidoCents)}
-            {t.investidoPercent !== null && (
-              <span className="ml-2 text-fosco">
-                {t.investidoPercent.toFixed(1).replace(".", ",")}%
-              </span>
-            )}
           </span>
         </Linha>
         {t.aptoCents > 0 && (
@@ -564,14 +580,6 @@ function Rodape({ mes }: { mes: MesCalculado }) {
           <Dinheiro cents={t.saldoFechamentoCents} papel="saldo" />
         </Linha>
       </Cartao>
-
-      {t.investidoPercent === null && t.investidoCents > 0 && (
-        <p className="mt-2 px-1 text-[0.7812rem] leading-snug text-fosco">
-          O percentual investido é medido sobre a sua entrada. Este mês não tem
-          nenhuma entrada marcada como dinheiro seu, então não há sobre o que
-          medir.
-        </p>
-      )}
     </section>
   );
 }

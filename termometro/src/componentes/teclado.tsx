@@ -64,6 +64,8 @@ export function Teclado({
 }) {
   const conta = avaliar(valor);
   const varios = (conta?.parcelas.length ?? 0) > 1;
+  // Há conta no visor (um sinal depois do primeiro número): aí o resultado ajuda.
+  const fazConta = /\d\s*[-+*/]/.test(valor);
   // A roda vai até R$ 9.999: acima disso, mexer nela salvaria um valor menor.
   const grande = !!conta && conta.totalCents > 999_900;
 
@@ -140,10 +142,20 @@ export function Teclado({
         >
           {paraOVisor(valor) || <span className="text-fosco">0</span>}
         </p>
-        <p className="mt-0.5 text-[0.8125rem] text-grafite" aria-live="polite">
+        <p
+          className="mt-0.5 min-h-[1.25rem] text-[0.8125rem] text-grafite"
+          aria-live="polite"
+        >
           {conta ? (
             <>
-              <span className="tabular">= {comCifrao(conta.totalCents)}</span>
+              {/* O "= R$" só aparece quando há uma conta (+ − × ÷): com um
+                  número só, ele repetia o visor. O leitor de tela continua
+                  ouvindo o valor. */}
+              {fazConta ? (
+                <span className="tabular">= {comCifrao(conta.totalCents)}</span>
+              ) : (
+                <span className="sr-only">{comCifrao(conta.totalCents)}</span>
+              )}
               {modo === "rolar" && grande && (
                 <span className="text-fosco">
                   {" · "}acima de R$ 9.999 só pelo teclado

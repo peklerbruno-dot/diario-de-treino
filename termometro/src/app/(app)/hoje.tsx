@@ -41,6 +41,7 @@ import {
 import Link from "next/link";
 import { useEstado } from "@/componentes/usar-loja";
 import { LembreteDeConferencia } from "@/componentes/conferir-com-o-banco";
+import { BotaoDeSimular } from "@/componentes/simular-compra";
 import { LembreteDoFaturamento } from "@/componentes/confirmar-faturamento";
 import { Vencidos } from "@/componentes/vencidos";
 import {
@@ -170,26 +171,27 @@ export function TelaDeHoje() {
             agora={agora}
           />
           <FaturaAberta agora={agora} />
+          <BotaoDeSimular />
 
           <div className="mt-3 flex gap-2">
             <Botao
               onClick={() => setLancando("ENTRADA")}
-              className="flex-1 !text-[0.9375rem]"
+              className="flex-1 whitespace-nowrap !px-2 !text-[0.9375rem]"
             >
               + Entrada
             </Botao>
             <Botao
               onClick={() => setLancando("SAIDA")}
-              className="flex-1 !text-[0.9375rem]"
+              className="flex-1 whitespace-nowrap !px-2 !text-[0.9375rem]"
             >
               + Débito/Pix
             </Botao>
             <Botao
               tipo="primario"
               onClick={() => setLancando("DIARIO")}
-              className="flex-1 !text-[0.9375rem]"
+              className="flex-1 whitespace-nowrap !px-2 !text-[0.9375rem]"
             >
-              + Diário
+              {cartao ? "+ Crédito" : "+ Diário"}
             </Botao>
           </div>
 
@@ -207,7 +209,7 @@ export function TelaDeHoje() {
             <Cartao className="px-4 py-3.5">
               <p className="text-[0.9062rem] text-grafite">
                 Nada ainda. Toque num valor em <b>Gastei</b>, ou em{" "}
-                <b>+ Diário</b>.
+                <b>{cartao ? "+ Crédito" : "+ Diário"}</b>.
               </p>
             </Cartao>
           ) : (
@@ -360,8 +362,9 @@ function FaturaAberta({ agora }: { agora: string }) {
       href="/fatura"
       className="mt-2 block text-[0.8125rem] leading-snug text-grafite underline"
     >
-      Fatura do cartão: <b className="tabular">{comCifrao(f.totalCents)}</b>,
-      vence em {curta(f.vencimento)}
+      Próxima fatura a pagar:{" "}
+      <b className="tabular">{comCifrao(f.totalCents)}</b>, vence em{" "}
+      {curta(f.vencimento)}
     </Link>
   );
 }

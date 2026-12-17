@@ -1,5 +1,6 @@
 "use client";
 
+import { CHAVE_DO_CARTAO, lerCartao } from "@/lib/fatura";
 import { useState } from "react";
 import {
   Aviso,
@@ -38,7 +39,14 @@ export function TelaDosTotais() {
   const categorias = categoriasDe(estado);
   const vivos = lancamentosVivos(estado);
   const lancamentos = doPeriodo(vivos, ano, mes);
-  const totais = totaisPorCategoria(lancamentos, categorias, tipo, hoje());
+  const comCartao = !!lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor);
+  const totais = totaisPorCategoria(
+    lancamentos,
+    categorias,
+    tipo,
+    hoje(),
+    comCartao,
+  );
 
   // O período anterior, para o número ter com o que se comparar: "Mercado
   // R$ 950" não diz nada sozinho; "mês passado 720" diz tudo. Só o número, em
@@ -50,6 +58,7 @@ export function TelaDosTotais() {
     categorias,
     tipo,
     hoje(),
+    comCartao,
   );
   const anteriorDe = new Map(
     totaisAnteriores.categorias.map((c) => [c.id, c.centavos]),
@@ -122,6 +131,17 @@ export function TelaDosTotais() {
             {totaisAnteriores.totalCents > 0 && (
               <p className="tabular mt-1.5 text-[0.7812rem] text-fosco">
                 {rotuloAnterior}: {comCifrao(totaisAnteriores.totalCents)}
+              </p>
+            )}
+            {comCartao && tipo === "SAIDA" && (
+              <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
+                O pagamento da fatura não entra aqui: as compras do cartão já
+                estão no Diário.
+              </p>
+            )}
+            {comCartao && tipo === "DIARIO" && (
+              <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
+                Inclui as compras no cartão, no dia em que foram feitas.
               </p>
             )}
           </Cartao>

@@ -115,3 +115,39 @@ describe("o recorte do período", () => {
     expect(doPeriodo(dados, 2027, null)).toHaveLength(1);
   });
 });
+
+describe("o pagamento da fatura não conta duas vezes", () => {
+  const l = (
+    id: string,
+    tipo: Lancamento["tipo"],
+    valor: number,
+    extras: Partial<Lancamento> = {},
+  ) =>
+    ({
+      id,
+      data: "2026-12-10",
+      tipo,
+      valorCents: valor,
+      categoria: null,
+      previsto: false,
+      apagadoEm: null,
+      ...extras,
+    }) as Lancamento;
+  const lista = [
+    l("c1", "DIARIO", 30000, { credito: true, categoria: "mercado" }),
+    l("fatura-2026-11", "SAIDA", 30000, { categoria: "fatura" }),
+    l("x", "SAIDA", 20000, { categoria: "fatura", nota: "paguei a fatura" }),
+    l("al", "SAIDA", 100000, { categoria: "contas" }),
+  ];
+  it("com o cartão, o Débito/Pix não soma o pagamento da fatura", () => {
+    expect(
+      totaisPorCategoria(lista, [], "SAIDA", undefined, true).totalCents,
+    ).toBe(100000);
+    expect(
+      totaisPorCategoria(lista, [], "DIARIO", undefined, true).totalCents,
+    ).toBe(30000);
+  });
+  it("sem cartão, tudo como antes", () => {
+    expect(totaisPorCategoria(lista, [], "SAIDA").totalCents).toBe(150000);
+  });
+});

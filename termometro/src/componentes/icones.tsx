@@ -60,19 +60,6 @@ export const IconeAjustes = () => (
   </Traco>
 );
 
-export const IconeLista = () => (
-  <Traco>
-    <path d="M4 6h16M4 12h16M4 18h16" />
-  </Traco>
-);
-
-export const IconeCalendario = () => (
-  <Traco>
-    <rect x="3" y="4" width="18" height="17" rx="3" />
-    <path d="M3 9h18M8 3v3M16 3v3M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17h.01M12 17h.01" />
-  </Traco>
-);
-
 /** O que vem: uma seta que aponta adiante, até a parede do fim do ano. */
 export const IconeAgenda = () => (
   <Traco>

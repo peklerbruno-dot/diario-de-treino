@@ -115,9 +115,9 @@ já abre rolada. A **linha inteira** abre o dia: o número, qualquer valor, o
 saldo, e o branco entre eles. O clique mora na linha e o botão do dia fica sem
 ação própria — ele existe para o teclado e o leitor de tela terem um alvo com
 nome, e o clique dele sobe até a linha. Cinco botões por linha fariam o leitor
-de tela anunciar cinco vezes a mesma coisa. O mesmo mês também se vê em **calendário**, ocupando a largura
-inteira, com os três valores e o saldo dentro de cada célula: a lista responde
-como o saldo chegou até aqui, o calendário responde qual é a forma deste mês.
+de tela anunciar cinco vezes a mesma coisa. A exceção são as colunas de valor:
+o toque numa delas lança direto naquele tipo (Entra, Débito/Pix, Crédito), sem
+escolher depois.
 
 **Totais** é para onde o dinheiro foi, por categoria, num mês ou no ano inteiro.
 **O que vem** é tudo o que está marcado daqui até o fim do ano, sem o gasto do
@@ -245,6 +245,11 @@ não um relatório. O cartão preto responde em três linhas:
 - **Guias de imposto estáveis** — o plano das guias compara e grava em reais inteiros (antes uma guia com centavos era regravada a cada sincronização); depois de "Recomeçar do zero" as guias voltam; e lançar o pagamento como "DAS", "DARF" ou "TFE" confirma a guia prevista em vez de contá-la duas vezes.
 - **Freio de tentativas** — dez códigos errados na mesma origem em 15 minutos bloqueiam a entrada (tela de entrar e `/api/lancar`) até a janela passar (`lib/tentativas.ts`, na memória de cada instância). O corpo de `/api/lancar` tem teto de 10 mil caracteres.
 - **Acessibilidade** — o "✓" dos chips é só visual (o leitor de tela já ouve "selecionado" pelo `aria-pressed`), e os links de texto "Mudar os dias" e "Copiar o acerto" têm 44 px de altura de toque.
+- **Proporções** — o corpo do texto voltou aos 16 px fixos (seguir o tamanho de letra do sistema do iPhone partia de 17 px e crescia com o "Texto Maior", e o app inteiro ficou grande). Os alvos de toque continuam com 44 px.
+- **Totais sem contar a fatura duas vezes** — com o cartão cadastrado, o Débito/Pix do Totais não soma o pagamento da fatura (a do app ou uma lançada como "Fatura"): as compras já estão no Diário, no dia em que foram feitas (`ehPagamentoDeFatura`).
+- **Débito automático** — opção no cadastro do cartão. Ligada, a saída prevista da fatura é dada por paga no dia do vencimento (`faturasDebitadas`, em `ajustarFatura`), e o "Aconteceu mesmo?" não pergunta por ela.
+- **E se eu comprar…?** — no Hoje e na aba Crédito: digita o valor total, crédito (em N vezes) ou débito/Pix, e vê antes e depois a Sobra do fim do mês, o "dá por dia", as faturas que mudam e o limite livre, sem lançar nada (`lib/simulacao.ts`).
+- **Hoje mais curto** — a grade do Gastei mostra onze valores (os seus primeiro) e o "Outro"; o resto fica em "Ver todos os valores". A linha da fatura no Hoje chama-se "Próxima fatura a pagar", para não confundir com a "Fatura" do Mês (o total em aberto no fim do mês). No teclado, o "= R$" só aparece quando há conta (+ − × ÷).
 - **Abertura** — o app abre no Mês (a primeira vez que a raiz aparece em cada abertura do app leva ao Mês; o Hoje é um toque na barra).
 - **Previsão do gasto do dia** — o botão Ligada/Desligada (abaixo da tabela do Mês e na aba Crédito) liga e desliga o fixo do tipo Diário. Desligado, os dias futuros deixam de contar a estimativa (os R$ 60) e só entra o que é lançado.
 - **No fim do mês, se nada mudar** — com fixos e previstos já descontados.
@@ -630,7 +635,7 @@ cor. A tabela dos doze meses logo abaixo é o mesmo dado em números.
     src/lib/auth.ts          a porta: um código, um cookie assinado
     src/app/api/sync         o único endereço que o app chama
     src/app/(app)/           uma tela por pasta: hoje, mês, ano, fixos, ajustes, atalho
-    src/componentes/         as peças, o teclado, o calendário e as folhas
+    src/componentes/         as peças, o teclado e as folhas
 
 Todo dinheiro é inteiro em centavos (`valorCents`), e sempre múltiplo de 100.
 Nunca `Float`: a planilha guardava 87,36866667 numa célula de média, e aqui a
@@ -682,3 +687,5 @@ Postgres comum, sem essa segunda variável, tudo corre pela conexão única.
 
 Os ícones em `public/` são gerados por `python3 scripts/gerar-icones.py` (pede
 `pillow`). Já estão versionados; só rode de novo se mudar o desenho.
+- **Mês mais limpo** — sem a vista de calendário. Com o cartão, a coluna do dia a dia chama-se **Crédito** (também no "+ Crédito" do Hoje e na aba do lançamento), e tocar na coluna Entra, Débito/Pix ou Crédito de um dia abre o lançamento já naquele tipo. O cabeçalho é em preto, e uma faixa opaca cobre a área do relógio. Enquanto se rola a tabela, a barra de baixo some (o Total e a Fatura descem junto, pela variável `--barra`) e volta no topo ou no fim da página. O rodapé: **Salário** (o dinheiro seu), **Gasto total** (débito/Pix + crédito, sem o pagamento da fatura e sem o que foi investido), **Média por dia** (crédito + débito do dia a dia, sobre os dias do mês) e **Investido** com a porcentagem do salário ao lado.
+- **Lançar em duas etapas** — primeiro a coluna e o valor, e já dá para lançar; "Detalhes →" leva à categoria, observação, dia, parcelas e marcações, e "← Valor" volta sem perder nada. Editar abre direto nos detalhes. Com o cartão, a compra do "Crédito" é sempre no cartão; o Gastei segue o pagamento padrão de Ajustes.

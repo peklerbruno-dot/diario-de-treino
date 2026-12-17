@@ -13,6 +13,7 @@ import {
   Titulo,
 } from "@/componentes/pecas";
 import { ConferirComOBanco } from "@/componentes/conferir-com-o-banco";
+import { BotaoDeSimular } from "@/componentes/simular-compra";
 import { PagarFatura } from "@/componentes/pagar-fatura";
 import { PagamentoPadrao } from "@/componentes/pagamento-padrao";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
@@ -145,6 +146,7 @@ export function TelaDaFatura() {
       >
         + Compra no crédito
       </Botao>
+      <BotaoDeSimular className="mt-1" />
 
       {fechadas.map((f) => (
         <FaturaFechada key={f.id} fatura={f} aoAbrir={setAberta} />
@@ -223,7 +225,8 @@ export function TelaDaFatura() {
       )}
 
       <p className="mt-6 text-[0.8125rem] leading-relaxed text-fosco">
-        Fecha dia {cartao.fechaDia}, vence dia {cartao.venceDia}.{" "}
+        Fecha dia {cartao.fechaDia}, vence dia {cartao.venceDia}
+        {cartao.debitoAutomatico ? ", com débito automático" : ""}.{" "}
         <button
           type="button"
           onClick={() => setEditandoCartao(true)}
@@ -413,7 +416,12 @@ function CadastroDoCartao({
   aoSalvar,
   aoCancelar,
 }: {
-  inicial: { fechaDia: number; venceDia: number; limiteCents?: number } | null;
+  inicial: {
+    fechaDia: number;
+    venceDia: number;
+    limiteCents?: number;
+    debitoAutomatico?: boolean;
+  } | null;
   aoSalvar: () => void;
   aoCancelar?: () => void;
 }) {
@@ -423,6 +431,7 @@ function CadastroDoCartao({
     inicial?.limiteCents ? paraOTeclado(inicial.limiteCents) : "",
   );
   const limiteCents = limite.trim() ? paraCentavos(limite) : null;
+  const [debito, setDebito] = useState(!!inicial?.debitoAutomatico);
   const limiteOk =
     limite.trim() === "" || (limiteCents !== null && limiteCents > 0);
   const f = Number(fecha);
@@ -473,6 +482,16 @@ function CadastroDoCartao({
           </span>
           <CampoDeValor valor={limite} aoMudar={setLimite} />
         </label>
+        <label className="flex min-h-[44px] items-start gap-2 text-[0.875rem] leading-snug text-grafite">
+          <input
+            type="checkbox"
+            checked={debito}
+            onChange={(e) => setDebito(e.target.checked)}
+            className="mt-1 h-5 w-5 shrink-0"
+          />
+          Débito automático: o banco paga a fatura sozinho no vencimento, e o
+          app a dá por paga nesse dia, sem perguntar.
+        </label>
         <p className="text-[0.7812rem] leading-snug text-fosco">
           Compra feita no dia do fechamento já entra na fatura seguinte, como no
           Nubank.
@@ -494,6 +513,7 @@ function CadastroDoCartao({
                   fechaDia: f,
                   venceDia: v,
                   ...(limiteCents ? { limiteCents: aoReal(limiteCents) } : {}),
+                  ...(debito ? { debitoAutomatico: true } : {}),
                 }),
               );
               aoSalvar();

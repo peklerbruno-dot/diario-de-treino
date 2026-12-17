@@ -2,13 +2,20 @@
 
 import { Subtitulo } from "./pecas";
 import { useEstado } from "./usar-loja";
-import { CHAVE_DO_PAGAMENTO_PADRAO } from "@/lib/fatura";
+import {
+  CHAVE_DO_CARTAO,
+  CHAVE_DO_PAGAMENTO_PADRAO,
+  lerCartao,
+} from "@/lib/fatura";
 import { comprasNascemNoCredito, loja } from "@/lib/loja";
 
 /** Como uma compra nova nasce. Um toque em Ajustes que o app inteiro respeita. */
 export function PagamentoPadrao() {
   const estado = useEstado();
   const credito = comprasNascemNoCredito(estado);
+  // Com o cartão, o "+ Crédito" é sempre no cartão: a escolha vale só para os
+  // valores rápidos do Gastei.
+  const temCartao = !!lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor);
   return (
     <section className="mt-6">
       <Subtitulo className="mb-2">Compras novas começam no</Subtitulo>
@@ -39,8 +46,9 @@ export function PagamentoPadrao() {
         ))}
       </div>
       <p className="mt-2 text-[0.8125rem] leading-snug text-fosco">
-        Vale para os botões do Gastei e para o + Diário. Em cada gasto dá para
-        trocar.
+        {temCartao
+          ? "Vale para os valores rápidos do Gastei. O + Crédito é sempre no cartão."
+          : "Vale para os botões do Gastei e para o + Diário. Em cada gasto dá para trocar."}
       </p>
     </section>
   );

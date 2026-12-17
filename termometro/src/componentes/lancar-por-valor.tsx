@@ -63,6 +63,20 @@ export function LancarPorValor({ data }: { data: string }) {
   }
 
   const temSeus = valores.botoes.some((b) => b.seu);
+  // Três fileiras de quatro (onze valores e o "Outro"), e o resto atrás de
+  // "Ver todos": com 28 botões a grade empurrava tudo para baixo. Os que você
+  // usa ficam sempre à vista; os redondos completam.
+  const [todos, setTodos] = useState(false);
+  const CABEM = 11;
+  const visiveis = todos
+    ? valores.botoes
+    : [
+        ...valores.botoes.filter((b) => b.seu),
+        ...valores.botoes.filter((b) => !b.seu),
+      ]
+        .slice(0, CABEM)
+        .sort((a, b) => a.valorCents - b.valorCents);
+  const escondidos = valores.botoes.length - visiveis.length;
 
   return (
     <section className="mt-6">
@@ -74,7 +88,7 @@ export function LancarPorValor({ data }: { data: string }) {
       </div>
 
       <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-5">
-        {valores.botoes.map(({ valorCents: v, seu }) => {
+        {visiveis.map(({ valorCents: v, seu }) => {
           const acabou = tocado === v;
           return (
             <button
@@ -114,7 +128,19 @@ export function LancarPorValor({ data }: { data: string }) {
         </button>
       </div>
 
-      <p className="mt-2.5 text-[0.7812rem] leading-snug text-fosco">
+      {(escondidos > 0 || todos) && (
+        <button
+          type="button"
+          onClick={() => setTodos((t) => !t)}
+          className="mt-1 inline-flex min-h-[44px] items-center text-[0.875rem] text-grafite underline"
+        >
+          {todos
+            ? "Mostrar menos"
+            : `Ver todos os valores (mais ${escondidos})`}
+        </button>
+      )}
+
+      <p className="mt-1 text-[0.7812rem] leading-snug text-fosco">
         {temSeus
           ? "Em destaque, os valores que você mais usa; os outros tapam os buracos. "
           : "Conforme você usa, os seus valores de sempre aparecem aqui. "}
