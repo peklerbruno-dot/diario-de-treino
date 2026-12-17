@@ -31,7 +31,7 @@ export async function acaoDeEntrar(
     return { erro: resultado.motivo ?? "Não consegui entrar." };
   }
   esquecer(origem);
-  redirect("/");
+  redirect("/mes");
 }
 
 export async function acaoDeSair() {

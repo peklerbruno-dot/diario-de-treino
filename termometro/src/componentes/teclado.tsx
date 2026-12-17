@@ -215,18 +215,3 @@ export function Teclado({
     </div>
   );
 }
-
-/**
- * A explicação curta de por que há dois tipos de sinal. Fica junto do teclado
- * na primeira vez, e some depois — mas o texto precisa existir em algum lugar,
- * porque a diferença não é adivinhável.
- */
-export function ComoAsTeclasFuncionam() {
-  return (
-    <p className="mt-3 text-[0.7812rem] leading-snug text-fosco">
-      <b className="text-grafite">+</b> separa em vários lançamentos, como a
-      planilha fazia dentro da célula. <b className="text-grafite">× − ÷</b> são
-      conta dentro de um valor só: "3 × 50" é um lançamento de 150.
-    </p>
-  );
-}

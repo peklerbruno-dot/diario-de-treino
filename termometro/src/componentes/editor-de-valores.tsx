@@ -62,7 +62,7 @@ export function EditorDeValores({ estado }: { estado: Estado }) {
 
   return (
     <section id="botoes-do-gastei" className="mt-6 scroll-mt-6">
-      <Subtitulo>Botões do Gastei</Subtitulo>
+      <Subtitulo>Valores rápidos do Lançar</Subtitulo>
       <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
         O app escolhe pelos valores que você usa. Toque num botão que você não
         usa para escondê-lo — outro entra no lugar. Para um valor que faz falta,

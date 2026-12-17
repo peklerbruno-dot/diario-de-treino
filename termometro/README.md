@@ -96,7 +96,9 @@ e na própria linha "Sem categoria" da aba Totais — exatamente onde ela incomo
 
 ## As abas
 
-**Hoje** é onde o app abre. Responde as duas perguntas de quem está com o
+*(A aba Hoje saiu em dezembro de 2026; veja "Sem a aba Hoje" no fim. O texto abaixo fica como histórico.)*
+
+**Hoje** era onde o app abria. Responde as duas perguntas de quem está com o
 celular na mão depois de gastar algo: quanto eu tenho, e quanto ainda posso
 gastar. A segunda é uma conta de verdade, não um palpite:
 
@@ -689,3 +691,5 @@ Os ícones em `public/` são gerados por `python3 scripts/gerar-icones.py` (pede
 `pillow`). Já estão versionados; só rode de novo se mudar o desenho.
 - **Mês mais limpo** — sem a vista de calendário. Com o cartão, a coluna do dia a dia chama-se **Crédito** (também no "+ Crédito" do Hoje e na aba do lançamento), e tocar na coluna Entra, Débito/Pix ou Crédito de um dia abre o lançamento já naquele tipo. O cabeçalho é em preto, e uma faixa opaca cobre a área do relógio. Enquanto se rola a tabela, a barra de baixo some (o Total e a Fatura descem junto, pela variável `--barra`) e volta no topo ou no fim da página. O rodapé: **Salário** (o dinheiro seu), **Gasto total** (débito/Pix + crédito, sem o pagamento da fatura e sem o que foi investido), **Média por dia** (crédito + débito do dia a dia, sobre os dias do mês) e **Investido** com a porcentagem do salário ao lado.
 - **Lançar em duas etapas** — primeiro a coluna e o valor, e já dá para lançar; "Detalhes →" leva à categoria, observação, dia, parcelas e marcações, e "← Valor" volta sem perder nada. Editar abre direto nos detalhes. Com o cartão, a compra do "Crédito" é sempre no cartão; o Gastei segue o pagamento padrão de Ajustes.
+- **Sem a aba Hoje** — a barra de baixo é Mês · Crédito · Totais · Mais, e a raiz (`/`) leva ao Mês. O que o Hoje respondia ficou no topo do Mês (mês de agora): "Sobra no fim do mês", já sem a fatura, e quanto dá por dia (`componentes/resumo-de-agora.tsx`, que também tem o "Para começar" de uma conta nova). Os valores rápidos do antigo "Gastei" e os atalhos com nome estão na primeira etapa do Lançar: um toque preenche, e o "Lançar" grava. O "E se eu comprar…?" continua na aba Crédito.
+- **Barra de cima do Mês** — no celular a tabela ocupa a largura toda. Quando o cabeçalho gruda no topo, um bloco branco atrás dele (pseudo-elemento `before:`) pinta a área do relógio, e o topo vira uma barra branca só, da borda da tela até a linha dos nomes das colunas. Antes do cabeçalho grudar, a área do relógio fica na cor do fundo.

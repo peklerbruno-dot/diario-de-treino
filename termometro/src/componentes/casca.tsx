@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import { hoje } from "@/lib/datas";
 import { loja, RECADO_DA_SITUACAO } from "@/lib/loja";
@@ -13,7 +13,6 @@ import {
   IconeAjustes,
   IconeAno,
   IconeFixos,
-  IconeHoje,
   IconeMais,
   IconeMes,
   IconeTotais,
@@ -59,7 +58,6 @@ const ALTURA = {
  */
 const DESTINOS = [
   { href: "/mes", rotulo: "Mês", Icone: IconeMes, naBarra: true },
-  { href: "/", rotulo: "Hoje", Icone: IconeHoje, naBarra: true },
   { href: "/fatura", rotulo: "Crédito", Icone: IconeCredito, naBarra: true },
   { href: "/totais", rotulo: "Totais", Icone: IconeTotais, naBarra: true },
   { href: "/agenda", rotulo: "O que vem", Icone: IconeAgenda, naBarra: false },
@@ -97,33 +95,6 @@ const aqui = (href: string, caminho: string, naLateral: boolean) => {
   }
   return caminho.startsWith(href);
 };
-
-const CHAVE_DA_ABERTURA = "financas-bp:abriu";
-
-/**
- * O app abre no Mês, não no Hoje.
- *
- * O ícone da tela de início abre a raiz (é o que o iPhone guardou ao instalar),
- * então a primeira vez que a raiz aparece nesta abertura do app, ela leva ao
- * Mês. Depois disso Hoje é um toque na barra como outro qualquer: a marca fica
- * na sessão, que morre quando o app é fechado de vez, e abrir de novo repete.
- */
-function useAbrirNoMes(caminho: string) {
-  const router = useRouter();
-  useEffect(() => {
-    let jaAbriu = false;
-    try {
-      jaAbriu = window.sessionStorage.getItem(CHAVE_DA_ABERTURA) === "1";
-      window.sessionStorage.setItem(CHAVE_DA_ABERTURA, "1");
-    } catch {
-      // Sem armazenamento, não há como lembrar: fica onde está.
-      return;
-    }
-    if (!jaAbriu && caminho === "/") router.replace("/mes");
-    // Só na primeira vez que a casca monta: trocar de aba não repete.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-}
 
 /**
  * No Mês, a barra de baixo sai do caminho enquanto se rola a tabela e volta no
@@ -172,7 +143,6 @@ export function Casca({
   const conferencia = useConferirVersao();
   const montado = useMontado();
   const caminho = usePathname();
-  useAbrirNoMes(caminho);
   const barraVisivel = useBarraQueSome(caminho);
 
   // Um app aberto às 23:59 e olhado às 00:01 continuava no dia de ontem: o
@@ -189,10 +159,7 @@ export function Casca({
     };
   }, []);
 
-  // A aba Hoje tem os próprios botões de lançar; nas telas de leitura, a barra.
-  // No computador o botão mora na lateral e vale para todas, porque lá ele não
-  // disputa espaço com nada.
-  // O botão de lançar mora no topo do Mês e do Hoje: a barra fixa embaixo comia
+  // O botão de lançar mora no topo do Mês: a barra fixa embaixo comia
   // uns cem pixels da tabela, que é justamente o que se abre o app para olhar.
   const temBarraDeLancar = false;
 
@@ -225,11 +192,12 @@ export function Casca({
         <Desfazer acimaDaBarra={temBarraDeLancar} />
         <Situacao acimaDaBarra={temBarraDeLancar} />
         <Navegacao caminho={caminho} visivel={barraVisivel} />
-        {/* A faixa do relógio, opaca: a tabela passava por trás dela e
-            aparecia borrada acima do cabeçalho. */}
+        {/* A faixa do relógio, opaca: a página passava por trás dela. Fica
+            abaixo do cabeçalho preso da tabela (z-10), que pinta a faixa de
+            branco quando gruda no topo, como uma barra só. */}
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-x-0 top-0 z-30 bg-papel lg:hidden"
+          className="pointer-events-none fixed inset-x-0 top-0 z-[5] bg-papel lg:hidden"
           style={{ height: "env(safe-area-inset-top, 0px)" }}
         />
         {/* Com a barra escondida, a faixa do gesto do iPhone também fica opaca. */}

@@ -1,14 +1,25 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { PartidaDoAtalho } from "@/lib/atalhos";
 import { avaliar } from "@/lib/calculadora";
 import { categoriaPelaNota } from "@/lib/busca";
 import { categoriasDoTipo, nomeDaCategoria } from "@/lib/categorias";
-import { comCifrao, paraOTeclado } from "@/lib/dinheiro";
+import { comCifrao, emReais, paraOTeclado } from "@/lib/dinheiro";
+import {
+  CHAVE_DOS_ATALHOS,
+  partidaDoAtalho,
+  type AtalhoFixo,
+} from "@/lib/atalhos";
+import {
+  CHAVE_DOS_VALORES,
+  lerPreferencias,
+  valoresRapidos,
+} from "@/lib/valores-rapidos";
 import { CHAVE_DO_CARTAO, lerCartao } from "@/lib/fatura";
 import { curta, dataExiste, hoje, mesesDepois, porExtenso } from "@/lib/datas";
 import {
+  atalhosDe,
   categoriasDe,
   comprasNascemNoCredito,
   lancamentosVivos,
@@ -23,7 +34,7 @@ import {
 } from "@/lib/tipos";
 import { Botao, CampoDeTexto, Folha, Sobrescrito } from "./pecas";
 import { useEstado } from "./usar-loja";
-import { ComoAsTeclasFuncionam, Teclado } from "./teclado";
+import { Teclado } from "./teclado";
 
 /**
  * Lançar tem duas etapas. Na primeira, a coluna e o valor — e já dá para
@@ -84,6 +95,33 @@ export function FolhaDeLancamento({
       : (noCredito ?? comprasNascemNoCredito(estado)),
   });
   const [erro, setErro] = useState<string | null>(null);
+  // Os valores de sempre (os antigos botões do "Gastei") e os atalhos com nome:
+  // um toque preenche, e o "Lançar" continua sendo o que grava.
+  const preferencias = estado.ajustes[CHAVE_DOS_VALORES]?.valor;
+  const rapidos = useMemo(() => {
+    if (editando) return [];
+    const b = valoresRapidos(
+      lancamentosVivos(estado),
+      data,
+      lerPreferencias(preferencias),
+    ).botoes;
+    return [...b.filter((x) => x.seu), ...b.filter((x) => !x.seu)]
+      .slice(0, 12)
+      .map((x) => x.valorCents)
+      .sort((a, b) => a - b);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estado.lancamentos, preferencias, data, editando]);
+  const atalhos =
+    !editando && estado.ajustes[CHAVE_DOS_ATALHOS] !== undefined
+      ? atalhosDe(estado)
+      : [];
+  function usarAtalho(a: AtalhoFixo) {
+    const p = partidaDoAtalho(a);
+    setTipo(p.tipo);
+    if (p.valorCents) setValor(paraOTeclado(p.valorCents));
+    setNota(p.nota);
+    setCategoria(p.categoria);
+  }
   // Editar um previsto NÃO o confirma: mexer na nota da fatura não é dizer que
   // ela foi paga. Confirmar é este chip, ou o "Aconteceu" da folha do dia.
   const [aconteceu, setAconteceu] = useState(false);
@@ -280,6 +318,44 @@ export function FolhaDeLancamento({
             {explicacao}
           </p>
 
+          {atalhos.length > 0 && (
+            <div
+              className="fileira relative -mx-4 flex gap-2 px-4"
+              role="group"
+              aria-label="Atalhos"
+            >
+              {atalhos.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => usarAtalho(a)}
+                  className="min-h-[40px] shrink-0 whitespace-nowrap rounded-full bg-cartao px-4 text-[0.9062rem] text-tinta shadow-baixa"
+                >
+                  {a.titulo}
+                </button>
+              ))}
+            </div>
+          )}
+          {tipo !== "ENTRADA" && rapidos.length > 0 && (
+            <div
+              className="fileira relative -mx-4 flex gap-2 px-4"
+              role="group"
+              aria-label="Valores rápidos"
+            >
+              {rapidos.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setValor(paraOTeclado(v))}
+                  aria-label={`Preencher ${comCifrao(v)}`}
+                  className="tabular min-h-[40px] shrink-0 rounded-full bg-cartao px-3.5 text-[0.9375rem] font-medium text-tinta shadow-baixa"
+                >
+                  {emReais(v)}
+                </button>
+              ))}
+            </div>
+          )}
+
           <Teclado valor={valor} aoMudar={setValor} />
 
           {erro && (
@@ -287,12 +363,6 @@ export function FolhaDeLancamento({
               {erro}
             </p>
           )}
-          <p className="text-[0.7812rem] leading-snug text-fosco">
-            Lance já, ou toque em <b className="text-grafite">Detalhes</b> para
-            escolher categoria, observação, dia
-            {parcelavel ? " e parcelas" : ""}.
-          </p>
-          <ComoAsTeclasFuncionam />
         </div>
       ) : (
         <div className="space-y-3">

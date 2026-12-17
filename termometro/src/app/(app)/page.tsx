@@ -1,5 +1,6 @@
-import { TelaDeHoje } from "./hoje";
+import { redirect } from "next/navigation";
 
+// A aba Hoje saiu: o que ela respondia está no topo do Mês.
 export default function Pagina() {
-  return <TelaDeHoje />;
+  redirect("/mes");
 }

@@ -93,7 +93,7 @@ export function TelaDoApplePay() {
           </span>
           <span className="mt-1.5 block">
             • <i>“Faltou o valor”</i> — o seu banco não manda o valor para o
-            iPhone. Nada foi lançado; para esse cartão, o botão <b>Gastei</b>{" "}
+            iPhone. Nada foi lançado; para esse cartão, o <b>+ Lançar</b> do Mês
             continua sendo o caminho.
           </span>
           <span className="mt-1.5 block">

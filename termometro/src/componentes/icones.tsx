@@ -24,14 +24,6 @@ function Traco({ children }: { children: React.ReactNode }) {
   );
 }
 
-export const IconeHoje = () => (
-  <Traco>
-    <rect x="3" y="5" width="18" height="16" rx="3" />
-    <path d="M8 3v4M16 3v4M3 10h18" />
-    <circle cx="12" cy="15.5" r="1.6" fill="currentColor" stroke="none" />
-  </Traco>
-);
-
 export const IconeMes = () => (
   <Traco>
     <rect x="3" y="4" width="18" height="17" rx="3" />
