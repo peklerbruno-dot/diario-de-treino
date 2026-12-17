@@ -4,11 +4,11 @@ Um Splitwise caseiro: **as contas do grupo, divididas sem drama** — a viagem, 
 casa, o casal, o rolê. Cada um com a sua conta (Google ou e-mail), todo mundo
 vendo a mesma coisa, avisos no celular.
 
-No ar em **https://viagem-mexico.vercel.app** (projeto `viagem-mexico` na conta
-Vercel brunopekler-4900, banco Neon gratuito ligado pela Vercel). Para publicar
-uma versão nova: `cd viagem && vercel deploy --prod`. A pasta se chama
-`viagem/` porque o app nasceu como o planejador da viagem do México; ele virou
-só a divisão de contas, e os dados da viagem continuam lá.
+No ar em **https://racha-grupo.vercel.app** — projeto `racha` na conta Vercel
+principal (peklerbruno-9555), com banco Neon gratuito ligado pela Vercel. A
+Vercel publica sozinha a cada mudança na `main`. A pasta se chama `viagem/`
+porque o app nasceu como o planejador da viagem do México; a primeira versão
+(com as contas da viagem) continua em viagem-mexico.vercel.app, noutra conta.
 
 ## O que ele faz
 
