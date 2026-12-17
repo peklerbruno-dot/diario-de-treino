@@ -110,20 +110,30 @@ function useBarraQueSome(caminho: string): boolean {
       raiz.style.setProperty("--barra", "74px");
       return;
     }
+    // No celular quem rola é a caixa #rolagem; no computador, a página.
+    const caixa = document.getElementById("rolagem");
+    const rolaNaCaixa =
+      !!caixa && getComputedStyle(caixa).overflowY !== "visible";
+    const alvo: HTMLElement | Window = rolaNaCaixa && caixa ? caixa : window;
     const conferir = () => {
-      const topo = window.scrollY < 40;
-      const fim =
-        window.scrollY + window.innerHeight >=
-        document.documentElement.scrollHeight - 40;
+      const y = rolaNaCaixa && caixa ? caixa.scrollTop : window.scrollY;
+      const altura =
+        rolaNaCaixa && caixa ? caixa.clientHeight : window.innerHeight;
+      const total =
+        rolaNaCaixa && caixa
+          ? caixa.scrollHeight
+          : document.documentElement.scrollHeight;
+      const topo = y < 40;
+      const fim = y + altura >= total - 40;
       const v = topo || fim;
       setVisivel(v);
       raiz.style.setProperty("--barra", v ? "74px" : "0px");
     };
     conferir();
-    window.addEventListener("scroll", conferir, { passive: true });
+    alvo.addEventListener("scroll", conferir, { passive: true });
     window.addEventListener("resize", conferir);
     return () => {
-      window.removeEventListener("scroll", conferir);
+      alvo.removeEventListener("scroll", conferir);
       window.removeEventListener("resize", conferir);
       raiz.style.setProperty("--barra", "74px");
     };
@@ -144,6 +154,11 @@ export function Casca({
   const montado = useMontado();
   const caminho = usePathname();
   const barraVisivel = useBarraQueSome(caminho);
+  // Rolando dentro da caixa, trocar de tela não volta ao topo sozinho (o Next
+  // só cuida da rolagem da página): volta aqui.
+  useEffect(() => {
+    document.getElementById("rolagem")?.scrollTo({ top: 0 });
+  }, [caminho]);
 
   // Um app aberto às 23:59 e olhado às 00:01 continuava no dia de ontem: o
   // "hoje" só era lido quando algo mandava desenhar a tela. Aqui a data é
@@ -167,7 +182,14 @@ export function Casca({
     <div className="min-h-[100svh] lg:flex">
       <Lateral caminho={caminho} />
 
-      <div className="flex min-h-[100svh] w-full flex-col lg:min-h-0 lg:flex-1">
+      {/* No celular a página rola dentro desta caixa, que começa logo abaixo do
+          relógio. Rolando o documento, o iPhone (iOS 26) mostrava borrado, na
+          faixa do relógio, o que tinha passado por baixo dela — por cima de
+          qualquer faixa que o app pintasse ali. Assim nada passa por baixo. */}
+      <div
+        id="rolagem"
+        className="flex w-full flex-col max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-[env(safe-area-inset-top,0px)] max-lg:overflow-y-auto max-lg:overscroll-contain lg:min-h-0 lg:flex-1"
+      >
         <div
           // As alturas vão por variável, e não por estilo em linha: estilo em
           // linha ganha de classe, e o `lg:pb-14` do computador nunca conseguia
@@ -192,14 +214,6 @@ export function Casca({
         <Desfazer acimaDaBarra={temBarraDeLancar} />
         <Situacao acimaDaBarra={temBarraDeLancar} />
         <Navegacao caminho={caminho} visivel={barraVisivel} />
-        {/* A faixa do relógio, opaca: a página passava por trás dela. Fica
-            abaixo do cabeçalho preso da tabela (z-10), que pinta a faixa de
-            branco quando gruda no topo, como uma barra só. */}
-        <div
-          aria-hidden
-          className="pointer-events-none fixed inset-x-0 top-0 z-[5] bg-papel lg:hidden"
-          style={{ height: "env(safe-area-inset-top, 0px)" }}
-        />
         {/* Com a barra escondida, a faixa do gesto do iPhone também fica opaca. */}
         <div
           aria-hidden
