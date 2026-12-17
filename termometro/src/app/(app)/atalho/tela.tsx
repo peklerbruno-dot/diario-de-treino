@@ -324,10 +324,11 @@ export function TelaDoAtalho() {
               mandam o valor para o iPhone nessa automação. Se o valor vier
               vazio, o app responde <i>“Faltou o valor”</i> e não lança nada —
               nada se perde nem se duplica, mas aí esse cartão não serve para
-              isto, e o botão <b>Gastei</b> continua valendo. Segundo: a Apple
-              tem relatos de essa automação demorar ou falhar às vezes; trate-a
-              como um ajudante, não como garantia. Terceiro: só pagamento por{" "}
-              <b>Apple Pay</b> dispara; Pix e cartão de plástico não.
+              isto, e o <b>+ Lançar</b> do Mês continua valendo. Segundo: a
+              Apple tem relatos de essa automação demorar ou falhar às vezes;
+              trate-a como um ajudante, não como garantia. Terceiro: só
+              pagamento por <b>Apple Pay</b> dispara; Pix e cartão de plástico
+              não.
             </span>
           </Aviso>
         </div>

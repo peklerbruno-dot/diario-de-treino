@@ -13,8 +13,7 @@ import { comprasNascemNoCredito, loja } from "@/lib/loja";
 export function PagamentoPadrao() {
   const estado = useEstado();
   const credito = comprasNascemNoCredito(estado);
-  // Com o cartão, o "+ Crédito" é sempre no cartão: a escolha vale só para os
-  // valores rápidos do Gastei.
+  // Com o cartão, o Crédito é sempre no cartão: a escolha só vale sem ele.
   const temCartao = !!lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor);
   return (
     <section className="mt-6">
@@ -47,8 +46,8 @@ export function PagamentoPadrao() {
       </div>
       <p className="mt-2 text-[0.8125rem] leading-snug text-fosco">
         {temCartao
-          ? "Vale para os valores rápidos do Gastei. O + Crédito é sempre no cartão."
-          : "Vale para os botões do Gastei e para o + Diário. Em cada gasto dá para trocar."}
+          ? "Com o cartão cadastrado, a coluna Crédito é sempre no cartão; débito e Pix vão em Débito/Pix."
+          : "Vale para o Diário de um lançamento novo. Em cada gasto dá para trocar."}
       </p>
     </section>
   );

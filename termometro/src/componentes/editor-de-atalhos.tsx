@@ -56,11 +56,10 @@ export function EditorDeAtalhos({ estado }: { estado: Estado }) {
     <section className="mt-6">
       <Subtitulo>Atalhos com nome</Subtitulo>
       <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
-        O jeito rápido da aba <strong>Hoje</strong> são os botões de valor, em
-        “Gastei”. Estes aqui são para o gasto que se repete com nome e categoria
-        — o “Almoço FFLCH” — e aparecem em Hoje, acima dos valores, assim que
-        você criar ou editar o primeiro. Tocar num deles abre o lançamento já
-        preenchido, faltando só o valor.
+        Para o gasto que se repete com nome e categoria. Eles aparecem no topo
+        do <strong>Lançar</strong>, acima dos valores rápidos, assim que você
+        criar ou editar o primeiro. Um toque preenche a coluna, a categoria, a
+        observação e o valor (se tiver).
       </p>
 
       {atalhos.length > 0 && (

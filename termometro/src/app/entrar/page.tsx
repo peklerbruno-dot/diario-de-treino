@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function Entrar() {
   // Quem já tem sessão válida não vê esta tela. A conferência é aqui, e não no
   // middleware: lá só se sabe que existe um cookie, não se ele presta.
-  if (await temSessao()) redirect("/");
+  if (await temSessao()) redirect("/mes");
 
   return (
     <main className="mx-auto flex min-h-[100svh] max-w-md flex-col justify-center px-6 py-10">

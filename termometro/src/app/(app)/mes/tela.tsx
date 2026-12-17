@@ -15,6 +15,7 @@ import {
   Titulo,
 } from "@/componentes/pecas";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
+import { PrimeiroUso, ResumoDeAgora } from "@/componentes/resumo-de-agora";
 import { LembreteDeConferencia } from "@/componentes/conferir-com-o-banco";
 import { LembreteDoFaturamento } from "@/componentes/confirmar-faturamento";
 import { Vencidos } from "@/componentes/vencidos";
@@ -136,6 +137,11 @@ export function TelaDoMes() {
         </Botao>
       </div>
 
+      <PrimeiroUso ano={inicial.ano} />
+      {ano === inicial.ano && mes === inicial.mes && (
+        <ResumoDeAgora agora={agora} />
+      )}
+
       {/* No computador, o rodapé sobe para o lado da tabela. Empilhado, ele
           ficava depois de trinta linhas — e é justamente o resumo que se quer
           olhar junto com elas, não depois delas. */}
@@ -231,7 +237,7 @@ function ListaDeDias({
   const t = mes.totais;
   const ultimo = faturas ? faturas[faturas.length - 1] : null;
   const cab =
-    "sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 shadow-[0_-80px_0_0_var(--cartao)] pb-2 pl-1 text-right text-[0.6875rem] font-medium";
+    "sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] pb-2 pl-1 text-right text-[0.6875rem] font-medium";
   // Com cartão, "Déb/Pix" é tudo o que saiu da conta (contas, Pix, débito) e
   // "Diário" é o que foi no cartão. Sem cartão, são as duas colunas de sempre.
   const debitoDoDia = (d: DiaCalculado) =>
@@ -245,7 +251,7 @@ function ListaDeDias({
     <>
       {/* Rola de lado quando não cabe: em 320px a última coluna ficava cortada
           fora da tela, sem nenhum jeito de alcançá-la. */}
-      <div className="overflow-clip rounded-cartao bg-cartao pb-1 shadow-cartao">
+      <div className="overflow-clip rounded-cartao bg-cartao pb-1 shadow-cartao max-lg:-mx-4 max-lg:rounded-none max-lg:shadow-none">
         {/* Larguras em proporção, e não conforme o conteúdo: deixada solta, a
             coluna do dia engolia toda a sobra numa tela de computador. */}
         <table className="tabular w-full table-fixed border-separate border-spacing-0">
@@ -260,7 +266,7 @@ function ListaDeDias({
             <tr className="uppercase tracking-wide text-tinta">
               <th
                 scope="col"
-                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 shadow-[0_-80px_0_0_var(--cartao)] pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
+                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
               >
                 Dia
               </th>
@@ -275,7 +281,7 @@ function ListaDeDias({
               </th>
               <th
                 scope="col"
-                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 shadow-[0_-80px_0_0_var(--cartao)] pb-2 pl-1 pr-3.5 text-right text-[0.6875rem] font-medium"
+                className="sticky top-[env(safe-area-inset-top,0px)] z-10 border-b border-linha bg-cartao pt-3 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] pb-2 pl-1 pr-3.5 text-right text-[0.6875rem] font-medium"
               >
                 {comCartao ? "Conta" : "Saldo"}
               </th>
