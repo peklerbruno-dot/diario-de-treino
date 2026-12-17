@@ -39,7 +39,7 @@ import {
   limiteUsado,
   type DiaDeFatura,
 } from "@/lib/fatura";
-import { categoriasDe, lancamentosVivos } from "@/lib/loja";
+import { categoriasDe, estiloDaTabela, lancamentosVivos } from "@/lib/loja";
 import { ehPagamentoDeFatura } from "@/lib/totais";
 import type { Lancamento, Tipo } from "@/lib/tipos";
 import { nomeDaCategoria } from "@/lib/categorias";
@@ -304,6 +304,7 @@ function ListaDeDias({
   limiteLivreCents: number | null;
 }) {
   const linhaDeHoje = useRef<HTMLTableRowElement>(null);
+  const estado = useEstado();
   const comCartao = faturas !== null;
 
   // A última coluna é o dinheiro na conta, como no app do banco.
@@ -319,7 +320,7 @@ function ListaDeDias({
   const t = mes.totais;
   const ultimo = faturas ? faturas[faturas.length - 1] : null;
   const cab =
-    "sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-1 text-right text-[0.6875rem] font-medium";
+    "sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-1 text-right text-[0.6875rem] font-medium valor";
   // Com cartão, "Déb/Pix" é tudo o que saiu da conta (contas, Pix, débito) e
   // "Diário" é o que foi no cartão. Sem cartão, são as duas colunas de sempre.
   const debitoDoDia = (d: DiaCalculado) =>
@@ -336,7 +337,10 @@ function ListaDeDias({
       <div className="overflow-clip rounded-cartao bg-cartao pb-1 shadow-cartao max-lg:-mx-4 max-lg:rounded-none max-lg:shadow-none">
         {/* Larguras em proporção, e não conforme o conteúdo: deixada solta, a
             coluna do dia engolia toda a sobra numa tela de computador. */}
-        <table className="tabular w-full table-fixed border-separate border-spacing-0">
+        <table
+          data-estilo={estiloDaTabela(estado)}
+          className="tabular w-full table-fixed border-separate border-spacing-0"
+        >
           <colgroup>
             {["w-[21%]", "w-[19%]", "w-[19%]", "w-[18%]", "w-[23%]"].map(
               (w) => (
@@ -564,7 +568,7 @@ function Valor({
       // "title", e não aria-label: o leitor de tela continua lendo o valor da
       // célula. Pelo teclado, o botão do dia abre a folha com os três tipos.
       title={rotulo}
-      className={`cursor-pointer whitespace-nowrap py-[3px] pl-1 text-right text-[0.7812rem] ${classe} ${
+      className={`valor cursor-pointer whitespace-nowrap py-[3px] pl-1 text-right text-[0.7812rem] ${classe} ${
         fraco ? "opacity-80" : ""
       }`}
     >

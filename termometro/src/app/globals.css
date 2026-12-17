@@ -31,6 +31,8 @@
   --fosco: #6b6b73;
   --regua: #d9d9de;
   --linha: #ececed;
+  /* A faixa alternada da tabela do Mês. */
+  --faixa: #f6f6f9;
   --entrada: #046b3a;
   --saida: #c2372f;
   --diario: #8a5a00;
@@ -73,6 +75,7 @@
     --fosco: #85858f;
     --regua: #34343c;
     --linha: #2a2a31;
+    --faixa: #15151a;
     --entrada: #3fbf7f;
     --saida: #ff6b63;
     --diario: #d9a441;
@@ -187,4 +190,23 @@ textarea {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+/*
+ * A tabela do Mês em dois estilos (Ajustes → Geral → Tabela do Mês).
+ * "grade": linhas finas entre dias e colunas, como uma planilha.
+ * "faixas": um dia sim, um não, num cinza claro, com divisões só entre colunas.
+ * Com divisões, os números se afastam da linha da direita.
+ */
+table[data-estilo] .valor {
+  padding-right: 0.5rem;
+}
+table[data-estilo] tbody td + td {
+  border-left: 1px solid var(--linha);
+}
+table[data-estilo="grade"] tbody td {
+  border-bottom: 1px solid var(--linha);
+}
+table[data-estilo="faixas"] tbody tr:nth-child(even) td {
+  background: var(--faixa);
 }

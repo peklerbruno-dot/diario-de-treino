@@ -1352,3 +1352,12 @@ export const RECADO_DA_SITUACAO: Record<Situacao, string> = {
 };
 
 export type { Tipo };
+
+/** O estilo da tabela do Mês: "faixas" (padrão) ou "grade". */
+export const CHAVE_DO_ESTILO_DA_TABELA = "estiloDaTabela";
+export type EstiloDaTabela = "faixas" | "grade";
+export function estiloDaTabela(estado: Estado): EstiloDaTabela {
+  return estado.ajustes[CHAVE_DO_ESTILO_DA_TABELA]?.valor === "grade"
+    ? "grade"
+    : "faixas";
+}
