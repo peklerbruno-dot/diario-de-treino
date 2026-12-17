@@ -15,7 +15,7 @@ import {
   Titulo,
 } from "@/componentes/pecas";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
-import { PrimeiroUso, ResumoDeAgora } from "@/componentes/resumo-de-agora";
+import { PrimeiroUso } from "@/componentes/primeiro-uso";
 import { LembreteDeConferencia } from "@/componentes/conferir-com-o-banco";
 import { LembreteDoFaturamento } from "@/componentes/confirmar-faturamento";
 import { Vencidos } from "@/componentes/vencidos";
@@ -138,9 +138,6 @@ export function TelaDoMes() {
       </div>
 
       <PrimeiroUso ano={inicial.ano} />
-      {ano === inicial.ano && mes === inicial.mes && (
-        <ResumoDeAgora agora={agora} />
-      )}
 
       {/* No computador, o rodapé sobe para o lado da tabela. Empilhado, ele
           ficava depois de trinta linhas — e é justamente o resumo que se quer
@@ -237,7 +234,7 @@ function ListaDeDias({
   const t = mes.totais;
   const ultimo = faturas ? faturas[faturas.length - 1] : null;
   const cab =
-    "sticky top-0 z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-1 text-right text-[0.6875rem] font-medium";
+    "sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-1 text-right text-[0.6875rem] font-medium";
   // Com cartão, "Déb/Pix" é tudo o que saiu da conta (contas, Pix, débito) e
   // "Diário" é o que foi no cartão. Sem cartão, são as duas colunas de sempre.
   const debitoDoDia = (d: DiaCalculado) =>
@@ -266,7 +263,7 @@ function ListaDeDias({
             <tr className="uppercase tracking-wide text-tinta">
               <th
                 scope="col"
-                className="sticky top-0 z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
+                className="sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
               >
                 Dia
               </th>
@@ -281,7 +278,7 @@ function ListaDeDias({
               </th>
               <th
                 scope="col"
-                className="sticky top-0 z-10 border-b border-linha bg-cartao pt-3 pb-2 pl-1 pr-3.5 text-right text-[0.6875rem] font-medium"
+                className="sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-1 pr-3.5 text-right text-[0.6875rem] font-medium"
               >
                 {comCartao ? "Conta" : "Saldo"}
               </th>
