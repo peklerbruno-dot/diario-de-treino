@@ -41,6 +41,9 @@ import {
   quantosComCentavos,
   RECADO_DA_SITUACAO,
   VERSAO_DO_APP,
+  CHAVE_DO_ESTILO_DA_TABELA,
+  estiloDaTabela,
+  type EstiloDaTabela,
 } from "@/lib/loja";
 import {
   categoriasDoTipo,
@@ -277,6 +280,8 @@ export function TelaDeAjustes() {
           </section>
         </>
       )}
+
+      {aba === "geral" && <EstiloDaTabelaDoMes />}
 
       {aba === "geral" && (
         <section className="mt-6">
@@ -886,4 +891,40 @@ function baixar(conteudo: string, nome: string, tipo: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Grade ou faixas: o jeito de separar os dias na tabela do Mês. */
+function EstiloDaTabelaDoMes() {
+  const estado = useEstado();
+  const atual = estiloDaTabela(estado);
+  const opcoes: { id: EstiloDaTabela; nome: string }[] = [
+    { id: "faixas", nome: "Faixas" },
+    { id: "grade", nome: "Grade" },
+  ];
+  return (
+    <section className="mt-6">
+      <Subtitulo className="mb-2">Tabela do Mês</Subtitulo>
+      <div className="flex gap-2" role="group" aria-label="Estilo da tabela">
+        {opcoes.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={atual === o.id}
+            onClick={() => loja.definirAjuste(CHAVE_DO_ESTILO_DA_TABELA, o.id)}
+            className={`min-h-[44px] flex-1 rounded-full text-[0.9062rem] shadow-baixa ${
+              atual === o.id
+                ? "bg-heroi font-semibold text-heroi-tinta"
+                : "bg-cartao text-tinta"
+            }`}
+          >
+            {o.nome}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-[0.8125rem] leading-snug text-fosco">
+        Faixas: um dia sim, um não, num cinza claro. Grade: linhas finas entre
+        todos os dias e colunas, como uma planilha.
+      </p>
+    </section>
+  );
 }
