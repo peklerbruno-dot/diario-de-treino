@@ -8,6 +8,7 @@ import {
   Botao,
   Cartao,
   Dinheiro,
+  Folha,
   Linha,
   Seta,
   Sobrescrito,
@@ -38,9 +39,10 @@ import {
   limiteUsado,
   type DiaDeFatura,
 } from "@/lib/fatura";
-import { lancamentosVivos } from "@/lib/loja";
+import { categoriasDe, lancamentosVivos } from "@/lib/loja";
 import { ehPagamentoDeFatura } from "@/lib/totais";
-import type { Tipo } from "@/lib/tipos";
+import type { Lancamento, Tipo } from "@/lib/tipos";
+import { nomeDaCategoria } from "@/lib/categorias";
 
 /**
  * A tela do mês: a mesma coluna de dias da planilha, com o saldo andando linha
@@ -59,6 +61,15 @@ export function TelaDoMes() {
   const [lancandoEm, setLancandoEm] = useState<{
     data: string;
     tipo: Tipo;
+  } | null>(null);
+
+  // Tocar num valor já lançado abre aquele registro; com mais de um na mesma
+  // célula, uma lista curta para escolher qual.
+  const [editando, setEditando] = useState<Lancamento | null>(null);
+  const [escolhendo, setEscolhendo] = useState<{
+    data: string;
+    tipo: Tipo;
+    lista: Lancamento[];
   } | null>(null);
 
   const estado = useEstado();
@@ -151,7 +162,13 @@ export function TelaDoMes() {
             mes={doMes}
             hoje={agora}
             aoAbrirDia={(d) => setDiaAberto(d.data)}
-            aoLancarNoDia={(d, tipo) => setLancandoEm({ data: d.data, tipo })}
+            aoLancarNoDia={(d, tipo) => {
+              const lista = daColuna(d, tipo, !!cartao);
+              if (lista.length === 1) setEditando(lista[0]);
+              else if (lista.length > 1)
+                setEscolhendo({ data: d.data, tipo, lista });
+              else setLancandoEm({ data: d.data, tipo });
+            }}
             faturas={faturas}
             limiteLivreCents={limiteLivreCents}
           />
@@ -172,6 +189,55 @@ export function TelaDoMes() {
           noCredito={lancandoEm.tipo === "DIARIO" && cartao ? true : undefined}
           aoFechar={() => setLancandoEm(null)}
         />
+      )}
+      {editando && (
+        <FolhaDeLancamento
+          data={editando.data}
+          lancamento={editando}
+          aoFechar={() => setEditando(null)}
+        />
+      )}
+      {escolhendo && (
+        <Folha
+          titulo={`Dia ${Number(escolhendo.data.slice(8))}`}
+          aoFechar={() => setEscolhendo(null)}
+        >
+          <Cartao className="px-4 py-1">
+            {escolhendo.lista.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                onClick={() => {
+                  setEscolhendo(null);
+                  setEditando(l);
+                }}
+                className="flex min-h-[48px] w-full items-baseline justify-between gap-3 border-b border-linha py-2.5 text-left last:border-b-0"
+              >
+                <span className="min-w-0 truncate text-[0.9375rem]">
+                  {l.nota || nomeDaCategoria(categoriasDe(estado), l.categoria)}
+                  {l.previsto && (
+                    <span className="ml-1.5 text-[0.75rem] text-fosco">
+                      previsto
+                    </span>
+                  )}
+                </span>
+                <span className="tabular whitespace-nowrap text-[0.9375rem] font-semibold">
+                  {comCifrao(l.valorCents)}
+                </span>
+              </button>
+            ))}
+          </Cartao>
+          <Botao
+            onClick={() => {
+              const { data, tipo } = escolhendo;
+              setEscolhendo(null);
+              setLancandoEm({ data, tipo });
+            }}
+            className="mt-3 w-full"
+          >
+            + Novo neste dia
+          </Botao>
+        </Folha>
       )}
       {diaSelecionado && (
         <FolhaDoDia dia={diaSelecionado} aoFechar={() => setDiaAberto(null)} />
@@ -200,6 +266,25 @@ const FIXO_EM_CIMA_DA_BARRA_1 =
   "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+var(--barra,74px))] transition-[bottom] duration-200";
 const FIXO_EM_CIMA_DA_BARRA_2 =
   "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+var(--barra,74px)+44px)] transition-[bottom] duration-200";
+
+/**
+ * Os lançamentos que formam o número de uma célula: a mesma divisão do cálculo
+ * do dia (crédito à parte; com cartão, o diário no débito vai para Déb/Pix; a
+ * estimativa do diário só quando ainda conta).
+ */
+function daColuna(dia: DiaCalculado, tipo: Tipo, comCartao: boolean) {
+  return dia.lancamentos.filter((l) => {
+    const noCredito = l.credito && l.tipo === "DIARIO" && !l.previsto;
+    if (l.previsto && l.tipo === "DIARIO" && dia.diarioPrevistoFora)
+      return false;
+    if (tipo === "ENTRADA") return l.tipo === "ENTRADA";
+    if (tipo === "SAIDA")
+      return (
+        l.tipo === "SAIDA" || (comCartao && l.tipo === "DIARIO" && !noCredito)
+      );
+    return comCartao ? noCredito : l.tipo === "DIARIO";
+  });
+}
 
 function ListaDeDias({
   mes,
@@ -338,21 +423,21 @@ function ListaDeDias({
                     cents={dia.entradaCents}
                     classe="text-entrada"
                     fraco={futuro}
-                    rotulo={`Lançar entrada no dia ${dia.dia}`}
+                    rotulo={`Entrada do dia ${dia.dia}`}
                     aoTocar={() => aoLancarNoDia(dia, "ENTRADA")}
                   />
                   <Valor
                     cents={debitoDoDia(dia)}
                     classe="text-saida"
                     fraco={futuro}
-                    rotulo={`Lançar débito ou Pix no dia ${dia.dia}`}
+                    rotulo={`Débito ou Pix do dia ${dia.dia}`}
                     aoTocar={() => aoLancarNoDia(dia, "SAIDA")}
                   />
                   <Valor
                     cents={diarioDoDia(dia)}
                     classe={comCartao ? "text-grafite" : "text-diario"}
                     fraco={futuro}
-                    rotulo={`Lançar ${comCartao ? "no crédito" : "no diário"} no dia ${dia.dia}`}
+                    rotulo={`${comCartao ? "Crédito" : "Diário"} do dia ${dia.dia}`}
                     aoTocar={() => aoLancarNoDia(dia, "DIARIO")}
                   />
                   <td className="py-[3px] pl-1 pr-3.5">
@@ -471,7 +556,8 @@ function Valor({
   return (
     <td
       onClick={(e) => {
-        // O toque na coluna lança naquele tipo; não abre a folha do dia.
+        // O toque na coluna abre o registro daquela célula (ou lança um novo
+        // naquele tipo, se ela está vazia); não abre a folha do dia.
         e.stopPropagation();
         aoTocar();
       }}
