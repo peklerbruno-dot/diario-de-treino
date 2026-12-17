@@ -1,9 +1,3 @@
 {
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
-  "crons": [
-    {
-      "path": "/api/cron/manha",
-      "schedule": "0 13 * * *"
-    }
-  ]
+  "crons": [{ "path": "/api/cron/diario", "schedule": "0 11 * * *" }]
 }

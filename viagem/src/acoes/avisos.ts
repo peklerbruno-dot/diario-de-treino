@@ -19,7 +19,7 @@ export async function inscreverAparelho(inscricao: Inscricao): Promise<{ ok: boo
   });
   await avisarPessoas([pessoa.id], {
     titulo: "Avisos ligados ✓",
-    corpo: "Você vai saber quando alguém lançar despesa, mandar lugar ou abrir votação.",
+    corpo: "Você vai saber quando alguém lançar despesa, comentar ou acertar com você.",
     url: "/",
   });
   return { ok: true };

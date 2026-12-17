@@ -3,54 +3,62 @@
 @tailwind utilities;
 
 /**
- * A paleta: papel de cor de areia, e o rosa mexicano como realce — nos botões,
- * nos links, no que se toca. Verde é "a receber", vermelho é "deve"; os dois
- * vêm sempre com a palavra escrita ao lado, para quem não distingue as cores.
- * Todo texto tem pelo menos 4,5:1 contra a superfície onde aparece.
+ * Racha — a paleta.
+ *
+ * Fundo cinza-esverdeado claro e cartões brancos; o verde-azulado da marca nos
+ * botões e no que se toca. Dinheiro tem duas cores e só duas: **verde** para o
+ * que te devem, **laranja** para o que você deve — e as duas aparecem sempre
+ * com a palavra escrita ao lado ("te devem", "você deve"), para quem não
+ * distingue as cores. Todo texto tem pelo menos 4,5:1 contra o fundo onde
+ * aparece, nos dois modos.
  */
 :root {
   color-scheme: light;
-  --papel: #faf6f0;
+  --papel: #f3f6f5;
   --cartao: #ffffff;
-  --tinta: #1e1a17;
-  --grafite: #544c46;
-  --fosco: #756c65;
-  --regua: #e2d9cf;
-  --linha: #efe8df;
-  --realce: #c2185b;
+  --tinta: #101615;
+  --grafite: #3c4744;
+  --fosco: #5f6b68;
+  --regua: #d6dddb;
+  --linha: #e8edeb;
+  --realce: #0f766e;
   --realce-tinta: #ffffff;
-  --realce-fraco: #fce8f0;
-  --verde: #1b7148;
-  --verde-fraco: #e3f4ea;
-  --vermelho: #b3352c;
-  --vermelho-fraco: #fbe9e7;
-  --ambar: #8a5300;
-  --ambar-fraco: #fdf1dc;
-  --azul: #1f5f8f;
-  --sombra: 0 1px 2px rgba(30, 26, 23, 0.05), 0 8px 24px rgba(30, 26, 23, 0.06);
+  --realce-fraco: #e1f1ee;
+  --verde: #15803d;
+  --verde-fraco: #e4f4e8;
+  --laranja: #c2410c;
+  --laranja-fraco: #fdede4;
+  --vermelho: #b91c1c;
+  --vermelho-fraco: #fdeaea;
+  --ambar: #8a4b08;
+  --ambar-fraco: #fcf1db;
+  --sombra: 0 1px 2px rgba(16, 22, 21, 0.04), 0 6px 18px rgba(16, 22, 21, 0.05);
+  --sombra-flutua: 0 6px 20px rgba(15, 118, 110, 0.35), 0 2px 6px rgba(16, 22, 21, 0.15);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --papel: #141211;
-    --cartao: #1f1c1a;
-    --tinta: #f5f1ec;
-    --grafite: #c4bbb3;
-    --fosco: #968d86;
-    --regua: #3a3431;
-    --linha: #2b2725;
-    --realce: #ff6fa3;
-    --realce-tinta: #1a0a10;
-    --realce-fraco: #3a1a27;
-    --verde: #5cc98f;
-    --verde-fraco: #17291f;
-    --vermelho: #ff8a80;
-    --vermelho-fraco: #331b19;
-    --ambar: #e0ae52;
-    --ambar-fraco: #2f2413;
-    --azul: #7db4e6;
+    --papel: #0b0f0e;
+    --cartao: #161c1b;
+    --tinta: #eef3f1;
+    --grafite: #c4cecb;
+    --fosco: #929e9a;
+    --regua: #2d3735;
+    --linha: #212a28;
+    --realce: #2dd4bf;
+    --realce-tinta: #04201d;
+    --realce-fraco: #11302c;
+    --verde: #4ade80;
+    --verde-fraco: #0f2a19;
+    --laranja: #fb923c;
+    --laranja-fraco: #321e0f;
+    --vermelho: #f87171;
+    --vermelho-fraco: #351616;
+    --ambar: #fbbf24;
+    --ambar-fraco: #2f2410;
     --sombra: 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --sombra-flutua: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(45, 212, 191, 0.35);
   }
 }
 
@@ -66,25 +74,32 @@ body {
 
 /* 16 px nos campos: abaixo disso o Safari do iPhone dá zoom ao focar. */
 input, select, textarea { font-size: 16px; }
-
 button, a, label, summary { touch-action: manipulation; }
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
 
 .campo {
-  @apply w-full rounded-folha border border-regua bg-cartao px-3 py-2.5 text-tinta outline-none placeholder:text-fosco focus:border-realce;
+  @apply w-full rounded-folha border border-regua bg-cartao px-3.5 py-3 text-tinta outline-none transition-colors placeholder:text-fosco focus:border-realce focus:ring-2 focus:ring-realce-fraco;
 }
 .botao {
-  @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-folha bg-realce px-4 font-semibold text-realce-tinta disabled:opacity-60;
+  @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-folha bg-realce px-5 font-semibold text-realce-tinta transition active:scale-[0.98] disabled:opacity-60;
 }
 .botao-leve {
-  @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-folha border border-regua bg-cartao px-4 font-medium text-tinta disabled:opacity-60;
+  @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-folha border border-regua bg-cartao px-4 font-medium text-tinta transition active:scale-[0.98] disabled:opacity-60;
+}
+.botao-suave {
+  @apply inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-pilula bg-realce-fraco px-4 text-[15px] font-semibold text-realce transition active:scale-[0.97];
 }
 .cartao { @apply rounded-cartao bg-cartao shadow-cartao; }
-.rotulo { @apply mb-1 block text-[13px] font-semibold uppercase tracking-wide text-fosco; }
+.rotulo { @apply mb-1.5 block text-[13px] font-semibold text-fosco; }
 .pilula {
-  @apply inline-flex items-center gap-1 rounded-pilula border border-regua bg-cartao px-3 py-1.5 text-[14px] text-grafite;
+  @apply inline-flex min-h-[36px] items-center gap-1 rounded-pilula border border-regua bg-cartao px-3.5 text-[14px] font-medium text-grafite;
 }
-.pilula-ativa { @apply border-realce bg-realce-fraco font-semibold text-realce; }
+.pilula-ativa { @apply border-realce bg-realce-fraco text-realce; }
+.numero { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 
 /* A barra de abas respeita a faixa do gesto do iPhone. */
 .abas { padding-bottom: max(env(safe-area-inset-bottom, 0px), 6px); }
-.com-abas { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+.com-abas { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+.acima-das-abas { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.topo-seguro { padding-top: max(env(safe-area-inset-top, 0px), 14px); }

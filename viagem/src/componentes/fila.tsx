@@ -6,63 +6,65 @@ import { useCallback, useEffect, useState } from "react";
 /**
  * A fila do modo sem internet. Despesa lançada sem sinal fica guardada no
  * celular (localStorage) e sobe sozinha quando a conexão volta — ao abrir o
- * app, ao voltar o sinal, ou a cada 30 s enquanto houver algo esperando.
+ * app, ao voltar o sinal, ou a cada 30 s enquanto houver algo esperando. O
+ * `idCliente` de cada uma impede que um reenvio duplique.
  */
 
-type Item = { id: string; campos: Record<string, string>; criadoEm: number; erro?: string };
-const chave = (viagemId: string) => `viagem-fila:${viagemId}`;
-const EVENTO = "viagem-fila-mudou";
+type Item = { id: string; grupoId: string; campos: Record<string, string>; criadoEm: number; erro?: string };
+const CHAVE = "racha-fila";
+const EVENTO = "racha-fila-mudou";
 
-function ler(viagemId: string): Item[] {
+function ler(): Item[] {
   try {
-    return JSON.parse(localStorage.getItem(chave(viagemId)) ?? "[]");
+    return JSON.parse(localStorage.getItem(CHAVE) ?? "[]");
   } catch {
     return [];
   }
 }
-function gravar(viagemId: string, itens: Item[]) {
+function gravar(itens: Item[]) {
   try {
-    localStorage.setItem(chave(viagemId), JSON.stringify(itens));
+    localStorage.setItem(CHAVE, JSON.stringify(itens));
   } catch {
     /* sem armazenamento: nada a fazer */
   }
   window.dispatchEvent(new Event(EVENTO));
 }
 
-/** Guarda uma despesa para enviar depois. Devolve false se o aparelho não deixar guardar. */
-export function guardarNaFila(viagemId: string, campos: Record<string, string>): boolean {
+/** Guarda uma despesa para enviar depois. A foto do recibo não vai (não cabe). */
+export function guardarNaFila(grupoId: string, campos: Record<string, string>): boolean {
   try {
     const id = campos.idCliente || crypto.randomUUID();
-    gravar(viagemId, [...ler(viagemId).filter((i) => i.id !== id), { id, campos: { ...campos, idCliente: id }, criadoEm: Date.now() }]);
+    const { recibo: _recibo, ...semFoto } = campos;
+    gravar([...ler().filter((i) => i.id !== id), { id, grupoId, campos: { ...semFoto, idCliente: id }, criadoEm: Date.now() }]);
     return true;
   } catch {
     return false;
   }
 }
 
-export function Fila({ viagemId }: { viagemId: string }) {
+export function Fila() {
   const router = useRouter();
   const [itens, setItens] = useState<Item[]>([]);
   const [online, setOnline] = useState(true);
 
   const enviar = useCallback(async () => {
-    const pendentes = ler(viagemId).filter((i) => !i.erro);
+    const pendentes = ler().filter((i) => !i.erro);
     if (!pendentes.length || !navigator.onLine) return;
     let mudou = false;
     for (const item of pendentes) {
       try {
-        const r = await fetch(`/api/v/${viagemId}/despesas`, {
+        const r = await fetch(`/api/g/${item.grupoId}/despesas`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(item.campos),
         });
-        const atual = ler(viagemId);
+        const atual = ler();
         if (r.ok) {
-          gravar(viagemId, atual.filter((i) => i.id !== item.id));
+          gravar(atual.filter((i) => i.id !== item.id));
           mudou = true;
         } else if (r.status === 422 || r.status === 403) {
           const j = (await r.json().catch(() => ({}))) as { erro?: string };
-          gravar(viagemId, atual.map((i) => (i.id === item.id ? { ...i, erro: j.erro ?? "Não deu para salvar." } : i)));
+          gravar(atual.map((i) => (i.id === item.id ? { ...i, erro: j.erro ?? "Não deu para salvar." } : i)));
         } else {
           break; // servidor fora ou sessão vencida: tenta mais tarde
         }
@@ -71,11 +73,11 @@ export function Fila({ viagemId }: { viagemId: string }) {
       }
     }
     if (mudou) router.refresh();
-  }, [viagemId, router]);
+  }, [router]);
 
   useEffect(() => {
     const atualizar = () => {
-      setItens(ler(viagemId));
+      setItens(ler());
       setOnline(navigator.onLine);
     };
     atualizar();
@@ -94,7 +96,7 @@ export function Fila({ viagemId }: { viagemId: string }) {
       window.removeEventListener(EVENTO, atualizar);
       clearInterval(relogio);
     };
-  }, [viagemId, enviar]);
+  }, [enviar]);
 
   const esperando = itens.filter((i) => !i.erro);
   const comErro = itens.filter((i) => i.erro);
@@ -102,7 +104,7 @@ export function Fila({ viagemId }: { viagemId: string }) {
 
   return (
     <div className="fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)]" role="status">
-      <div className="mx-auto max-w-2xl space-y-1 px-3 pt-2">
+      <div className="mx-auto max-w-xl space-y-1 px-3 pt-2">
         {!online && (
           <div className="rounded-folha bg-ambar-fraco px-3 py-2 text-[14px] text-ambar shadow-cartao">
             📶 Sem internet — mostrando o que já estava salvo no celular.
@@ -116,7 +118,7 @@ export function Fila({ viagemId }: { viagemId: string }) {
         {comErro.map((i) => (
           <div key={i.id} className="flex items-center gap-2 rounded-folha bg-vermelho-fraco px-3 py-2 text-[14px] text-vermelho shadow-cartao">
             <span className="flex-1">“{i.campos.descricao}” não subiu: {i.erro}</span>
-            <button type="button" onClick={() => gravar(viagemId, ler(viagemId).filter((x) => x.id !== i.id))} className="font-semibold">
+            <button type="button" onClick={() => gravar(ler().filter((x) => x.id !== i.id))} className="min-h-[44px] font-semibold">
               Descartar
             </button>
           </div>

@@ -1,5 +1,5 @@
 /**
- * Gera os ícones do app a partir de um SVG: um cacto sobre o rosa mexicano.
+ * Gera os ícones do Racha a partir de um SVG: um círculo com uma fatia separada — a conta dividida.
  * `node scripts/gerar-icones.mjs`.
  * Os PNGs já estão versionados; só rode de novo se mudar o desenho.
  */
@@ -12,17 +12,10 @@ const sharp = require("sharp");
 const publico = fileURLToPath(new URL("../public/", import.meta.url));
 
 const svg = (lado) => Buffer.from(`
-<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#c2185b"/>
-  <circle cx="370" cy="150" r="54" fill="#ffc94d"/>
-  <g fill="#ffffff">
-    <rect x="221" y="120" width="70" height="300" rx="35"/>
-    <rect x="131" y="190" width="54" height="130" rx="27"/>
-    <rect x="131" y="280" width="120" height="50" rx="25"/>
-    <rect x="327" y="230" width="54" height="110" rx="27"/>
-    <rect x="261" y="300" width="120" height="50" rx="25"/>
-  </g>
-  <rect x="96" y="410" width="320" height="16" rx="8" fill="#ffffff" opacity=".85"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#0f766e"/>
+  <path d="M30 15a17 17 0 1 0 17 17H30z" fill="#ffffff"/>
+  <path d="M34 11a17 17 0 0 1 17 17H34z" fill="#99f6e4"/>
 </svg>`);
 
 for (const [nome, lado] of [["icone-192.png", 192], ["icone-512.png", 512], ["apple-touch-icon.png", 180], ["favicon.png", 64]]) {

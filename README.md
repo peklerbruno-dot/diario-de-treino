@@ -165,13 +165,12 @@ o seu próprio deploy na Vercel (pasta escolhida em *Root Directory*).
   Veja [`cej/README.md`](cej/README.md) e, para publicar,
   [`cej/docs/COLOCAR-NO-AR.md`](cej/docs/COLOCAR-NO-AR.md) e
   [`cej/docs/BOLETIM.md`](cej/docs/BOLETIM.md).
-- `viagem/` — o app da viagem em grupo (México 2026): lugares que chegam de
-  um reel, carrossel ou print do Instagram lidos pelo Gemini, com pastas, mapa
-  e “como chegar” pelo Google Maps; roteiro dia a dia; e divisão de contas no
-  estilo Splitwise (igual, valores, porcentagem, cotas, várias moedas,
-  simplificar dívidas). Uma conta por pessoa, convite por link.
-  Veja [`viagem/README.md`](viagem/README.md) e, para publicar,
-  [`viagem/docs/COLOCAR-NO-AR.md`](viagem/docs/COLOCAR-NO-AR.md).
+- `viagem/` — o **Racha**, um Splitwise caseiro: grupos (viagem, casa,
+  casal), despesas com divisão igual, por valores, porcentagem ou cotas, várias
+  moedas, foto do recibo, despesas que se repetem, saldos simplificados, Pix
+  copia-e-cola, lembretes por aviso e WhatsApp, comentários, atividade,
+  gráficos, planilha e importação do Splitwise. Login pelo Google ou e-mail.
+  Veja [`viagem/README.md`](viagem/README.md).
 - `central/` — as três caixas de e-mail (pessoal, CIP e USP) num lugar só,
   triadas pelo Gemini (plano gratuito): o que precisa de resposta, o que pede ação, o que espera
   os outros, prazos e a agenda do dia. Rascunha respostas no seu estilo, a partir

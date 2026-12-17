@@ -21,7 +21,7 @@ let configurado = false;
 function configurar() {
   if (configurado) return;
   webpush.setVapidDetails(
-    process.env.VAPID_SUBJECT || "mailto:viagem@example.com",
+    process.env.VAPID_SUBJECT || "mailto:racha@example.com",
     process.env.VAPID_PUBLIC_KEY!,
     process.env.VAPID_PRIVATE_KEY!,
   );
@@ -54,17 +54,18 @@ export async function avisarPessoas(pessoaIds: string[], aviso: Aviso): Promise<
 }
 
 /**
- * Avisa a viagem. `para` restringe a alguns membros; `exceto` tira quem fez a
- * ação — ninguém precisa ser avisado do que acabou de fazer.
+ * Avisa membros de um grupo (quem tem conta). `para` restringe a alguns;
+ * `exceto` tira quem fez a ação — ninguém precisa ser avisado do que acabou
+ * de fazer.
  */
-export async function avisarViagem(
-  viagemId: string,
+export async function avisarMembros(
+  grupoId: string,
   aviso: Aviso,
-  { para, exceto }: { para?: string[]; exceto?: string } = {},
+  { para, exceto }: { para?: string[]; exceto?: string | null } = {},
 ): Promise<void> {
   if (!avisosLigados()) return;
   const membros = await bd.membro.findMany({
-    where: { viagemId, saiuEm: null, pessoaId: { not: null }, ...(para ? { id: { in: para } } : {}) },
+    where: { grupoId, saiuEm: null, pessoaId: { not: null }, ...(para ? { id: { in: para } } : {}) },
     select: { id: true, pessoaId: true },
   });
   await avisarPessoas(

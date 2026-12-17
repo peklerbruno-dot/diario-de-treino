@@ -1,39 +1,62 @@
 import "server-only";
+import type { Prisma } from "@prisma/client";
 import { bd } from "./bd";
 import { novoId } from "./ids";
-import { ehData, hoje } from "./datas";
+import { ehData, hoje, curta } from "./datas";
 import { ehMoeda, formatar, lerValor } from "./dinheiro";
-import { conferirPagadores, dividir, ErroDeDivisao, type Entrada, type Modo } from "./contas";
-import { avisarViagem } from "./avisos";
-import { contasDaViagem } from "./consultas";
-import { acompanharOrcamento, lerOrcamento, type Linha } from "./orcamento";
-import { infoCategoriaDeDespesa } from "./contas";
+import {
+  conferirPagadores,
+  dividir,
+  efeitos,
+  ErroDeDivisao,
+  infoCategoriaDeDespesa,
+  type Entrada,
+  type Modo,
+} from "./contas";
+import { registrar } from "./atividade";
+import { ehFrequencia, ocorrencia } from "./recorrencia";
+import { primeiroNome } from "./cores";
 
 const MODOS_VALIDOS: Modo[] = ["igual", "exato", "porcentagem", "cotas"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RECIBO = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
+/** O recibo chega reduzido pelo celular; acima disto é engano. */
+const RECIBO_MAXIMO = 1_500_000;
+
+export type Contexto = {
+  grupoId: string;
+  grupoNome: string;
+  /** Quem lança. Nulo quando é o próprio app (despesa recorrente). */
+  euId: string | null;
+  moedaBase: string;
+  cambios: unknown;
+};
 
 /**
  * Salvar uma despesa. Os campos são os do formulário:
- *   - valor, moeda, cambio, descricao, data, categoria, modo;
+ *   - valor, moeda, cambio, descricao, data, categoria, modo, notas;
  *   - pagador=<id>, ou pagador=varios e pago_<id> para cada um que pagou;
  *   - por pessoa, conforme o modo: inc_<id> (igual), val_<id> (exato),
  *     pct_<id> (porcentagem) ou cota_<id> (cotas);
+ *   - recibo: a foto, como data URL; removerRecibo=sim para tirar;
+ *   - repetir: semanal, mensal ou anual (só na despesa nova);
  *   - idCliente: o id que o celular sorteou para uma despesa lançada sem
  *     internet. Reenviar a mesma não duplica.
  * A conta é refeita aqui, com a mesma função que a tela usou para mostrar a
  * prévia — a tela só sugere, quem decide é `dividir`.
  *
- * Serve à ação do formulário e à fila do modo sem internet (/api/v/[id]/despesas).
+ * Serve ao formulário, à fila do modo sem internet e ao cron das recorrências.
  */
 export async function gravarDespesa(
-  ctx: { viagemId: string; euId: string; moedaBase: string; cambios: unknown },
+  ctx: Contexto,
   campo: (nome: string) => string,
-): Promise<{ erro: string } | { id: string }> {
-  const { viagemId, euId } = ctx;
+  extra: { recorrenciaId?: string } = {},
+): Promise<{ erro: string } | { id: string; novo: boolean }> {
+  const { grupoId, euId } = ctx;
   const texto = (n: string) => (campo(n) ?? "").trim();
 
   const descricao = texto("descricao").slice(0, 140);
-  if (!descricao) return { erro: "Escreva o que foi (jantar, táxi, hotel…)." };
+  if (!descricao) return { erro: "Escreva o que foi (jantar, mercado, Uber…)." };
   const valor = lerValor(texto("valor"));
   if (valor == null || valor <= 0) return { erro: "Escreva o valor." };
   if (valor > 100_000_000_00) return { erro: "Valor alto demais — confira os zeros." };
@@ -45,10 +68,10 @@ export async function gravarDespesa(
 
   const data = texto("data") || hoje();
   if (!ehData(data)) return { erro: "Data inválida." };
-  const modo = texto("modo") as Modo;
+  const modo = (texto("modo") || "igual") as Modo;
   if (!MODOS_VALIDOS.includes(modo)) return { erro: "Escolha como dividir." };
 
-  const membros = await bd.membro.findMany({ where: { viagemId }, select: { id: true, saiuEm: true } });
+  const membros = await bd.membro.findMany({ where: { grupoId }, select: { id: true, nome: true, saiuEm: true } });
   const ids = new Set(membros.map((m) => m.id));
 
   let pagadores: Entrada[];
@@ -86,88 +109,169 @@ export async function gravarDespesa(
     throw e;
   }
 
-  const campos = {
-    descricao,
-    categoria: texto("categoria") || "outro",
-    data,
-    valor,
-    moeda,
-    cambio,
-    modo,
-    notas: texto("notas").slice(0, 1000),
-  };
+  let recibo: { mime: string; dados: Uint8Array<ArrayBuffer> } | null = null;
+  const reciboBruto = texto("recibo");
+  if (reciboBruto) {
+    const m = reciboBruto.match(RECIBO);
+    if (!m) return { erro: "A foto do recibo veio num formato estranho. Tente de novo." };
+    const dados = new Uint8Array(Buffer.from(m[2], "base64"));
+    if (dados.length > RECIBO_MAXIMO) return { erro: "A foto do recibo ficou grande demais. Tente de novo." };
+    recibo = { mime: m[1], dados };
+  }
+
+  const categoria = infoCategoriaDeDespesa(texto("categoria") || "outro").valor;
+  const campos = { descricao, categoria, data, valor, moeda, cambio, modo, notas: texto("notas").slice(0, 1000) };
   const linhas = {
     pagadores: { create: pagadores.map((p) => ({ membroId: p.membroId, valor: p.valor })) },
     partes: { create: partes.map((p) => ({ membroId: p.membroId, valor: p.valor, peso: p.peso })) },
   };
+  const efeito = efeitos({ valor, cambio, pagadores, partes });
+  const envolvidos = Object.keys(efeito);
+  const nomeDe = (id: string | null) => primeiroNome(membros.find((m) => m.id === id)?.nome ?? "Alguém");
+  const autor = euId ? nomeDe(euId) : "Repetição automática";
 
-  let id = texto("despesaId");
-  if (id) {
-    const existe = await bd.despesa.findFirst({ where: { id, viagemId, apagadoEm: null }, select: { id: true } });
-    if (!existe) return { erro: "Essa despesa não existe mais." };
-    await bd.$transaction([
-      bd.pagadorDespesa.deleteMany({ where: { despesaId: id } }),
-      bd.parteDespesa.deleteMany({ where: { despesaId: id } }),
-      bd.despesa.update({ where: { id }, data: { ...campos, ...linhas } }),
-    ]);
-  } else {
-    const idCliente = texto("idCliente");
-    id = UUID.test(idCliente) ? idCliente : novoId();
-    // Já chegou antes (a fila reenviou depois de uma queda): não duplica.
-    if (await bd.despesa.findUnique({ where: { id }, select: { id: true } })) return { id };
-    await bd.despesa.create({ data: { id, viagemId, ...campos, criadoPorId: euId, ...linhas } });
+  // ----- edição --------------------------------------------------------------
+  const despesaId = texto("despesaId");
+  if (despesaId) {
+    const antes = await bd.despesa.findFirst({
+      where: { id: despesaId, grupoId, apagadoEm: null },
+      include: { pagadores: true, partes: true },
+    });
+    if (!antes) return { erro: "Essa despesa não existe mais." };
+    const operacoes: Prisma.PrismaPromise<unknown>[] = [
+      bd.pagadorDespesa.deleteMany({ where: { despesaId } }),
+      bd.parteDespesa.deleteMany({ where: { despesaId } }),
+      bd.despesa.update({ where: { id: despesaId }, data: { ...campos, ...linhas, atualizadoEm: new Date() } }),
+    ];
+    if (recibo) operacoes.push(bd.recibo.upsert({ where: { despesaId }, create: { despesaId, ...recibo }, update: { ...recibo, criadoEm: new Date() } }));
+    else if (texto("removerRecibo") === "sim") operacoes.push(bd.recibo.deleteMany({ where: { despesaId } }));
+    await bd.$transaction(operacoes);
 
-    const quem = await bd.membro.findUnique({ where: { id: euId }, select: { nome: true } });
-    await avisarViagem(
-      viagemId,
-      {
-        titulo: `💸 ${descricao}`,
-        corpo: `${(quem?.nome ?? "Alguém").split(" ")[0]} lançou ${formatar(valor, moeda)}.`,
-        url: `/v/${viagemId}/contas`,
-        marca: `despesa-${id}`,
+    const mudou = descreverMudancas(antes, { ...campos, pagadores, partes }, nomeDe);
+    const efeitoAntes = efeitos({ valor: antes.valor, cambio: antes.cambio, pagadores: antes.pagadores, partes: antes.partes });
+    await registrar({
+      grupoId,
+      autorId: euId,
+      tipo: "despesa_editada",
+      texto: `${autor} editou “${descricao}”${mudou ? `: ${mudou}` : ""}`,
+      envolvidos: [...new Set([...envolvidos, ...Object.keys(efeitoAntes)])],
+      efeitos: efeito,
+      despesaId,
+      moeda: ctx.moedaBase,
+      aviso: mudou ? { titulo: `✏️ ${descricao}`, url: `/g/${grupoId}/d/${despesaId}`, corpo: `${autor} mudou ${mudou}.` } : undefined,
+    });
+    await lembrarCambio(ctx, moeda, cambio);
+    return { id: despesaId, novo: false };
+  }
+
+  // ----- nova ----------------------------------------------------------------
+  const idCliente = texto("idCliente");
+  const id = UUID.test(idCliente) ? idCliente : novoId();
+  // Já chegou antes (a fila reenviou depois de uma queda): não duplica.
+  if (await bd.despesa.findUnique({ where: { id }, select: { id: true } })) return { id, novo: false };
+
+  let recorrenciaId = extra.recorrenciaId ?? null;
+  const repetir = texto("repetir");
+  if (!recorrenciaId && ehFrequencia(repetir)) {
+    recorrenciaId = novoId();
+    const guardar: Record<string, string> = {};
+    for (const n of CAMPOS_REPETIVEIS(membros.map((m) => m.id))) {
+      const v = texto(n);
+      if (v) guardar[n] = v;
+    }
+    await bd.recorrencia.create({
+      data: {
+        id: recorrenciaId,
+        grupoId,
+        descricao,
+        valor,
+        moeda,
+        frequencia: repetir,
+        proxima: ocorrencia(data, repetir, 1),
+        campos: { ...guardar, ancora: data, n: "1" },
+        criadoPorId: euId,
       },
-      { para: [...new Set([...pagadores, ...partes].map((p) => p.membroId))], exceto: euId },
-    );
-  }
-
-  if (!texto("despesaId")) await avisarSeCruzouOrcamento(viagemId, ctx.moedaBase, Math.round(valor * cambio), campos.categoria);
-
-  // O câmbio usado vira a sugestão da próxima despesa nessa moeda.
-  if (moeda !== ctx.moedaBase) {
-    const cambios = { ...((ctx.cambios as Record<string, number>) ?? {}), [moeda]: cambio };
-    await bd.viagem.update({ where: { id: viagemId }, data: { cambios } });
-  }
-  return { id };
-}
-
-/**
- * Se a despesa que acabou de entrar fez o grupo passar de 80% (ou de 100%)
- * do orçamento — no total ou na categoria —, avisa todo mundo. Só na hora de
- * cruzar a linha: a despesa seguinte, já acima, não avisa de novo.
- */
-async function avisarSeCruzouOrcamento(viagemId: string, moedaBase: string, valorNaBase: number, categoria: string) {
-  const viagem = await bd.viagem.findUnique({ where: { id: viagemId }, select: { orcamento: true } });
-  const orcamento = lerOrcamento(viagem?.orcamento);
-  if (!orcamento.total && !orcamento.categorias?.[categoria]) return;
-  const c = await contasDaViagem(viagemId);
-  const porCategoria = new Map(c.porCategoria);
-  const agora = acompanharOrcamento(orcamento, { total: c.totalDoGrupo, porCategoria, consumoPorPessoa: new Map() });
-  const antesCat = new Map(porCategoria);
-  antesCat.set(categoria, (antesCat.get(categoria) ?? 0) - valorNaBase);
-  const antes = acompanharOrcamento(orcamento, { total: c.totalDoGrupo - valorNaBase, porCategoria: antesCat, consumoPorPessoa: new Map() });
-
-  const cruzou = (a: Linha | null | undefined, d: Linha | null | undefined) => d && a && d.estado !== "ok" && d.estado !== a.estado;
-  const alvos: { nome: string; linha: Linha }[] = [];
-  if (cruzou(antes.total, agora.total)) alvos.push({ nome: "do orçamento total", linha: agora.total! });
-  const cat = (x: typeof agora) => x.categorias.find((l) => l.chave === categoria);
-  if (cruzou(cat(antes), cat(agora))) alvos.push({ nome: `de ${infoCategoriaDeDespesa(categoria).nome.toLowerCase()}`, linha: cat(agora)! });
-
-  for (const a of alvos) {
-    const pct = Math.round(a.linha.fracao * 100);
-    await avisarViagem(viagemId, {
-      titulo: a.linha.estado === "estourou" ? "🚨 Orçamento estourado" : "⚠️ Orçamento chegando no limite",
-      corpo: `Já foram ${pct}% ${a.nome}: ${formatar(a.linha.gasto, moedaBase)} de ${formatar(a.linha.limite, moedaBase)}.`,
-      url: `/v/${viagemId}/contas`,
     });
   }
+
+  await bd.despesa.create({
+    data: {
+      id,
+      grupoId,
+      ...campos,
+      criadoPorId: euId,
+      recorrenciaId,
+      ...linhas,
+      ...(recibo ? { recibo: { create: recibo } } : {}),
+    },
+  });
+
+  await registrar({
+    grupoId,
+    autorId: euId,
+    tipo: "despesa_nova",
+    texto: `${autor} lançou “${descricao}” · ${formatar(valor, moeda)}`,
+    envolvidos,
+    efeitos: efeito,
+    despesaId: id,
+    moeda: ctx.moedaBase,
+    aviso: {
+      titulo: `${infoCategoriaDeDespesa(categoria).emoji} ${descricao}`,
+      url: `/g/${grupoId}/d/${id}`,
+      corpo: `${autor} lançou ${formatar(valor, moeda)} em ${ctx.grupoNome}.`,
+    },
+  });
+  await lembrarCambio(ctx, moeda, cambio);
+  return { id, novo: true };
+}
+
+/** O que uma recorrência guarda para refazer a despesa: o formulário, menos o que é de cada vez. */
+const CAMPOS_REPETIVEIS = (membroIds: string[]) => [
+  "descricao",
+  "valor",
+  "moeda",
+  "cambio",
+  "categoria",
+  "modo",
+  "notas",
+  "pagador",
+  ...membroIds.flatMap((m) => [`pago_${m}`, `inc_${m}`, `val_${m}`, `pct_${m}`, `cota_${m}`]),
+];
+
+/** O câmbio usado vira a sugestão da próxima despesa nessa moeda. */
+async function lembrarCambio(ctx: Contexto, moeda: string, cambio: number) {
+  if (moeda === ctx.moedaBase) return;
+  const cambios = { ...((ctx.cambios as Record<string, number>) ?? {}), [moeda]: cambio };
+  await bd.grupo.update({ where: { id: ctx.grupoId }, data: { cambios } });
+}
+
+/** "valor R$ 100,00 → R$ 120,00; data 5 dez → 6 dez" — a frase do histórico da edição. */
+function descreverMudancas(
+  antes: {
+    descricao: string;
+    valor: number;
+    moeda: string;
+    data: string;
+    categoria: string;
+    pagadores: Entrada[];
+    partes: Entrada[];
+  },
+  depois: { descricao: string; valor: number; moeda: string; data: string; categoria: string; pagadores: Entrada[]; partes: { membroId: string; valor: number }[] },
+  nomeDe: (id: string) => string,
+): string {
+  const m: string[] = [];
+  if (antes.descricao !== depois.descricao) m.push(`nome “${antes.descricao}” → “${depois.descricao}”`);
+  if (antes.valor !== depois.valor || antes.moeda !== depois.moeda) {
+    m.push(`valor ${formatar(antes.valor, antes.moeda)} → ${formatar(depois.valor, depois.moeda)}`);
+  }
+  if (antes.data !== depois.data) m.push(`data ${curta(antes.data)} → ${curta(depois.data)}`);
+  if (antes.categoria !== depois.categoria) m.push(`categoria ${infoCategoriaDeDespesa(depois.categoria).nome.toLowerCase()}`);
+  const chave = (xs: Entrada[]) => xs.map((x) => `${x.membroId}:${x.valor}`).sort().join("|");
+  // Quem pagou mudou só se mudaram as pessoas — o valor de cada um acompanha o total.
+  const quem = (xs: Entrada[]) => xs.map((x) => x.membroId).sort().join("|");
+  if (quem(antes.pagadores) !== quem(depois.pagadores)) {
+    m.push(`quem pagou: ${depois.pagadores.map((p) => nomeDe(p.membroId)).join(" e ")}`);
+  }
+  if (chave(antes.partes) !== chave(depois.partes) && antes.valor === depois.valor) m.push("a divisão");
+  return m.join("; ");
 }
