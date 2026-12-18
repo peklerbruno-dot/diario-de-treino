@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { avaliar } from "./calculadora";
 import {
+  dividirEmParcelas,
   aoReal,
   comCifrao,
   emReais,
@@ -155,5 +156,22 @@ describe("a divisão no teclado", () => {
 
   it("uma conta que dá menos de meio real não vira lançamento", () => {
     expect(avaliar("1/3")).toBeNull();
+  });
+});
+
+describe("dividirEmParcelas", () => {
+  it("divide o total, e não multiplica", () => {
+    const p = dividirEmParcelas(13600, 10);
+    expect(p).toHaveLength(10);
+    expect(p.reduce((a, b) => a + b, 0)).toBe(13600);
+    expect(p).toEqual([
+      1400, 1400, 1400, 1400, 1400, 1400, 1300, 1300, 1300, 1300,
+    ]);
+  });
+  it("divisão exata dá parcelas iguais", () => {
+    expect(dividirEmParcelas(120000, 6)).toEqual(Array(6).fill(20000));
+  });
+  it("uma vez é o total", () => {
+    expect(dividirEmParcelas(5000, 1)).toEqual([5000]);
   });
 });

@@ -1,6 +1,6 @@
 import { calcularAnoEncadeado, sobraPorDia } from "./calculo";
 import { diasNoMes, mesesDepois, montarData, partesDaData } from "./datas";
-import { aoReal } from "./dinheiro";
+import { dividirEmParcelas } from "./dinheiro";
 import {
   faturaPorDia,
   faturasDoCartao,
@@ -59,12 +59,12 @@ export function lancamentosDaCompra(
   const vezes = compra.credito
     ? Math.max(1, Math.min(48, Math.floor(compra.vezes)))
     : 1;
-  const parcela = aoReal(compra.totalCents / vezes);
+  const valores = dividirEmParcelas(compra.totalCents, vezes);
   return Array.from({ length: vezes }, (_, k) => ({
     id: `simulada-${k}`,
     data: mesesDepois(hoje, k),
     tipo: "DIARIO" as const,
-    valorCents: parcela,
+    valorCents: valores[k],
     nota: null,
     categoria: null,
     previsto: false,
