@@ -43,7 +43,7 @@ const ALTURA = {
   avisoAcimaDaBarra: `calc(${FAIXA} + 152px)`,
   avisoSozinho: `calc(${FAIXA} + 94px)`,
   /** O que o conteúdo reserva embaixo para não terminar atrás do rodapé. */
-  semBarra: `calc(${FAIXA} + 102px)`,
+  semBarra: `calc(${FAIXA} + 16px)`,
   comBarra: `calc(${FAIXA} + 164px)`,
 };
 
@@ -96,51 +96,6 @@ const aqui = (href: string, caminho: string, naLateral: boolean) => {
   return caminho.startsWith(href);
 };
 
-/**
- * No Mês, a barra de baixo sai do caminho enquanto se rola a tabela e volta no
- * topo e no fim da página. A altura dela vai para `--barra`, que o Total e a
- * Fatura da tabela usam para ficar logo acima dela (ou encostar embaixo).
- */
-function useBarraQueSome(caminho: string): boolean {
-  const [visivel, setVisivel] = useState(true);
-  useEffect(() => {
-    const raiz = document.documentElement;
-    if (caminho !== "/mes") {
-      setVisivel(true);
-      raiz.style.setProperty("--barra", "74px");
-      return;
-    }
-    // No celular quem rola é a caixa #rolagem; no computador, a página.
-    const caixa = document.getElementById("rolagem");
-    const rolaNaCaixa =
-      !!caixa && getComputedStyle(caixa).overflowY !== "visible";
-    const alvo: HTMLElement | Window = rolaNaCaixa && caixa ? caixa : window;
-    const conferir = () => {
-      const y = rolaNaCaixa && caixa ? caixa.scrollTop : window.scrollY;
-      const altura =
-        rolaNaCaixa && caixa ? caixa.clientHeight : window.innerHeight;
-      const total =
-        rolaNaCaixa && caixa
-          ? caixa.scrollHeight
-          : document.documentElement.scrollHeight;
-      const topo = y < 40;
-      const fim = y + altura >= total - 40;
-      const v = topo || fim;
-      setVisivel(v);
-      raiz.style.setProperty("--barra", v ? "74px" : "0px");
-    };
-    conferir();
-    alvo.addEventListener("scroll", conferir, { passive: true });
-    window.addEventListener("resize", conferir);
-    return () => {
-      alvo.removeEventListener("scroll", conferir);
-      window.removeEventListener("resize", conferir);
-      raiz.style.setProperty("--barra", "74px");
-    };
-  }, [caminho]);
-  return visivel;
-}
-
 export function Casca({
   children,
   usuario,
@@ -153,7 +108,6 @@ export function Casca({
   const conferencia = useConferirVersao();
   const montado = useMontado();
   const caminho = usePathname();
-  const barraVisivel = useBarraQueSome(caminho);
   // Rolando dentro da caixa, trocar de tela não volta ao topo sozinho (o Next
   // só cuida da rolagem da página): volta aqui.
   useEffect(() => {
@@ -205,6 +159,9 @@ export function Casca({
             <>
               <ConviteParaInstalar />
               <Fragment key={diaDeHoje}>{children}</Fragment>
+              {/* As abas moram no fim de cada página, e não numa barra fixa
+                  por cima dela: aparecem quando se rola até embaixo. */}
+              <Navegacao caminho={caminho} />
             </>
           ) : (
             <Esqueleto atualizando={conferencia === "atualizando"} />
@@ -213,15 +170,6 @@ export function Casca({
         {temBarraDeLancar && <BarraDeLancar />}
         <Desfazer acimaDaBarra={temBarraDeLancar} />
         <Situacao acimaDaBarra={temBarraDeLancar} />
-        <Navegacao caminho={caminho} visivel={barraVisivel} />
-        {/* Com a barra escondida, a faixa do gesto do iPhone também fica opaca. */}
-        <div
-          aria-hidden
-          className={`pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-papel transition-opacity lg:hidden ${
-            barraVisivel ? "opacity-0" : "opacity-100"
-          }`}
-          style={{ height: "env(safe-area-inset-bottom, 0px)" }}
-        />
       </div>
     </div>
   );
@@ -285,21 +233,10 @@ function Lateral({ caminho }: { caminho: string }) {
   );
 }
 
-/** A barra flutuante de baixo, com ícone e nome em cada aba. */
-function Navegacao({
-  caminho,
-  visivel,
-}: {
-  caminho: string;
-  visivel: boolean;
-}) {
+/** As abas, no fim da página (no celular), com ícone e nome em cada uma. */
+function Navegacao({ caminho }: { caminho: string }) {
   return (
-    <nav
-      className={`fixed inset-x-0 bottom-0 z-20 px-3 pt-2 transition-transform duration-200 lg:hidden ${
-        visivel ? "" : "pointer-events-none translate-y-[130%]"
-      }`}
-      style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 8px)" }}
-    >
+    <nav aria-label="Abas" className="mt-10 lg:hidden">
       <ul className="mx-auto flex max-w-2xl rounded-[26px] bg-cartao px-1 py-1.5 shadow-cartao">
         {DESTINOS.filter((d) => d.naBarra).map(({ href, rotulo, Icone }) => {
           const aceso = aqui(href, caminho, false);

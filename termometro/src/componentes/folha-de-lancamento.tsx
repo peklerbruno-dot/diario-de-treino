@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import type { PartidaDoAtalho } from "@/lib/atalhos";
 import { avaliar } from "@/lib/calculadora";
 import { categoriaPelaNota } from "@/lib/busca";
-import { categoriasDoTipo, nomeDaCategoria } from "@/lib/categorias";
+import { categoriasDoTipo, idDoNome, nomeDaCategoria } from "@/lib/categorias";
 import {
   comCifrao,
   dividirEmParcelas,
@@ -26,6 +26,7 @@ import { curta, dataExiste, hoje, mesesDepois, porExtenso } from "@/lib/datas";
 import {
   atalhosDe,
   categoriasDe,
+  guardarCategorias,
   comprasNascemNoCredito,
   lancamentosVivos,
   loja,
@@ -100,6 +101,9 @@ export function FolhaDeLancamento({
       : (noCredito ?? comprasNascemNoCredito(estado)),
   });
   const [erro, setErro] = useState<string | null>(null);
+  // Uma categoria nova sem sair do lançamento: nasce nesta coluna e já vem
+  // escolhida.
+  const [novaCategoria, setNovaCategoria] = useState<string | null>(null);
   // Os valores de sempre (os antigos botões do "Gastei") e os atalhos com nome:
   // um toque preenche, e o "Lançar" continua sendo o que grava.
   const preferencias = estado.ajustes[CHAVE_DOS_VALORES]?.valor;
@@ -433,7 +437,7 @@ export function FolhaDeLancamento({
             </Marcacoes>
           )}
 
-          {daColuna.length > 0 && (
+          {(daColuna.length > 0 || tipo !== "ENTRADA") && (
             <div>
               <Sobrescrito>
                 {tipo === "ENTRADA" ? "De onde veio" : "Para onde foi"}
@@ -450,7 +454,53 @@ export function FolhaDeLancamento({
                     {c.nome}
                   </Chip>
                 ))}
+                {novaCategoria === null && (
+                  <button
+                    type="button"
+                    onClick={() => setNovaCategoria("")}
+                    className="min-h-[44px] rounded-full border border-dashed border-regua px-4 text-[0.875rem] text-grafite"
+                  >
+                    + Nova
+                  </button>
+                )}
               </div>
+              {novaCategoria !== null && (
+                <form
+                  className="mt-2 flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const nome = novaCategoria.trim();
+                    if (!nome) return;
+                    const id = idDoNome(nome);
+                    const existe = categorias.find((c) => c.id === id);
+                    if (!existe) {
+                      guardarCategorias([
+                        ...categorias,
+                        { id, nome, tipos: [tipo] },
+                      ]);
+                    } else if (!daColuna.some((c) => c.id === id)) {
+                      // Já existe noutra coluna: passa a valer nesta também.
+                      guardarCategorias(
+                        categorias.map((c) =>
+                          c.id === id ? { ...c, tipos: [...c.tipos, tipo] } : c,
+                        ),
+                      );
+                    }
+                    setCategoria(id);
+                    setNovaCategoria(null);
+                  }}
+                >
+                  <CampoDeTexto
+                    valor={novaCategoria}
+                    aoMudar={setNovaCategoria}
+                    placeholder="Nome da categoria"
+                    maxLength={40}
+                  />
+                  <Botao submit tipo="primario" className="mt-1.5 shrink-0">
+                    Criar
+                  </Botao>
+                </form>
+              )}
               {sugestao && (
                 <p className="mt-1.5 text-[0.7812rem] text-fosco">
                   Da última vez, “{nota.trim()}” foi{" "}

@@ -262,10 +262,15 @@ export function TelaDoMes() {
  * Fatura, que tem 44 px. As classes precisam estar escritas por extenso: o
  * Tailwind lê o código como texto.
  */
-const FIXO_EM_CIMA_DA_BARRA_1 =
-  "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+var(--barra,74px))] transition-[bottom] duration-200";
-const FIXO_EM_CIMA_DA_BARRA_2 =
-  "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+var(--barra,74px)+44px)] transition-[bottom] duration-200";
+// A Fatura gruda no fim da tela e cobre a faixa do gesto do iPhone (fica
+// mais alta por baixo); o Total gruda logo acima dela. Sem cartão, o Total
+// sozinho faz isso.
+const FIXO_EMBAIXO =
+  "sticky z-10 bottom-0 h-[calc(44px+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)]";
+const FIXO_ACIMA_DA_FATURA =
+  "sticky z-10 bottom-[calc(env(safe-area-inset-bottom,0px)+44px)]";
+const FIXO_TOTAL_SOZINHO =
+  "sticky z-10 bottom-0 !pb-[calc(env(safe-area-inset-bottom,0px)+8px)]";
 
 /**
  * Os lançamentos que formam o número de uma célula: a mesma divisão do cálculo
@@ -319,6 +324,8 @@ function ListaDeDias({
 
   const t = mes.totais;
   const ultimo = faturas ? faturas[faturas.length - 1] : null;
+  const fixoDoTotal =
+    comCartao && ultimo ? FIXO_ACIMA_DA_FATURA : FIXO_TOTAL_SOZINHO;
   const cab =
     "sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-1 text-right text-[0.6875rem] font-medium valor";
   // Com cartão, "Déb/Pix" é tudo o que saiu da conta (contas, Pix, débito) e
@@ -457,25 +464,33 @@ function ListaDeDias({
           </tbody>
           {/* O total, colado na tabela: a soma de cada coluna e, com cartão, a
               fatura e a sobra — os números que se procura ao fim de olhar os dias. */}
-          {/* O total e a fatura, colados no fim da tabela e fixos acima da barra
-              de baixo enquanto se rola: são os números que se quer ver o tempo
-              todo. `sticky` com `bottom`: a Fatura fica logo acima da barra, e o
-              Total logo acima dela (a Fatura tem 44 px de altura). */}
+          {/* O total e a fatura, colados no fim da tabela e fixos no fim da tela
+              enquanto se rola: são os números que se quer ver o tempo todo. */}
           <tfoot>
             <tr className="font-semibold">
               <th
                 scope="row"
-                className={`${FIXO_EM_CIMA_DA_BARRA_2} border-t-2 border-regua bg-cartao py-2 pl-3.5 text-left text-[0.7812rem] font-semibold`}
+                className={`${fixoDoTotal} border-t-2 border-regua bg-cartao py-2 pl-3.5 text-left text-[0.7812rem] font-semibold`}
               >
                 Total
               </th>
-              <TotalDaColuna cents={t.entradasCents} classe="text-entrada" />
-              <TotalDaColuna cents={totalDebito} classe="text-saida" />
               <TotalDaColuna
+                fixo={fixoDoTotal}
+                cents={t.entradasCents}
+                classe="text-entrada"
+              />
+              <TotalDaColuna
+                fixo={fixoDoTotal}
+                cents={totalDebito}
+                classe="text-saida"
+              />
+              <TotalDaColuna
+                fixo={fixoDoTotal}
                 cents={totalDiario}
                 classe={comCartao ? "text-grafite" : "text-diario"}
               />
               <TotalDaColuna
+                fixo={fixoDoTotal}
                 cents={t.saldoFechamentoCents}
                 classe="text-tinta"
                 ultimo
@@ -486,13 +501,13 @@ function ListaDeDias({
                 <th
                   scope="row"
                   colSpan={3}
-                  className={`${FIXO_EM_CIMA_DA_BARRA_1} h-11 bg-cartao pl-3.5 text-left text-[0.9375rem] font-semibold`}
+                  className={`${FIXO_EMBAIXO} bg-cartao pl-3.5 text-left text-[0.9375rem] font-semibold`}
                 >
                   Fatura
                 </th>
                 <td
                   colSpan={2}
-                  className={`${FIXO_EM_CIMA_DA_BARRA_1} h-11 bg-cartao pr-3.5 text-right text-[1.0625rem] font-bold`}
+                  className={`${FIXO_EMBAIXO} bg-cartao pr-3.5 text-right text-[1.0625rem] font-bold`}
                 >
                   {comCifrao(ultimo.faturaCents)}
                 </td>
@@ -521,17 +536,19 @@ function ListaDeDias({
 }
 
 function TotalDaColuna({
+  fixo,
   cents,
   classe,
   ultimo = false,
 }: {
+  fixo: string;
   cents: number;
   classe: string;
   ultimo?: boolean;
 }) {
   return (
     <td
-      className={`${FIXO_EM_CIMA_DA_BARRA_2} whitespace-nowrap border-t-2 border-regua bg-cartao py-2 pl-1 text-right text-[0.7812rem] ${
+      className={`${fixo} whitespace-nowrap border-t-2 border-regua bg-cartao py-2 pl-1 text-right text-[0.7812rem] ${
         ultimo ? "pr-3.5" : "pr-0.5"
       } ${classe}`}
     >
