@@ -66,12 +66,17 @@ export function paraCentavos(texto: string): number | null {
     decimal = casas <= 2 ? ultimoPonto : -1;
   }
 
-  const inteiro = (decimal >= 0 ? corpo.slice(0, decimal) : corpo).replace(/[.,]/g, "");
-  const fracao = decimal >= 0 ? corpo.slice(decimal + 1).replace(/[.,]/g, "") : "";
+  const inteiro = (decimal >= 0 ? corpo.slice(0, decimal) : corpo).replace(
+    /[.,]/g,
+    "",
+  );
+  const fracao =
+    decimal >= 0 ? corpo.slice(decimal + 1).replace(/[.,]/g, "") : "";
   if (!inteiro && !fracao) return null;
   if (!/^\d*$/.test(inteiro) || !/^\d*$/.test(fracao)) return null;
 
-  const centavos = Number(inteiro || "0") * 100 + Number((fracao + "00").slice(0, 2));
+  const centavos =
+    Number(inteiro || "0") * 100 + Number((fracao + "00").slice(0, 2));
   if (!Number.isFinite(centavos) || centavos > TETO_CENTS) return null;
   return negativo ? -centavos : centavos;
 }
@@ -140,6 +145,23 @@ export function comCifrao(centavos: number): string {
  * Então quem escreve nesse campo passa por aqui, e não por `toFixed(2)`.
  */
 export function paraOTeclado(centavos: number | null | undefined): string {
-  if (centavos === null || centavos === undefined || !Number.isFinite(centavos)) return "";
+  if (centavos === null || centavos === undefined || !Number.isFinite(centavos))
+    return "";
   return String(Math.round(centavos / 100));
+}
+
+/**
+ * Divide o total de uma compra em parcelas de reais inteiros que somam
+ * exatamente o total: R$ 136 em 10x são seis de R$ 14 e quatro de R$ 13.
+ * As maiores vêm primeiro, como costuma vir na fatura.
+ */
+export function dividirEmParcelas(totalCents: number, vezes: number): number[] {
+  const n = Math.max(1, Math.floor(vezes));
+  const reais = Math.round(totalCents / 100);
+  const base = Math.floor(reais / n);
+  const sobra = reais - base * n;
+  return Array.from(
+    { length: n },
+    (_, k) => (base + (k < sobra ? 1 : 0)) * 100,
+  );
 }

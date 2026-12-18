@@ -5,7 +5,12 @@ import type { PartidaDoAtalho } from "@/lib/atalhos";
 import { avaliar } from "@/lib/calculadora";
 import { categoriaPelaNota } from "@/lib/busca";
 import { categoriasDoTipo, nomeDaCategoria } from "@/lib/categorias";
-import { comCifrao, emReais, paraOTeclado } from "@/lib/dinheiro";
+import {
+  comCifrao,
+  dividirEmParcelas,
+  emReais,
+  paraOTeclado,
+} from "@/lib/dinheiro";
 import {
   CHAVE_DOS_ATALHOS,
   partidaDoAtalho,
@@ -179,7 +184,7 @@ export function FolhaDeLancamento({
     }
     if (parcelar && conta.parcelas.length > 1) {
       setErro(
-        "Parcelado não combina com soma de valores: digite só o valor da parcela.",
+        "Parcelado não combina com soma de valores: digite só o valor total da compra.",
       );
       return;
     }
@@ -219,11 +224,12 @@ export function FolhaDeLancamento({
         valorCents: conta.totalCents,
       });
     } else if (parcelar) {
-      // Parcelado: o valor digitado é o DA PARCELA — é assim que a loja fala
-      // ("10x de 39,90"). Um lançamento por mês, no mesmo dia; os futuros
-      // nascem previstos, porque dívida assumida é previsão, e o cartão
-      // "Aconteceu mesmo?" cobra cada um na data.
+      // Parcelado: o valor digitado é o TOTAL da compra, dividido em parcelas
+      // de reais inteiros que somam exatamente o total. Um lançamento por
+      // mês, no mesmo dia; na saída os futuros nascem previstos, porque
+      // dívida assumida é previsão.
       const base = comum.nota ?? "Parcela";
+      const valores = dividirEmParcelas(conta.totalCents, vezes);
       for (let k = 0; k < vezes; k++) {
         loja.salvarLancamento(
           {
@@ -233,7 +239,7 @@ export function FolhaDeLancamento({
             // Na saída, as futuras são previsão. No crédito a compra já foi feita:
             // cada parcela é real e entra na fatura do seu mês.
             previsto: tipo === "SAIDA" && k > 0,
-            valorCents: conta.totalCents,
+            valorCents: valores[k],
           },
           // Uma parcela é uma dívida nova, e não a confirmação de um fixo.
           { conciliar: false },
@@ -415,10 +421,9 @@ export function FolhaDeLancamento({
               </label>
               {vezes > 1 && (
                 <span className="text-[0.7812rem] leading-snug text-fosco">
-                  O valor é o de cada parcela
                   {conta
-                    ? ` (${vezes}x ${comCifrao(conta.totalCents)} = ${comCifrao(conta.totalCents * vezes)})`
-                    : ""}
+                    ? `Total de ${comCifrao(conta.totalCents)} em ${vezes}x de ${textoDasParcelas(dividirEmParcelas(conta.totalCents, vezes))}`
+                    : "Digite o valor total da compra"}
                   . Uma por mês a partir de {dataOk ? curta(quando) : "…"}
                   {tipo === "SAIDA"
                     ? "; as futuras entram como previstas."
@@ -637,4 +642,13 @@ function Chip({
       {children}
     </button>
   );
+}
+
+/** "R$ 14" quando todas são iguais; "R$ 14 e R$ 13" quando o total não divide certo. */
+function textoDasParcelas(valores: number[]): string {
+  const maior = valores[0];
+  const menor = valores[valores.length - 1];
+  return maior === menor
+    ? comCifrao(maior)
+    : `${comCifrao(maior)} ou ${comCifrao(menor)}`;
 }
