@@ -74,7 +74,7 @@ export function PrimeiroUso({ ano }: { ano: number }) {
   );
 }
 
-function precisaDoComeco(estado: Estado, ano: number): boolean {
+export function precisaDoComeco(estado: Estado, ano: number): boolean {
   // Antes da primeira conversa com o servidor, "vazio" pode ser só "ainda não
   // chegou": num aparelho novo, o dono veria o convite por um instante.
   if (!estado.carregado || !estado.ultimaSincronizacao) return false;

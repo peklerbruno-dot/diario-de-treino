@@ -275,11 +275,14 @@ function LimiteDoCartao({
         />
       </div>
       <p className="mt-1.5 text-[0.8125rem] text-grafite">
-        {pct}% do limite usado ·{" "}
-        <b className={livre < 0 ? "text-atencao" : "text-tinta"}>
-          {comCifrao(livre)}
-        </b>{" "}
-        livre
+        {livre < 0 ? (
+          <b className="text-atencao">{comCifrao(-livre)} acima do limite</b>
+        ) : (
+          <>
+            {pct}% do limite usado ·{" "}
+            <b className="text-tinta">{comCifrao(livre)}</b> livre
+          </>
+        )}
       </p>
     </div>
   );
@@ -449,7 +452,7 @@ function CadastroDoCartao({
             onChange={(e) =>
               setFecha(e.target.value.replace(/\D/g, "").slice(0, 2))
             }
-            placeholder="25"
+            placeholder="ex.: 25"
             className="tabular mt-1 w-full rounded-folha border border-regua bg-cartao px-3 py-3 text-[1.0625rem] outline-none focus:border-saldo"
           />
         </label>
@@ -461,7 +464,7 @@ function CadastroDoCartao({
             onChange={(e) =>
               setVence(e.target.value.replace(/\D/g, "").slice(0, 2))
             }
-            placeholder="5"
+            placeholder="ex.: 5"
             className="tabular mt-1 w-full rounded-folha border border-regua bg-cartao px-3 py-3 text-[1.0625rem] outline-none focus:border-saldo"
           />
         </label>

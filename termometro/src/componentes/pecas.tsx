@@ -141,7 +141,9 @@ export function Dinheiro({
         : "";
 
   return (
-    <span className={`tabular ${cor} ${corpo} ${className}`}>
+    <span
+      className={`tabular shrink-0 whitespace-nowrap ${cor} ${corpo} ${className}`}
+    >
       {sinal}
       {comCifrao(Math.abs(cents))}
     </span>
@@ -213,7 +215,7 @@ export function CampoDeValor({
       inputMode="decimal"
       enterKeyHint="done"
       autoFocus={autoFocus}
-      placeholder="0"
+      placeholder="R$"
       value={valor}
       onChange={(e) => aoMudar(e.target.value)}
       className="tabular mt-1.5 w-full rounded-folha border border-regua bg-cartao px-4 py-3 text-[1.3125rem] outline-none focus:border-saldo"
