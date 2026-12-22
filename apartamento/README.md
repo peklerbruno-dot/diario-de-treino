@@ -38,7 +38,7 @@ As ferramentas da tela (Andar, Planta, Cortar, Foto, Inteiro) ficam na coluna à
 
 ## A casa em uso
 
-- **▶ Usar (simulação de uso):** tudo abre e fecha ao mesmo tempo, em laço, como um gif:
+- **Simular › Abrir tudo (simulação de uso):** tudo abre e fecha ao mesmo tempo, em laço, como um gif:
   as três portas, guarda-roupa, criado-mudo, armários da cozinha, geladeira, armário aéreo,
   península, TV giratória, sofá retrátil, cortinas, cadeiras sendo puxadas e o fogão aceso.
   Dá para pausar e girar a câmera (ou andar por dentro) enquanto isso.
@@ -75,7 +75,7 @@ No filme, a pessoa toma café no banco: entra pela faixa livre e escorrega até 
 Saíram o pendente de papel de arroz e a costela-de-adão. O tamanho e a posição da mesa redonda
 se mudam direto no modo Arrumar (por isso não há mais a aba "afastada").
 
-## Dia a dia (botão 🧍)
+## Dia a dia (Simular › Dia a dia)
 
 Testes de uso com a pessoa, medidos direto na planta da aba. Cada teste roda em laço, mostra
 no chão a cota do espaço que sobra e dá um veredito (verde, amarelo ou vermelho):
@@ -149,6 +149,14 @@ O modo Conferir aponta duas coisas do estudo:
   (sobre o banco) e na parede do pé da cama, no quarto.
 
 ## Usabilidade (celular e PC)
+
+- **Simular:** as três simulações (Abrir tudo, Dia a dia e Filme) ficam num botão só na coluna da
+  direita; ele abre as opções ao lado e fecha ao escolher, ao tocar fora ou com Esc.
+- **Ícones de traço** iguais em toda a coluna de ferramentas, com o nome embaixo de cada um.
+- **Celular com um móvel selecionado:** a bússola e os rótulos de cômodo e de janela saem da tela
+  para não cobrir o móvel; as ações ficam em 4 colunas; a gaveta abre com "Ver todas as opções".
+- **Listas que rolam para o lado** (abas de planta e atalhos de cômodo) esmaecem na borda direita,
+  mostrando que há mais.
 
 - **Nada se mexe sem querer:** o primeiro toque só seleciona; arrastar um móvel só funciona com
   ele já selecionado (arrastar em outro lugar gira a câmera).
