@@ -106,7 +106,7 @@ details.menu > div hr { border: 0; border-top: 1px solid var(--linha); margin: 4
 #avisos span { font-size: 12px; color: var(--suave); }
 #bussola { position: absolute; top: 12px; left: 12px; width: 40px; height: 40px; pointer-events: none; }
 #bussola { top: 18px; left: 18px; }
-#bussola b { position: absolute; left: 20px; top: -7px; transform: translate(-50%, -50%); font-size: 11px; color: var(--vermelho); }
+#bussola b { position: absolute; left: 20px; top: 3px; transform: translate(-50%, -50%); font-size: 11px; color: var(--vermelho); }
 .luz-local { font-size: 13px; margin-bottom: 8px; }
 .faixa-hora { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; margin-top: 8px; }
 .faixa-hora span { font-size: 12px; color: var(--suave); }
@@ -168,6 +168,7 @@ body.modo-foto #bFoto { background: var(--azul-claro); border-color: var(--azul)
 #bMais span[aria-hidden] { font-size: 20px; line-height: 1; vertical-align: -2px; }
 #menuMais { position: fixed; inset: 0; z-index: 60; background: rgba(20,25,32,.35); display: flex; justify-content: flex-end; align-items: flex-start; padding: 56px 12px 0; }
 #menuMais[hidden] { display: none; }
+#menuFechar { width: 44px; height: 44px; display: grid; place-items: center; }
 .folha-menu { background: #fff; border-radius: 16px; width: min(360px, 100%); padding: 8px 8px 12px; box-shadow: 0 16px 40px rgba(0,0,0,.25); }
 .folha-menu header { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 8px; }
 .folha-menu header button { border: 0; background: none; font-size: 18px; padding: 4px 8px; }
@@ -179,7 +180,7 @@ body.modo-foto #bFoto { background: var(--azul-claro); border-color: var(--azul)
 .folha-menu > button small { font-size: 12px; color: var(--suave); }
 .folha-menu > button.perigo b { color: var(--vermelho); }
 /* zoom e desfazer */
-#controlesEsq { position: absolute; left: 12px; top: 64px; display: grid; gap: 6px; z-index: 11; }
+#controlesEsq { position: absolute; left: 12px; top: 68px; display: grid; gap: 6px; z-index: 11; }
 #controlesEsq button { width: 44px; height: 44px; border-radius: 12px; font-size: 20px; padding: 0; background: rgba(255,255,255,.94); box-shadow: 0 2px 10px rgba(20,30,40,.1); }
 #controlesEsq button:disabled { opacity: .4; }
 #bDesfazer { margin-top: 8px; }
@@ -385,10 +386,16 @@ body.modo-conferir #avisos { display: none !important; }
 #ferramentas { position: absolute; right: 12px; top: 12px; display: grid; gap: 6px; z-index: 11; }
 #ferramentas button { width: 58px; height: 52px; display: grid; place-items: center; align-content: center; gap: 1px; padding: 4px; border-radius: 12px;
   background: rgba(255,255,255,.94); box-shadow: 0 2px 10px rgba(20,30,40,.1); }
-#ferramentas button span { font-size: 18px; line-height: 1; }
-#ferramentas .rot { font-size: 10px; color: var(--suave); }
+#ferramentas .ic { width: 21px; height: 21px; fill: none; stroke: var(--texto); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#ferramentas .rot { font-size: 11px; color: var(--suave); line-height: 1.1; }
+.simular { position: relative; }
+#grupoSimular { position: absolute; right: calc(100% + 8px); top: 0; display: flex; gap: 6px; padding: 6px; margin: -6px; border-radius: 16px; background: rgba(29,37,48,.08); }
+#ferramentas #grupoSimular button { width: auto; min-width: 58px; padding: 4px 10px; }
+#grupoSimular .rot { white-space: nowrap; }
 #ferramentas button.ligado { background: var(--azul); border-color: var(--azul); }
-#ferramentas button.ligado span, #ferramentas button.ligado .rot { color: #fff; }
+#ferramentas button.ligado .rot { color: #fff; }
+#ferramentas button.ligado .ic { stroke: #fff; }
+#bSimular[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--azul); }
 body.com-painel #ferramentas { right: calc(var(--painel-w) + 12px); }
 
 #vistas { position: absolute; left: 12px; right: 84px; bottom: 12px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; z-index: 11; padding: 2px; }
@@ -423,7 +430,7 @@ details.mais > .conteudo { padding-bottom: 10px; }
 
 /* relatório de conferência */
 .resumo-rel { display: flex; gap: 6px; margin-bottom: 10px; }
-.resumo-rel span { flex: 1; text-align: center; border-radius: 8px; padding: 6px 4px; font-size: 12px; }
+.resumo-rel span { flex: 1; text-align: center; border-radius: 8px; padding: 6px 4px; font-size: 12px; white-space: nowrap; }
 .resumo-rel .ok, .item-rel.ok i { background: #e3f4ea; color: var(--verde); }
 .resumo-rel .atencao, .item-rel.atencao i { background: #fdf3dc; color: #a46a00; }
 .resumo-rel .problema, .item-rel.problema i { background: #fdecea; color: var(--vermelho); }
@@ -457,7 +464,7 @@ details.mais > .conteudo { padding-bottom: 10px; }
   #bLateral { display: none !important; }
   #reguaBarra { top: auto; bottom: 12px; font-size: 12px; }
   #reguaBarra span { display: none; }
-  #controlesEsq { left: 8px; top: 56px; }
+  #controlesEsq { left: 8px; top: 68px; }
   #controlesEsq button { width: 42px; height: 42px; }
   body:not(.modo-visitar) #vistas { top: 8px; left: 56px; right: 66px; }
   #menuMais { align-items: flex-end; padding: 0; }
@@ -468,6 +475,12 @@ details.mais > .conteudo { padding-bottom: 10px; }
   .puxador { display: block; width: 100%; border: 0; background: none; padding: 2px 0 8px; color: var(--suave); font-size: 12px; }
   .puxador::before { content: ''; display: block; width: 42px; height: 5px; border-radius: 3px; background: #d5d9de; margin: 2px auto 4px; }
   body.com-painel #controlesEsq { top: 8px; }
+  /* gaveta aberta: a bússola sai para não ficar sob o zoom; rótulos de área e janela saem para não cobrir o móvel */
+  body.com-painel #bussola { display: none; }
+  body.com-painel #rotulos .rotulo:not(.ativo) { display: none; }
+  .acoes-rapidas { grid-template-columns: repeat(4, 1fr); }
+  /* listas que rolam para o lado: a borda esmaece para mostrar que há mais */
+  #abas, #vistas { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
   body.com-painel #vistas { display: none !important; }
 }
 </style>
@@ -521,15 +534,21 @@ details.mais > .conteudo { padding-bottom: 10px; }
 
     <!-- ferramentas da vista (todas os modos) -->
     <div id="ferramentas">
-      <button id="bCaminhar" title="Andar por dentro, na altura dos olhos (C)"><span aria-hidden="true">🚶</span><span class="rot">Andar</span></button>
-      <button id="bVista" title="Planta vista de cima (T)"><span aria-hidden="true">▦</span><span class="rot">Planta</span></button>
-      <button id="bCorte" title="Baixar as paredes para ver o interior"><span aria-hidden="true">✂</span><span class="rot">Cortar</span></button>
-      <button id="bFoto" title="Foto realista (F)"><span aria-hidden="true">📷</span><span class="rot">Foto</span></button>
-      <button id="bRegua" title="Régua: medir entre dois pontos (M)"><span aria-hidden="true">📐</span><span class="rot">Medir</span></button>
-      <button id="bUso" title="Simular o uso: portas, armários, TV, cadeiras e fogão abrindo e fechando juntos"><span aria-hidden="true">▶</span><span class="rot">Usar</span></button>
-      <button id="bDia" title="Dia a dia: a pessoa testa cada situação (cozinhar, forno, banco…) e compara as abas"><span aria-hidden="true">🧍</span><span class="rot">Dia a dia</span></button>
-      <button id="bFilme" title="Filme: um dia de uma pessoa no apartamento"><span aria-hidden="true">🎬</span><span class="rot">Filme</span></button>
-      <button id="bEnquadrar" title="Ver o apartamento inteiro"><span aria-hidden="true">⤢</span><span class="rot">Inteiro</span></button>
+      <button id="bCaminhar" title="Andar por dentro, na altura dos olhos (C)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4.5" r="2"/><path d="M10 21l2-6-2.5-2.5 1-5 3.5 2.5 3 1"/><path d="M9.5 8.5L7 11v3"/><path d="M12 15l3 2 1 4"/></svg><span class="rot">Andar</span></button>
+      <button id="bVista" title="Planta vista de cima (T)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M3.5 12h9M12.5 3.5v13M12.5 16.5h8"/></svg><span class="rot">Planta</span></button>
+      <button id="bCorte" title="Baixar as paredes para ver o interior"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8.2 8.3L20 18M8.2 15.7L20 6"/></svg><span class="rot">Cortar</span></button>
+      <button id="bFoto" title="Foto realista (F)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.8-2.5h6.4L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="rot">Foto</span></button>
+      <button id="bRegua" title="Régua: medir entre dois pontos (M)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg><span class="rot">Medir</span></button>
+      <!-- as três simulações ficam num grupo: uma entrada só na coluna -->
+      <div class="simular">
+        <button id="bSimular" title="Simular o uso do apartamento" aria-haspopup="true" aria-expanded="false" aria-controls="grupoSimular"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></svg><span class="rot">Simular</span></button>
+        <div id="grupoSimular" role="menu" hidden>
+          <button id="bUso" role="menuitem" title="Portas, armários, TV, cadeiras e fogão abrindo e fechando juntos, com as medidas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1"/><path d="M12 3.5v17"/><path d="M9.5 12h.01M14.5 12h.01"/></svg><span class="rot">Abrir tudo</span></button>
+          <button id="bDia" role="menuitem" title="A pessoa testa cada situação (cozinhar, forno, banco…) e compara as abas"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v7M12 14l-3 7M12 14l3 7M7 10h10"/></svg><span class="rot">Dia a dia</span></button>
+          <button id="bFilme" role="menuitem" title="Um dia de uma pessoa no apartamento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="1"/><path d="M3.5 9l2.5-5 14.5 1.5"/><path d="M8.5 4.4l-1.5 4.6M13.5 4.9L12 9"/></svg><span class="rot">Filme</span></button>
+        </div>
+      </div>
+      <button id="bEnquadrar" title="Ver o apartamento inteiro"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="rot">Inteiro</span></button>
     </div>
 
     <!-- zoom e desfazer, na lateral esquerda da cena -->
@@ -13283,6 +13302,7 @@ function empurrar(dx, dz) {
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, textarea, select, dialog')) return;
   const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (k === 'escape' && !$('#grupoSimular').hidden) { abrirSimular(false); return; }
   if (foto.ativa || !$('#fotoMenu').hidden) { if (k === 'escape') fecharFoto(); return; }
   if (cinema.modo) {
     if (k === 'escape') pararCinema();
@@ -13580,7 +13600,7 @@ function renderPainel() {
   requestAnimationFrame(aplicarDeslocamento);
   if (!sel) return;
   // no celular: puxador da gaveta (baixa por padrão, para mexer no móvel vendo a cena)
-  p.append(botao(painelExpandido ? 'menos opções' : 'mais opções', () => {
+  p.append(botao(painelExpandido ? 'Recolher' : 'Ver todas as opções', () => {
     painelExpandido = !painelExpandido; renderPainel();
   }, { class: 'puxador' }));
   requestAnimationFrame(() => { p.scrollTop = rolagem; });
@@ -13656,7 +13676,6 @@ function painelMovel(p, cab) {
     zonas.length ? mais('Área de uso', false,
       ...zonas.map((z, k) => el('div', { class: 'linha-uso ' + (colisoes.usoBloq.has(`${m.id}#${k}`) ? 'alerta' : 'ok') },
         el('span', {}, z.nome), el('b', {}, `${fmt(z.x1 - z.x0)} × ${fmt(z.z1 - z.z0)} cm`)))) : null,
-    el('p', { class: 'nota' }, 'Com o móvel selecionado, arraste-o para mudar de lugar (encaixe de 5 cm). Toque duplo aproxima.'),
   );
 }
 function trocarVariante(m, def, v) {
@@ -13909,6 +13928,7 @@ function atualizarBotoes() {
   $('#bRegua').classList.toggle('ligado', regua.ativa);
   $('#bFilme').classList.toggle('ligado', cinema.modo === 'filme');
   $('#bDia').classList.toggle('ligado', cinema.modo === 'teste');
+  $('#bSimular').classList.toggle('ligado', ['uso', 'teste', 'filme'].includes(cinema.modo));
   $('#bVista').disabled = vista.caminhar;
   $('#bCorte').disabled = vista.caminhar;
 }
@@ -13965,6 +13985,14 @@ $('#bZoomMais').onclick = () => zoomPasso(0.7);
 $('#bZoomMenos').onclick = () => zoomPasso(1.45);
 $('#bUso').onclick = () => { if (foto.ativa) return; cinema.modo === 'uso' ? pararCinema() : iniciarUso(); };
 $('#bFilme').onclick = () => { if (foto.ativa) return; cinema.modo === 'filme' ? pararCinema() : iniciarFilme(); };
+// grupo das simulações: abre ao lado da coluna e fecha ao escolher ou tocar fora
+function abrirSimular(abrir = $('#grupoSimular').hidden) {
+  $('#grupoSimular').hidden = !abrir;
+  $('#bSimular').setAttribute('aria-expanded', String(abrir));
+}
+$('#bSimular').onclick = (e) => { e.stopPropagation(); abrirSimular(); };
+$('#grupoSimular').addEventListener('click', () => abrirSimular(false));
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.simular')) abrirSimular(false); });
 $('#bDia').onclick = () => { if (foto.ativa) return; cinema.modo === 'teste' ? pararCinema() : iniciarDia(); };
 $('#diaPausa').onclick = alternarPausaCinema;
 $('#diaFechar').onclick = pararCinema;
