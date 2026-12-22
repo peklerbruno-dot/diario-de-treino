@@ -37,6 +37,8 @@ export default {
         saldo: "var(--saldo)",
         "saldo-tinta": "var(--saldo-tinta)",
         atencao: "var(--atencao)",
+        credito: "var(--credito)",
+        hoje: "var(--hoje)",
         // A escala do saldo. Os nomes são escritos por extenso, e não montados
         // com template, porque o Tailwind lê o código como texto: uma classe
         // que só existe concatenada em tempo de execução nunca chega ao CSS.
@@ -57,6 +59,7 @@ export default {
       },
       fontFamily: {
         texto: [
+          "var(--fonte)",
           "-apple-system",
           "BlinkMacSystemFont",
           "SF Pro Text",
@@ -64,9 +67,9 @@ export default {
           "system-ui",
           "sans-serif",
         ],
-        titulo: ["ui-serif", "New York", "Charter", "Georgia", "serif"],
+        titulo: ["var(--fonte)", "-apple-system", "system-ui", "sans-serif"],
       },
-      borderRadius: { cartao: "22px", folha: "18px", tecla: "14px" },
+      borderRadius: { cartao: "16px", folha: "14px", tecla: "12px" },
       boxShadow: {
         cartao: "var(--sombra)",
         baixa: "var(--sombra-baixa)",
