@@ -113,11 +113,20 @@ export function Teclado({
   return (
     <div>
       <div className="rounded-folha bg-cartao px-4 py-3 shadow-baixa">
-        <div className="mb-1 flex justify-end">
+        {/* Valor e "Digitar | Roda" na mesma linha: em linhas separadas a
+            folha passava da tela do iPhone e a última fileira do teclado
+            ficava escondida, pedindo rolagem. */}
+        <div className="flex items-center justify-between gap-3">
+          <p
+            className="tabular min-w-0 break-words min-h-[34px] text-[1.6875rem] font-semibold tracking-tight"
+            aria-live="off"
+          >
+            {paraOVisor(valor) || <span className="text-fosco">0</span>}
+          </p>
           <span
             role="group"
             aria-label="Como dizer o valor"
-            className="inline-flex rounded-full bg-papel p-0.5 text-[0.7812rem] ring-1 ring-regua"
+            className="inline-flex shrink-0 rounded-full bg-papel p-0.5 text-[0.7812rem] ring-1 ring-regua"
           >
             {(["teclado", "rolar"] as const).map((m) => (
               <button
@@ -136,12 +145,6 @@ export function Teclado({
             ))}
           </span>
         </div>
-        <p
-          className="tabular min-h-[34px] text-[1.6875rem] font-semibold tracking-tight"
-          aria-live="off"
-        >
-          {paraOVisor(valor) || <span className="text-fosco">0</span>}
-        </p>
         <p
           className="mt-0.5 min-h-[1.25rem] text-[0.8125rem] text-grafite"
           aria-live="polite"
@@ -202,7 +205,7 @@ export function Teclado({
                 type="button"
                 aria-label={NOME[tecla]}
                 onClick={() => aoMudar(teclar(valor, tecla))}
-                className={`flex h-[54px] items-center justify-center rounded-tecla text-[1.3125rem] shadow-baixa ${
+                className={`flex h-[clamp(40px,6svh,50px)] items-center justify-center rounded-tecla text-[1.3125rem] shadow-baixa ${
                   operador ? "bg-linha text-grafite" : "bg-cartao text-tinta"
                 }`}
               >

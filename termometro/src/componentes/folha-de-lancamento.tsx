@@ -262,7 +262,7 @@ export function FolhaDeLancamento({
     t === "DIARIO" && temCartao ? "Crédito" : NOME_DO_TIPO[t];
   const explicacao =
     tipo === "DIARIO" && creditoFixo
-      ? "Compra no cartão de crédito: vai para a fatura, e não mexe no saldo de agora."
+      ? "Vai para a fatura; não mexe no saldo de agora."
       : EXPLICACAO_DO_TIPO[tipo];
   const textoDoBotao = editando
     ? "Salvar"
@@ -273,10 +273,21 @@ export function FolhaDeLancamento({
   const rodape =
     etapa === "valor" ? (
       <div className="flex gap-2">
-        <Botao tipo="primario" onClick={salvar} className="flex-1">
+        {/* Numa linha só, até no iPhone SE: o botão em duas linhas ficava
+            alto e desalinhado do "Detalhes". */}
+        <Botao
+          tipo="primario"
+          onClick={salvar}
+          className="flex-1 whitespace-nowrap max-[400px]:!px-3 max-[400px]:!text-[0.9375rem]"
+        >
           {textoDoBotao}
         </Botao>
-        <Botao onClick={() => setEtapa("detalhes")}>Detalhes →</Botao>
+        <Botao
+          onClick={() => setEtapa("detalhes")}
+          className="whitespace-nowrap max-[400px]:!px-3 max-[400px]:!text-[0.9375rem]"
+        >
+          Detalhes →
+        </Botao>
       </div>
     ) : (
       <div className="flex gap-2">
@@ -306,7 +317,7 @@ export function FolhaDeLancamento({
       rodape={rodape}
     >
       {etapa === "valor" ? (
-        <div className="space-y-3">
+        <div className="space-y-3 [@media(max-height:700px)]:space-y-2">
           <div className="flex gap-2">
             {TIPOS.map((t) => (
               <button
@@ -324,7 +335,7 @@ export function FolhaDeLancamento({
               </button>
             ))}
           </div>
-          <p className="!mt-2 text-[0.7812rem] leading-snug text-fosco">
+          <p className="!mt-2 text-[0.7812rem] leading-snug text-fosco [@media(max-height:700px)]:hidden">
             {explicacao}
           </p>
 
@@ -347,7 +358,7 @@ export function FolhaDeLancamento({
             </div>
           )}
           {tipo !== "ENTRADA" && rapidos.length > 0 && (
-            <p className="-mb-1 text-[0.8125rem] text-grafite">
+            <p className="-mb-1 text-[0.8125rem] text-grafite [@media(max-height:700px)]:sr-only">
               Valores que você mais usa
             </p>
           )}
