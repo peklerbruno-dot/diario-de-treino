@@ -9,6 +9,7 @@ import {
   Selo,
   Subtitulo,
   Titulo,
+  Voltar,
 } from "@/componentes/pecas";
 import { useAnoCalculado } from "@/componentes/usar-loja";
 import type { DiaCalculado } from "@/lib/calculo";
@@ -52,6 +53,7 @@ export function TelaDaAgenda() {
 
   return (
     <div>
+      <Voltar para="/mais" nome="Mais" />
       <Titulo>O que vem</Titulo>
 
       {meses.length === 0 ? (

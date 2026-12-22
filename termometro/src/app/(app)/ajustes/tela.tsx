@@ -12,6 +12,7 @@ import {
   Linha,
   Subtitulo,
   Titulo,
+  Voltar,
 } from "@/componentes/pecas";
 import { buscarAVersaoNova } from "@/componentes/casca";
 import { EditorDeAtalhos } from "@/componentes/editor-de-atalhos";
@@ -154,6 +155,7 @@ export function TelaDeAjustes() {
 
   return (
     <div className="pb-6">
+      <Voltar para="/mais" nome="Mais" />
       <Titulo>Ajustes</Titulo>
       <AbasDeAjustes aba={aba} aoTrocar={trocarAba} />
 

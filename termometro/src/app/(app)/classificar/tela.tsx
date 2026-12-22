@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Aviso, Cartao, Subtitulo, Titulo } from "@/componentes/pecas";
+import { Aviso, Cartao, Subtitulo, Titulo, Voltar } from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
 import { categoriasDoTipo } from "@/lib/categorias";
 import {
@@ -47,6 +47,7 @@ export function TelaDeClassificar() {
 
   return (
     <div>
+      <Voltar para="/ajustes" nome="Ajustes" />
       <Titulo>Classificar</Titulo>
 
       {grupos.length === 0 ? (

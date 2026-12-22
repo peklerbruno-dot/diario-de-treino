@@ -11,6 +11,7 @@ import {
   Dinheiro,
   Folha,
   Titulo,
+  Voltar,
 } from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
 import { categoriasDoTipo } from "@/lib/categorias";
@@ -75,11 +76,14 @@ export function TelaDosFixos() {
 
   return (
     <div>
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex items-end justify-between gap-3">
         <div>
+          <Voltar para="/mais" nome="Mais" />
           <Titulo>Fixos</Titulo>
         </div>
-        <Botao onClick={() => setEditando("novo")}>Novo</Botao>
+        {fixos.length > 0 && (
+          <Botao onClick={() => setEditando("novo")}>+ Novo fixo</Botao>
+        )}
       </header>
 
       {fixos.length > 0 && (soma.entraCents > 0 || soma.saiCents > 0) && (
@@ -101,6 +105,13 @@ export function TelaDosFixos() {
           <Aviso>
             Nenhum fixo ainda. Sem eles o app só mostra o que já aconteceu — que
             é metade da graça.
+            <Botao
+              tipo="primario"
+              onClick={() => setEditando("novo")}
+              className="mt-3 w-full"
+            >
+              + Novo fixo
+            </Botao>
           </Aviso>
         </div>
       ) : (

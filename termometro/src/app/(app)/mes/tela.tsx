@@ -66,6 +66,19 @@ export function TelaDoMes() {
   // Tocar num valor já lançado abre aquele registro; com mais de um na mesma
   // célula, uma lista curta para escolher qual.
   const [editando, setEditando] = useState<Lancamento | null>(null);
+  // O "+ Lançar" de cima está na tela? Quando some (a lista abre no dia de
+  // hoje, longe do topo), um igual aparece na linha fixa do fim da tabela.
+  const botaoDeCima = useRef<HTMLDivElement>(null);
+  const [lancarVisivel, setLancarVisivel] = useState(true);
+  useEffect(() => {
+    const el = botaoDeCima.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(([e]) =>
+      setLancarVisivel(e.isIntersecting),
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
   const [escolhendo, setEscolhendo] = useState<{
     data: string;
     tipo: Tipo;
@@ -138,7 +151,10 @@ export function TelaDoMes() {
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between gap-3">
+      <div
+        ref={botaoDeCima}
+        className="mt-4 flex items-center justify-between gap-3"
+      >
         <Botao
           tipo="primario"
           onClick={() => setLancando(true)}
@@ -171,6 +187,7 @@ export function TelaDoMes() {
             }}
             faturas={faturas}
             limiteLivreCents={limiteLivreCents}
+            aoLancar={lancarVisivel ? undefined : () => setLancando(true)}
           />
         </div>
 
@@ -265,6 +282,33 @@ export function TelaDoMes() {
 // A Fatura gruda no fim da tela e cobre a faixa do gesto do iPhone (fica
 // mais alta por baixo); o Total gruda logo acima dela. Sem cartão, o Total
 // sozinho faz isso.
+/**
+ * O "+ Lançar" que acompanha a rolagem. Mora na linha fixa do fim da tabela, e
+ * não flutuando por cima dela: um botão solto cobriria justamente os valores
+ * da coluna da Conta. Sem cartão, a linha é a do Total, mais estreita, e o
+ * botão vira só um "+".
+ */
+function LancarNoRodape({
+  aoLancar,
+  curto = false,
+}: {
+  aoLancar: () => void;
+  curto?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={aoLancar}
+      aria-label="Lançar"
+      className={`inline-flex h-9 items-center justify-center rounded-full bg-heroi font-semibold text-heroi-tinta shadow-baixa ${
+        curto ? "w-9 text-[1.125rem]" : "px-3.5 text-[0.8125rem]"
+      }`}
+    >
+      {curto ? "+" : "+ Lançar"}
+    </button>
+  );
+}
+
 const FIXO_EMBAIXO =
   "sticky z-10 bottom-0 h-[calc(44px+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)]";
 const FIXO_ACIMA_DA_FATURA =
@@ -298,6 +342,7 @@ function ListaDeDias({
   aoLancarNoDia,
   faturas,
   limiteLivreCents,
+  aoLancar,
 }: {
   mes: MesCalculado;
   hoje: string;
@@ -307,6 +352,8 @@ function ListaDeDias({
   faturas: DiaDeFatura[] | null;
   /** O limite que ainda está livre, quando o cartão tem limite cadastrado. */
   limiteLivreCents: number | null;
+  /** Presente quando o "+ Lançar" de cima saiu da tela. */
+  aoLancar?: () => void;
 }) {
   const linhaDeHoje = useRef<HTMLTableRowElement>(null);
   const estado = useEstado();
@@ -471,7 +518,14 @@ function ListaDeDias({
                 scope="row"
                 className={`${fixoDoTotal} border-t-[3px] border-double border-tinta bg-cartao py-2 pl-3.5 text-left text-[0.7812rem] font-semibold`}
               >
-                Total
+                {!(comCartao && ultimo) && aoLancar ? (
+                  <span className="flex items-center gap-2">
+                    Total
+                    <LancarNoRodape aoLancar={aoLancar} curto />
+                  </span>
+                ) : (
+                  "Total"
+                )}
               </th>
               <TotalDaColuna
                 fixo={fixoDoTotal}
@@ -502,7 +556,10 @@ function ListaDeDias({
                   colSpan={3}
                   className={`${FIXO_EMBAIXO} bg-cartao pl-3.5 text-left text-[0.9375rem] font-semibold`}
                 >
-                  Fatura
+                  <span className="flex items-center gap-3">
+                    Fatura
+                    {aoLancar && <LancarNoRodape aoLancar={aoLancar} />}
+                  </span>
                 </th>
                 <td
                   colSpan={2}
