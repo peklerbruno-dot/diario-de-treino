@@ -10,11 +10,11 @@ export const NOME_DO_TIPO: Record<Tipo, string> = {
 
 /** O que cada coluna quer dizer, na primeira vez que a pessoa abre o app. */
 export const EXPLICACAO_DO_TIPO: Record<Tipo, string> = {
-  ENTRADA: "Dinheiro que entrou: salário, freela, reembolso, resgate.",
-  SAIDA:
-    "Paga na hora, da conta: aluguel, contas, Pix, débito, fatura, investimento.",
-  DIARIO:
-    "O gasto solto do dia a dia, no cartão: mercado, almoço, aplicativo, farmácia.",
+  ENTRADA: "Dinheiro que entrou: salário, freela, reembolso.",
+  // Uma linha só: na folha de lançar, cada linha a mais empurrava o teclado
+  // para fora da tela do iPhone.
+  SAIDA: "Sai da conta na hora: Pix, débito, contas.",
+  DIARIO: "Gasto do dia a dia: mercado, almoço, farmácia.",
 };
 
 export interface Lancamento {

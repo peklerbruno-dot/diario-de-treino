@@ -399,7 +399,7 @@ export function Folha({
         role="dialog"
         aria-modal="true"
         aria-labelledby={tituloId}
-        className="relative flex max-h-[92svh] w-full max-w-2xl flex-col rounded-t-[24px] bg-papel"
+        className="relative flex max-h-[calc(100%-env(safe-area-inset-top,0px)-8px)] w-full max-w-2xl flex-col rounded-t-[24px] bg-papel"
       >
         <div
           className="min-h-0 flex-1 overflow-y-auto px-4 pt-3"
@@ -409,8 +409,8 @@ export function Folha({
               : "calc(env(safe-area-inset-bottom, 0px) + 18px)",
           }}
         >
-          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-regua" />
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-regua [@media(max-height:700px)]:hidden" />
+          <div className="mb-4 flex items-center justify-between gap-3 [@media(max-height:700px)]:mb-2">
             <h2
               id={tituloId}
               className="font-titulo text-[1.3125rem] font-semibold tracking-tight"
