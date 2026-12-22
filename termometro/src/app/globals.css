@@ -33,7 +33,7 @@
   --linha: #ebe3e5;
   /* A faixa alternada da tabela do Mês. */
   --faixa: #f8f4f5;
-  /* Crédito e o dia de hoje: o azul-tinta das réguas do livro-caixa. */
+  /* Crédito e o dia de hoje: azul-tinta. */
   --credito: #2f4a9e;
   --hoje: #e6ecfa;
   --entrada: #1f7a4d;
@@ -216,7 +216,7 @@ table[data-estilo="faixas"] tbody tr:nth-child(even) td {
 }
 
 /* O dia de hoje: uma faixa azul-clara na linha inteira e um traço azul-tinta na
-   esquerda, como a régua do livro-caixa. Vem depois das faixas para ganhar. */
+   esquerda. Vem depois das faixas para ganhar. */
 table tbody tr[data-hoje] td,
 table[data-estilo] tbody tr[data-hoje] td {
   background: var(--hoje);
