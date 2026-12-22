@@ -21,28 +21,31 @@
  */
 :root {
   color-scheme: light;
-  --papel: #f2f2f6;
-  --cartao: #ffffff;
-  --heroi: #111114;
+  --papel: #edf2ee;
+  --cartao: #fbfdfb;
+  --heroi: #1b2420;
   --heroi-tinta: #ffffff;
-  --heroi-fosco: #a9a9b2;
-  --tinta: #0b0b0d;
-  --grafite: #5b5b62;
-  --fosco: #6b6b73;
-  --regua: #d9d9de;
-  --linha: #ececed;
+  --heroi-fosco: #a7b3ac;
+  --tinta: #1b2420;
+  --grafite: #4d5a53;
+  --fosco: #66736c;
+  --regua: #c9d3cc;
+  --linha: #e1e8e3;
   /* A faixa alternada da tabela do Mês. */
-  --faixa: #f6f6f9;
-  --entrada: #046b3a;
-  --saida: #c2372f;
+  --faixa: #f3f7f4;
+  /* Crédito e o dia de hoje: o azul-tinta das réguas do livro-caixa. */
+  --credito: #2f4a9e;
+  --hoje: #e6ecfa;
+  --entrada: #1f7a4d;
+  --saida: #b8322a;
   --diario: #8a5a00;
-  --saldo: #0a66d6;
+  --saldo: #2f4a9e;
   /* A cor do texto sobre o azul do saldo: branco no claro, quase preto no escuro. */
   --saldo-tinta: #ffffff;
-  --atencao: #c2372f;
-  --sombra:
-    0 1px 2px rgba(16, 16, 20, 0.05), 0 10px 24px rgba(16, 16, 20, 0.06);
-  --sombra-baixa: 0 1px 2px rgba(16, 16, 20, 0.06);
+  --atencao: #b8322a;
+  /* Pouca sombra: o cartão se separa do papel pela cor e por um fio. */
+  --sombra: 0 0 0 1px rgba(27, 36, 32, 0.06), 0 1px 2px rgba(27, 36, 32, 0.04);
+  --sombra-baixa: 0 0 0 1px rgba(27, 36, 32, 0.08);
 
   /* A escala do saldo — o degradê da planilha. Cinco degraus por braço: forte é
      longe do zero, pálido é perto. Todo degrau foi medido com a tinta por cima:
@@ -63,25 +66,27 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --papel: #0e0e11;
-    --cartao: #1a1a1f;
+    --papel: #0f1513;
+    --cartao: #17201c;
     /* Mais claro que o cartão: com o preto de antes, o cartão escuro e os botões
        ligados sumiam no fundo. */
-    --heroi: #34343d;
+    --heroi: #2c3a33;
     --heroi-tinta: #ffffff;
-    --heroi-fosco: #9a9aa4;
-    --tinta: #ffffff;
-    --grafite: #b6b6bf;
-    --fosco: #85858f;
-    --regua: #34343c;
-    --linha: #2a2a31;
-    --faixa: #15151a;
-    --entrada: #3fbf7f;
-    --saida: #ff6b63;
+    --heroi-fosco: #9fb0a6;
+    --tinta: #eef3ef;
+    --grafite: #b4c2ba;
+    --fosco: #879a8f;
+    --regua: #33423a;
+    --linha: #25312b;
+    --faixa: #131b18;
+    --credito: #8aa2ee;
+    --hoje: #1b2540;
+    --entrada: #4fc488;
+    --saida: #ff7a6e;
     --diario: #d9a441;
-    --saldo: #4a9bff;
+    --saldo: #8aa2ee;
     --saldo-tinta: #06101c;
-    --atencao: #ff6b63;
+    --atencao: #ff7a6e;
     /* No escuro a sombra não aparece; o que separa o cartão do fundo é o
        próprio contraste das duas cores, mais uma borda de um fio. */
     --sombra: 0 0 0 1px rgba(255, 255, 255, 0.06);
@@ -177,10 +182,9 @@ textarea {
 
 /* O rótulo pequeno em maiúsculas que encabeça cada bloco. */
 .sobrescrito {
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--fosco);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--grafite);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -209,4 +213,14 @@ table[data-estilo="grade"] tbody td {
 }
 table[data-estilo="faixas"] tbody tr:nth-child(even) td {
   background: var(--faixa);
+}
+
+/* O dia de hoje: uma faixa azul-clara na linha inteira e um traço azul-tinta na
+   esquerda, como a régua do livro-caixa. Vem depois das faixas para ganhar. */
+table tbody tr[data-hoje] td,
+table[data-estilo] tbody tr[data-hoje] td {
+  background: var(--hoje);
+}
+table tbody tr[data-hoje] td:first-child {
+  box-shadow: inset 3px 0 0 var(--saldo);
 }

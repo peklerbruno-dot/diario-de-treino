@@ -327,7 +327,7 @@ function ListaDeDias({
   const fixoDoTotal =
     comCartao && ultimo ? FIXO_ACIMA_DA_FATURA : FIXO_TOTAL_SOZINHO;
   const cab =
-    "sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-1 text-right text-[0.6875rem] font-medium valor";
+    "sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-1 text-right text-[0.75rem] font-semibold valor";
   // Com cartão, "Déb/Pix" é tudo o que saiu da conta (contas, Pix, débito) e
   // "Diário" é o que foi no cartão. Sem cartão, são as duas colunas de sempre.
   const debitoDoDia = (d: DiaCalculado) =>
@@ -356,10 +356,10 @@ function ListaDeDias({
             )}
           </colgroup>
           <thead>
-            <tr className="uppercase tracking-wide text-tinta">
+            <tr className="text-tinta">
               <th
                 scope="col"
-                className="sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-3.5 text-left text-[0.6875rem] font-medium"
+                className="sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-3.5 text-left text-[0.75rem] font-semibold"
               >
                 Dia
               </th>
@@ -374,7 +374,7 @@ function ListaDeDias({
               </th>
               <th
                 scope="col"
-                className="sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-1 pr-3.5 text-right text-[0.6875rem] font-medium"
+                className="sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-1 pr-3.5 text-right text-[0.75rem] font-semibold"
               >
                 {comCartao ? "Conta" : "Saldo"}
               </th>
@@ -385,12 +385,10 @@ function ListaDeDias({
               const ehHoje = dia.data === agora;
               const futuro = dia.data > agora;
               const valor = valorDe(i);
-              // Só destaca a Conta quando há o que destacar: no vermelho. Uma
-              // faixa verde igual de cima a baixo parecia botão e não dizia nada.
+              // Só destaca a Conta quando há o que destacar: no vermelho, como a
+              // caneta vermelha do livro-caixa, num fundo rosado leve.
               const cor =
-                valor < 0
-                  ? classeDoSaldo(corDoSaldo(valor, faixa))
-                  : "bg-transparent";
+                valor < 0 ? "bg-faltou-1 text-saida" : "bg-transparent";
               return (
                 // A linha inteira abre o dia — o número, qualquer valor, o saldo,
                 // e o branco entre eles. O clique mora aqui, e o botão do dia fica
@@ -399,6 +397,7 @@ function ListaDeDias({
                 <tr
                   key={dia.data}
                   ref={ehHoje ? linhaDeHoje : undefined}
+                  data-hoje={ehHoje ? "" : undefined}
                   onClick={() => aoAbrirDia(dia)}
                   className="cursor-pointer hover:bg-papel"
                 >
@@ -413,7 +412,7 @@ function ListaDeDias({
                       <span
                         className={`flex items-baseline gap-0.5 whitespace-nowrap rounded-[8px] px-1 py-0.5 ${
                           ehHoje
-                            ? "bg-saldo font-bold text-saldo-tinta"
+                            ? "font-bold text-saldo"
                             : futuro
                               ? "text-fosco"
                               : ""
@@ -423,7 +422,7 @@ function ListaDeDias({
                           {dia.dia}
                         </span>
                         <span
-                          className={`text-[0.625rem] ${ehHoje ? "text-saldo-tinta opacity-75" : "text-fosco"}`}
+                          className={`text-[0.625rem] ${ehHoje ? "text-saldo" : "text-fosco"}`}
                         >
                           {nomeDoDiaDaSemana(dia.data, true)}
                         </span>
@@ -446,7 +445,7 @@ function ListaDeDias({
                   />
                   <Valor
                     cents={diarioDoDia(dia)}
-                    classe={comCartao ? "text-grafite" : "text-diario"}
+                    classe={comCartao ? "text-credito" : "text-diario"}
                     fraco={futuro}
                     rotulo={`${comCartao ? "Crédito" : "Diário"} do dia ${dia.dia}`}
                     aoTocar={() => aoLancarNoDia(dia, "DIARIO")}
@@ -470,7 +469,7 @@ function ListaDeDias({
             <tr className="font-semibold">
               <th
                 scope="row"
-                className={`${fixoDoTotal} border-t-2 border-regua bg-cartao py-2 pl-3.5 text-left text-[0.7812rem] font-semibold`}
+                className={`${fixoDoTotal} border-t-[3px] border-double border-tinta bg-cartao py-2 pl-3.5 text-left text-[0.7812rem] font-semibold`}
               >
                 Total
               </th>
@@ -487,7 +486,7 @@ function ListaDeDias({
               <TotalDaColuna
                 fixo={fixoDoTotal}
                 cents={totalDiario}
-                classe={comCartao ? "text-grafite" : "text-diario"}
+                classe={comCartao ? "text-credito" : "text-diario"}
               />
               <TotalDaColuna
                 fixo={fixoDoTotal}
@@ -548,7 +547,7 @@ function TotalDaColuna({
 }) {
   return (
     <td
-      className={`${fixo} whitespace-nowrap border-t-2 border-regua bg-cartao py-2 pl-1 text-right text-[0.7812rem] ${
+      className={`${fixo} whitespace-nowrap border-t-[3px] border-double border-tinta bg-cartao py-2 pl-1 text-right text-[0.7812rem] ${
         ultimo ? "pr-3.5" : "pr-0.5"
       } ${classe}`}
     >

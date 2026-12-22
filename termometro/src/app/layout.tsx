@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
+
+// Uma família só: números firmes e alinhados na coluna, e títulos pesados.
+const fonte = Hanken_Grotesk({
+  subsets: ["latin"],
+  variable: "--fonte",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Finanças do BP",
@@ -39,14 +47,14 @@ export const viewport: Viewport = {
   // A faixa do entalhe precisa disso para o app ocupar a tela toda.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f2f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e0e11" },
+    { media: "(prefers-color-scheme: light)", color: "#edf2ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1513" },
   ],
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={fonte.variable}>
       <body className="font-texto antialiased">{children}</body>
     </html>
   );

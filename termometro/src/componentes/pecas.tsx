@@ -53,7 +53,7 @@ export function Titulo({
 }) {
   return (
     <h1
-      className={`font-titulo text-[1.6875rem] font-semibold tracking-tight ${className}`}
+      className={`font-titulo text-[1.875rem] font-extrabold tracking-[-0.02em] ${className}`}
     >
       {children}
     </h1>
@@ -69,7 +69,7 @@ export function Subtitulo({
 }) {
   return (
     <h2
-      className={`font-titulo text-[1.1875rem] font-semibold tracking-tight ${className}`}
+      className={`font-titulo text-[1.1875rem] font-bold tracking-[-0.01em] ${className}`}
     >
       {children}
     </h2>
@@ -374,7 +374,7 @@ export function Folha({
         role="dialog"
         aria-modal="true"
         aria-labelledby={tituloId}
-        className="relative flex max-h-[92svh] w-full max-w-2xl flex-col rounded-t-[26px] bg-papel"
+        className="relative flex max-h-[92svh] w-full max-w-2xl flex-col rounded-t-[24px] bg-papel"
       >
         <div
           className="min-h-0 flex-1 overflow-y-auto px-4 pt-3"
