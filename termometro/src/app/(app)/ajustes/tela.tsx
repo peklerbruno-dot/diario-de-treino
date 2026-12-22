@@ -181,9 +181,8 @@ export function TelaDeAjustes() {
           <section className="mt-6">
             <Subtitulo>Saldo de abertura</Subtitulo>
             <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
-              Com quanto o ano começou — o número que na planilha vinha da
-              última célula de dezembro do ano anterior. Tudo o mais é somado a
-              partir daqui.
+              Quanto você tinha no começo do ano. O app soma tudo a partir
+              daqui.
             </p>
 
             <label className="mt-3 block text-[0.9375rem] text-grafite">
@@ -259,7 +258,7 @@ export function TelaDeAjustes() {
             <Subtitulo>Rateio do apartamento</Subtitulo>
             <p className="mt-1 text-[0.9375rem] leading-relaxed text-grafite">
               {ehDono
-                ? "Quanto das saídas marcadas como “do apartamento” é da outra pessoa. A planilha usava 40%."
+                ? "Quanto das saídas marcadas como “do apartamento” é da outra pessoa."
                 : "Se você divide a casa, marque as contas dela como “do apartamento” e diga aqui quanto é da outra pessoa. Sem divisão, deixe 0%."}
             </p>
             <div className="mt-2 flex items-center gap-2">

@@ -175,9 +175,7 @@ export function LembreteDeConferencia({ agora }: { agora: string }) {
             O app soma <b>{comCifrao(alvo.totalCents)}</b>.
           </p>
           <div className="mt-2 flex gap-2">
-            <Botao tipo="primario" onClick={() => setConferindo(true)}>
-              Conferir agora
-            </Botao>
+            <Botao onClick={() => setConferindo(true)}>Conferir agora</Botao>
             <Botao onClick={() => loja.adiarConferencia()}>Depois</Botao>
           </div>
         </Cartao>

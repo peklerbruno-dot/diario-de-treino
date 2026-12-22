@@ -13,6 +13,7 @@ import { useAnoCalculado, useEstado } from "@/componentes/usar-loja";
 import { MESES_CURTOS, hoje, partesDaData } from "@/lib/datas";
 import { comCifrao, emReais } from "@/lib/dinheiro";
 import { anosComDados } from "@/lib/loja";
+import { CHAVE_DO_CARTAO, lerCartao } from "@/lib/fatura";
 
 /** O ano inteiro de uma vez: a linha do saldo e os doze meses em números. */
 export function TelaDoAno() {
@@ -23,31 +24,43 @@ export function TelaDoAno() {
   const anos = anosComDados(estado, [partesDaData(agora).ano, ano]);
 
   const t = calculado.totais;
+  const comCartao = !!lerCartao(estado.ajustes[CHAVE_DO_CARTAO]?.valor);
+  // As compras no crédito ficam fora do diário (vão para a fatura); a linha
+  // Crédito do ano soma as duas coisas, como a coluna Crédito do Mês.
+  const creditoCents = calculado.meses.reduce(
+    (soma, m) => soma + m.totais.creditoCents,
+    0,
+  );
 
   return (
     <div>
-      <header className="flex items-end justify-between gap-3">
-        <div>
-          <Voltar para="/mais" nome="Mais" />
+      <header>
+        <Voltar para="/mais" nome="Mais" />
+        {/* O ano aparece uma vez só: é o título, e é ele que se toca para
+            trocar de ano quando há mais de um. */}
+        {anos.length < 2 ? (
           <Titulo>{ano}</Titulo>
-        </div>
-        <label
-          hidden={anos.length < 2}
-          className="text-[0.9375rem] text-grafite"
-        >
-          <span className="sr-only">Ano</span>
-          <select
-            value={ano}
-            onChange={(e) => setAno(Number(e.target.value))}
-            className="rounded-folha border border-regua bg-cartao px-3 py-2"
-          >
-            {anos.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </label>
+        ) : (
+          <Titulo>
+            <label className="inline-flex items-center gap-1">
+              <span className="sr-only">Ano</span>
+              <select
+                value={ano}
+                onChange={(e) => setAno(Number(e.target.value))}
+                className="cursor-pointer appearance-none bg-transparent pr-1 text-[1.875rem] font-extrabold tracking-[-0.02em] text-tinta outline-none"
+              >
+                {anos.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+              <span aria-hidden className="text-[1.25rem] text-fosco">
+                ▾
+              </span>
+            </label>
+          </Titulo>
+        )}
       </header>
 
       <section className="mt-5">
@@ -55,53 +68,63 @@ export function TelaDoAno() {
         <Cartao className="overflow-hidden">
           <table className="w-full border-collapse whitespace-nowrap text-[0.9375rem]">
             <thead>
-              <tr className="border-b border-linha text-[0.6875rem] uppercase tracking-wide text-fosco">
-                <th scope="col" className="px-3 py-2 text-left font-normal">
+              <tr className="border-b border-linha text-[0.75rem] font-semibold text-grafite">
+                <th scope="col" className="px-3 py-2 text-left font-semibold">
                   Mês
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-normal">
+                <th scope="col" className="px-3 py-2 text-right font-semibold">
                   Entradas
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-normal">
-                  Saiu
+                <th scope="col" className="px-3 py-2 text-right font-semibold">
+                  Saídas
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-normal">
+                <th scope="col" className="px-3 py-2 text-right font-semibold">
                   Saldo
                 </th>
               </tr>
             </thead>
             <tbody>
-              {calculado.meses.map((mes) => (
-                <tr
-                  key={mes.mes}
-                  className="border-b border-linha last:border-b-0"
-                >
-                  <th scope="row" className="px-3 py-2 text-left font-normal">
-                    {MESES_CURTOS[mes.mes - 1]}
-                  </th>
-                  <td className="tabular px-3 py-2 text-right text-entrada">
-                    {emReais(mes.totais.entradasCents)}
-                  </td>
-                  <td className="tabular px-3 py-2 text-right text-saida">
-                    {emReais(mes.totais.saidaTotalCents)}
-                  </td>
-                  <td
-                    className={`tabular px-3 py-2 text-right font-medium ${
-                      mes.totais.saldoFechamentoCents < 0
-                        ? "text-atencao"
-                        : "text-saldo"
-                    }`}
+              {calculado.meses.map((mes) => {
+                // Mês sem nada é célula em branco, como no Mês: uma coluna de
+                // zeros coloridos não diz nada e cansa o olho.
+                const parado =
+                  mes.totais.entradasCents === 0 &&
+                  mes.totais.saidaTotalCents === 0;
+                return (
+                  <tr
+                    key={mes.mes}
+                    className="border-b border-linha last:border-b-0"
                   >
-                    {emReais(mes.totais.saldoFechamentoCents)}
-                  </td>
-                </tr>
-              ))}
+                    <th scope="row" className="px-3 py-2 text-left font-normal">
+                      {MESES_CURTOS[mes.mes - 1]}
+                    </th>
+                    <td className="tabular px-3 py-2 text-right text-entrada">
+                      {parado ? "" : emReais(mes.totais.entradasCents)}
+                    </td>
+                    <td className="tabular px-3 py-2 text-right text-saida">
+                      {parado ? "" : emReais(mes.totais.saidaTotalCents)}
+                    </td>
+                    <td
+                      className={`tabular px-3 py-2 text-right font-medium ${
+                        mes.totais.saldoFechamentoCents < 0
+                          ? "text-atencao"
+                          : parado
+                            ? "text-fosco"
+                            : "text-tinta"
+                      }`}
+                    >
+                      {emReais(mes.totais.saldoFechamentoCents)}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </Cartao>
         <p className="mt-1.5 px-1 text-[0.7812rem] text-fosco">
-          Valores em reais. “Saiu” é saídas mais o diário; “Saldo” é como o mês
-          terminou.
+          {comCartao
+            ? "Em reais. Saídas: o que saiu da conta, com a fatura paga. Saldo: como o mês terminou."
+            : "Em reais. Saídas: débito/Pix mais o diário. Saldo: como o mês terminou."}
         </p>
       </section>
 
@@ -119,8 +142,11 @@ export function TelaDoAno() {
           <Linha rotulo="Débito/Pix">
             <Dinheiro cents={t.saidasCents} papel="saida" />
           </Linha>
-          <Linha rotulo="Diário">
-            <Dinheiro cents={t.diarioCents} papel="diario" />
+          <Linha rotulo={comCartao ? "Crédito" : "Diário"}>
+            <Dinheiro
+              cents={comCartao ? t.diarioCents + creditoCents : t.diarioCents}
+              papel={comCartao ? "credito" : "diario"}
+            />
           </Linha>
           <Linha rotulo="Entrada sua" detalhe="sem repasse de fora">
             <span className="tabular text-[0.9375rem]">

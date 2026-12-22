@@ -16,7 +16,7 @@ import {
   Titulo,
 } from "@/componentes/pecas";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
-import { PrimeiroUso } from "@/componentes/primeiro-uso";
+import { PrimeiroUso, precisaDoComeco } from "@/componentes/primeiro-uso";
 import { LembreteDeConferencia } from "@/componentes/conferir-com-o-banco";
 import { LembreteDoFaturamento } from "@/componentes/confirmar-faturamento";
 import { Vencidos } from "@/componentes/vencidos";
@@ -124,7 +124,11 @@ export function TelaDoMes() {
     setAno(ano + Math.floor(bruto / 12));
   }
 
-  const vazio = estado.carregado && lancamentosVivos(estado).length === 0;
+  // Com o "Para começar" na tela, um segundo aviso só disputaria a atenção.
+  const vazio =
+    estado.carregado &&
+    lancamentosVivos(estado).length === 0 &&
+    !precisaDoComeco(estado, inicial.ano);
 
   return (
     <div>
@@ -454,7 +458,7 @@ function ListaDeDias({
                       aria-label={`${ehHoje ? "Hoje, dia" : "Dia"} ${dia.dia}, ${nomeDoDiaDaSemana(
                         dia.data,
                       )}. ${comCartao ? "Conta" : "Saldo"} ${comCifrao(valor)}. Abrir para lançar ou conferir.`}
-                      className="flex w-full py-1 text-left text-[0.8125rem]"
+                      className="flex min-h-[38px] w-full items-center py-1 text-left text-[0.8125rem]"
                     >
                       <span
                         className={`flex items-baseline gap-0.5 whitespace-nowrap rounded-[8px] px-1 py-0.5 ${
@@ -469,7 +473,7 @@ function ListaDeDias({
                           {dia.dia}
                         </span>
                         <span
-                          className={`text-[0.625rem] ${ehHoje ? "text-saldo" : "text-fosco"}`}
+                          className={`text-[0.6875rem] ${ehHoje ? "text-saldo" : "text-fosco"}`}
                         >
                           {nomeDoDiaDaSemana(dia.data, true)}
                         </span>

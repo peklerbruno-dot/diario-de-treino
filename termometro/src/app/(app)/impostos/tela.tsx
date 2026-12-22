@@ -54,10 +54,9 @@ export function TelaDosImpostos() {
       <Voltar para="/mais" nome="Mais" />
       <Titulo>Impostos da empresa</Titulo>
       <p className="mt-2 text-[0.9375rem] leading-relaxed text-grafite">
-        O DAS é uma porcentagem do que você faturou no <b>mês anterior</b>. Diga
-        quanto costuma faturar e o app já deixa a previsão pronta; no dia 20,
-        quando as notas fecham, você confirma o valor de verdade e a previsão
-        vira exata.
+        O DAS é uma parte do que você faturou no <b>mês anterior</b>. Diga
+        quanto costuma faturar e o app prevê o imposto; no dia 20 você confirma
+        o valor certo.
       </p>
 
       <Formulario salva={salva} />
@@ -282,12 +281,10 @@ function Formulario({ salva }: { salva: ConfigDosImpostos | null }) {
         )}
       </div>
 
-      <p className="mt-4 text-[0.78rem] leading-snug text-fosco">
-        Todas vencem no dia 20: o DAS vai para o próximo dia útil quando o dia
-        20 cai no fim de semana ou feriado, e o DARF volta para o dia útil
-        anterior. São sempre Débito/Pix. A porcentagem de 6% vale enquanto a
-        empresa fica na primeira faixa do Simples; se o faturamento dos últimos
-        12 meses passar de R$ 180 mil, confirme a alíquota com o contador.
+      <p className="mt-4 text-[0.8125rem] leading-snug text-fosco">
+        Vencem no dia 20 (ou no dia útil mais perto) e saem em Débito/Pix. Se o
+        faturamento de 12 meses passar de R$ 180 mil, confirme a porcentagem com
+        o contador.
       </p>
       {erro && <p className="mt-2 text-[0.8125rem] text-atencao">{erro}</p>}
       <Botao tipo="primario" onClick={salvar} className="mt-3 w-full">
@@ -332,7 +329,7 @@ function Proximas({
           >
             <span className="min-w-0 text-[0.9375rem]">
               {notaDaGuia(g)}
-              <span className="ml-2 text-[0.78rem] text-fosco">
+              <span className="ml-2 text-[0.8125rem] text-fosco">
                 vence {curta(g.vencimento)} (
                 {String(partesDaData(g.vencimento).ano)})
               </span>
@@ -343,9 +340,8 @@ function Proximas({
           </div>
         ))}
       </Cartao>
-      <p className="mt-2 text-[0.78rem] leading-snug text-fosco">
-        “Estimado” é com o faturamento previsto; quando você confirma o mês, o
-        DAS dele vira o valor exato.
+      <p className="mt-2 text-[0.8125rem] leading-snug text-fosco">
+        “Estimado” vira valor exato quando você confirma o mês.
       </p>
     </section>
   );

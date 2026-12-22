@@ -220,7 +220,10 @@ export function TelaDosTotais() {
                         comCartao={comCartao}
                       />
                       <span className="tabular shrink-0 text-right text-[0.75rem] text-fosco">
-                        {Math.round(c.parte * 100)}% · {unidade(c.quantos)}
+                        {c.parte > 0 && c.parte < 0.005
+                          ? "<1"
+                          : Math.round(c.parte * 100)}
+                        % · {unidade(c.quantos)}
                       </span>
                     </div>
                   </div>
