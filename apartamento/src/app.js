@@ -2516,6 +2516,7 @@ function empurrar(dx, dz) {
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, textarea, select, dialog')) return;
   const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (k === 'escape' && !$('#grupoSimular').hidden) { abrirSimular(false); return; }
   if (foto.ativa || !$('#fotoMenu').hidden) { if (k === 'escape') fecharFoto(); return; }
   if (cinema.modo) {
     if (k === 'escape') pararCinema();
@@ -2813,7 +2814,7 @@ function renderPainel() {
   requestAnimationFrame(aplicarDeslocamento);
   if (!sel) return;
   // no celular: puxador da gaveta (baixa por padrão, para mexer no móvel vendo a cena)
-  p.append(botao(painelExpandido ? 'menos opções' : 'mais opções', () => {
+  p.append(botao(painelExpandido ? 'Recolher' : 'Ver todas as opções', () => {
     painelExpandido = !painelExpandido; renderPainel();
   }, { class: 'puxador' }));
   requestAnimationFrame(() => { p.scrollTop = rolagem; });
@@ -2889,7 +2890,6 @@ function painelMovel(p, cab) {
     zonas.length ? mais('Área de uso', false,
       ...zonas.map((z, k) => el('div', { class: 'linha-uso ' + (colisoes.usoBloq.has(`${m.id}#${k}`) ? 'alerta' : 'ok') },
         el('span', {}, z.nome), el('b', {}, `${fmt(z.x1 - z.x0)} × ${fmt(z.z1 - z.z0)} cm`)))) : null,
-    el('p', { class: 'nota' }, 'Com o móvel selecionado, arraste-o para mudar de lugar (encaixe de 5 cm). Toque duplo aproxima.'),
   );
 }
 function trocarVariante(m, def, v) {
@@ -3142,6 +3142,7 @@ function atualizarBotoes() {
   $('#bRegua').classList.toggle('ligado', regua.ativa);
   $('#bFilme').classList.toggle('ligado', cinema.modo === 'filme');
   $('#bDia').classList.toggle('ligado', cinema.modo === 'teste');
+  $('#bSimular').classList.toggle('ligado', ['uso', 'teste', 'filme'].includes(cinema.modo));
   $('#bVista').disabled = vista.caminhar;
   $('#bCorte').disabled = vista.caminhar;
 }
@@ -3198,6 +3199,14 @@ $('#bZoomMais').onclick = () => zoomPasso(0.7);
 $('#bZoomMenos').onclick = () => zoomPasso(1.45);
 $('#bUso').onclick = () => { if (foto.ativa) return; cinema.modo === 'uso' ? pararCinema() : iniciarUso(); };
 $('#bFilme').onclick = () => { if (foto.ativa) return; cinema.modo === 'filme' ? pararCinema() : iniciarFilme(); };
+// grupo das simulações: abre ao lado da coluna e fecha ao escolher ou tocar fora
+function abrirSimular(abrir = $('#grupoSimular').hidden) {
+  $('#grupoSimular').hidden = !abrir;
+  $('#bSimular').setAttribute('aria-expanded', String(abrir));
+}
+$('#bSimular').onclick = (e) => { e.stopPropagation(); abrirSimular(); };
+$('#grupoSimular').addEventListener('click', () => abrirSimular(false));
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.simular')) abrirSimular(false); });
 $('#bDia').onclick = () => { if (foto.ativa) return; cinema.modo === 'teste' ? pararCinema() : iniciarDia(); };
 $('#diaPausa').onclick = alternarPausaCinema;
 $('#diaFechar').onclick = pararCinema;
