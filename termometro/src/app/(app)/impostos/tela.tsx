@@ -12,6 +12,7 @@ import {
   Sobrescrito,
   Subtitulo,
   Titulo,
+  Voltar,
 } from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
 import { curta, hoje, mesesDepois, nomeDoMes, partesDaData } from "@/lib/datas";
@@ -50,6 +51,7 @@ export function TelaDosImpostos() {
 
   return (
     <div className="pb-4">
+      <Voltar para="/mais" nome="Mais" />
       <Titulo>Impostos da empresa</Titulo>
       <p className="mt-2 text-[0.9375rem] leading-relaxed text-grafite">
         O DAS é uma porcentagem do que você faturou no <b>mês anterior</b>. Diga

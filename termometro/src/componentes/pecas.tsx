@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useId, useRef } from "react";
 import { comCifrao } from "@/lib/dinheiro";
 
@@ -41,6 +43,25 @@ export function Sobrescrito({
     >
       {children}
     </p>
+  );
+}
+
+/**
+ * A volta para a tela de cima. No iPhone, com o app na tela inicial, não existe
+ * o voltar do navegador: sem isto, a saída de Buscar ou Fixos era rolar até o
+ * fim e tocar em Mais. No computador a barra do lado já faz esse papel.
+ */
+export function Voltar({ para, nome }: { para: string; nome: string }) {
+  return (
+    <Link
+      href={para}
+      className="-ml-1 mb-1 inline-flex min-h-[44px] items-center gap-1 px-1 text-[0.9375rem] font-medium text-grafite lg:hidden"
+    >
+      <span aria-hidden className="text-[1.25rem] leading-none">
+        ‹
+      </span>
+      {nome}
+    </Link>
   );
 }
 
@@ -139,7 +160,7 @@ export function Selo({
     tom === "azul" ? "bg-saldo text-saldo-tinta" : "bg-linha text-grafite";
   return (
     <span
-      className={`ml-1.5 inline-block rounded-full px-[7px] py-[2px] align-[1px] text-[0.6875rem] font-bold uppercase tracking-wide ${estilo}`}
+      className={`ml-1.5 inline-block rounded-full px-[7px] py-[2px] align-[1px] text-[0.75rem] font-semibold ${estilo}`}
     >
       {children}
     </span>

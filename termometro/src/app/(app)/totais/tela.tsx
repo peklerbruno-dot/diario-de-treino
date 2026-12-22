@@ -1,6 +1,7 @@
 "use client";
 
 import { CHAVE_DO_CARTAO, lerCartao } from "@/lib/fatura";
+import Link from "next/link";
 import { useState } from "react";
 import {
   Aviso,
@@ -62,6 +63,30 @@ export function TelaDosTotais() {
   );
   const anteriorDe = new Map(
     totaisAnteriores.categorias.map((c) => [c.id, c.centavos]),
+  );
+  // O que não tem categoria não cabe em nenhuma linha. Sem mostrar, a soma das
+  // linhas não fecha com o total e o dinheiro parece ter sumido.
+  const semCategoriaCents =
+    totais.totalCents -
+    totais.categorias.reduce((soma, c) => soma + c.centavos, 0);
+  const linhaSemCategoria = semCategoriaCents > 0 && (
+    <Link
+      href="/classificar"
+      className="mt-2 flex min-h-[48px] items-center justify-between gap-3 rounded-folha bg-cartao px-4 py-2.5 shadow-baixa"
+    >
+      <span className="text-[0.9375rem]">
+        Sem categoria
+        <span className="block text-[0.7812rem] text-fosco">
+          Tocar para classificar
+        </span>
+      </span>
+      <span className="tabular flex items-center gap-2 text-[0.9375rem] font-semibold">
+        {comCifrao(semCategoriaCents)}
+        <span aria-hidden className="text-fosco">
+          ›
+        </span>
+      </span>
+    </Link>
   );
   const rotuloAnterior = mes === null ? String(ano - 1) : "mês passado";
   // Com o cartão, a coluna Diário é a do Crédito, como no Mês.
@@ -161,6 +186,7 @@ export function TelaDosTotais() {
           {totais.categorias.length === 0 ? (
             <div className="mt-4">
               <Aviso>Nada com categoria nesta coluna no período.</Aviso>
+              {linhaSemCategoria}
             </div>
           ) : (
             <section className="mt-5 lg:mt-3">
@@ -200,8 +226,9 @@ export function TelaDosTotais() {
                   </div>
                 ))}
               </Cartao>
+              {linhaSemCategoria}
               <p className="mt-2 px-1 text-[0.7812rem] leading-snug text-fosco">
-                % do total com categoria no período, previsto incluído.
+                % sobre o que tem categoria, previsto incluído.
               </p>
             </section>
           )}

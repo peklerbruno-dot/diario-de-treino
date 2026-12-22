@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Aviso, Titulo } from "@/componentes/pecas";
+import { Aviso, Titulo, Voltar } from "@/componentes/pecas";
 import { ParaCopiar, Palavra, Passo, useEndereco } from "../atalho/tela";
 
 /**
@@ -18,6 +18,7 @@ export function TelaDoApplePay() {
 
   return (
     <div className="pb-4">
+      <Voltar para="/ajustes" nome="Ajustes" />
       <Titulo>Apple Pay</Titulo>
 
       <p className="mt-2 text-[0.9375rem] leading-relaxed text-grafite">

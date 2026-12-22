@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { FolhaDeLancamento } from "@/componentes/folha-de-lancamento";
-import { Cartao, Dinheiro, Selo, Titulo } from "@/componentes/pecas";
+import { Cartao, Dinheiro, Selo, Titulo, Voltar } from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
 import { buscarLancamentos } from "@/lib/busca";
 import { nomeDaCategoria } from "@/lib/categorias";
-import { curta } from "@/lib/datas";
+import { curta, hoje } from "@/lib/datas";
 import { categoriasDe, lancamentosVivos } from "@/lib/loja";
-import { NOME_DO_TIPO, type Lancamento, type Tipo } from "@/lib/tipos";
+import { NOME_DO_TIPO, type Lancamento } from "@/lib/tipos";
 
 /**
  * "Quando foi a última vez que paguei o seguro?"
@@ -23,14 +23,27 @@ export function TelaDeBusca() {
   const [termo, setTermo] = useState("");
   const [editando, setEditando] = useState<Lancamento | null>(null);
 
-  const achados = buscarLancamentos(
-    lancamentosVivos(estado),
-    categorias,
-    termo,
-  );
+  const vivos = lancamentosVivos(estado);
+  const achados = buscarLancamentos(vivos, categorias, termo);
+  const buscando = termo.trim().length >= 2;
+  // Antes de digitar, a tela não fica em branco: os últimos lançamentos, que
+  // é quase sempre o que se veio corrigir.
+  const agora = hoje();
+  const ultimos = buscando
+    ? []
+    : vivos
+        .filter((l) => !l.previsto && l.data <= agora)
+        .sort(
+          (a, b) =>
+            b.data.localeCompare(a.data) ||
+            (b.criadoEm ?? "").localeCompare(a.criadoEm ?? ""),
+        )
+        .slice(0, 10);
+  const lista = buscando ? achados : ultimos;
 
   return (
     <div>
+      <Voltar para="/mais" nome="Mais" />
       <Titulo>Buscar</Titulo>
 
       <input
@@ -50,9 +63,15 @@ export function TelaDeBusca() {
         </p>
       )}
 
-      {achados.length > 0 && (
-        <Cartao className="mt-4 px-4 py-1">
-          {achados.map((l) => (
+      {!buscando && ultimos.length > 0 && (
+        <h2 className="mt-5 text-[0.9375rem] font-semibold text-grafite">
+          Últimos lançamentos
+        </h2>
+      )}
+
+      {lista.length > 0 && (
+        <Cartao className={`${buscando ? "mt-4" : "mt-2"} px-4 py-1`}>
+          {lista.map((l) => (
             <button
               key={l.id}
               type="button"
@@ -61,20 +80,22 @@ export function TelaDeBusca() {
             >
               <span className="min-w-0">
                 <span className="block truncate text-[0.9375rem]">
-                  {l.nota || NOME_DO_TIPO[l.tipo]}
+                  {l.nota ||
+                    (l.categoria && nomeDaCategoria(categorias, l.categoria)) ||
+                    nomeDoTipo(l)}
                   {l.previsto && <Selo tom="quieto">previsto</Selo>}
                 </span>
                 <span className="tabular mt-0.5 block text-[0.7812rem] text-fosco">
-                  {curta(l.data)}/{l.data.slice(0, 4)} · {NOME_DO_TIPO[l.tipo]}
+                  {curta(l.data)}/{l.data.slice(0, 4)} · {nomeDoTipo(l)}
                   {l.categoria
                     ? ` · ${nomeDaCategoria(categorias, l.categoria)}`
                     : ""}
                 </span>
               </span>
-              <Dinheiro cents={l.valorCents} papel={corDe(l.tipo)} />
+              <Dinheiro cents={l.valorCents} papel={corDe(l)} />
             </button>
           ))}
-          {achados.length >= 80 && (
+          {buscando && achados.length >= 80 && (
             <p className="py-2.5 text-[0.7812rem] text-fosco">
               Mostrando os 80 mais recentes — refine a busca.
             </p>
@@ -93,5 +114,15 @@ export function TelaDeBusca() {
   );
 }
 
-const corDe = (tipo: Tipo) =>
-  tipo === "ENTRADA" ? "entrada" : tipo === "SAIDA" ? "saida" : "diario";
+const corDe = (l: Lancamento) =>
+  l.tipo === "ENTRADA"
+    ? "entrada"
+    : l.tipo === "SAIDA"
+      ? "saida"
+      : l.credito
+        ? "credito"
+        : "diario";
+
+/** Compra no cartão se chama Crédito, como na tabela do Mês. */
+const nomeDoTipo = (l: Lancamento) =>
+  l.tipo === "DIARIO" && l.credito ? "Crédito" : NOME_DO_TIPO[l.tipo];

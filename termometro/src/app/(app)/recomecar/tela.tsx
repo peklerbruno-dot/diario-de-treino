@@ -8,6 +8,7 @@ import {
   CampoDeValor,
   Sobrescrito,
   Titulo,
+  Voltar,
 } from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
 import { hoje } from "@/lib/datas";
@@ -112,6 +113,7 @@ export function TelaDeRecomecar() {
   if (feito) {
     return (
       <div>
+        <Voltar para="/ajustes" nome="Ajustes" />
         <Titulo>Pronto</Titulo>
         <Cartao className="mt-4 px-4 py-4">
           <p className="text-[0.9375rem] leading-relaxed text-grafite">
@@ -135,6 +137,7 @@ export function TelaDeRecomecar() {
 
   return (
     <div className="pb-4">
+      <Voltar para="/ajustes" nome="Ajustes" />
       <Titulo>Recomeçar do zero</Titulo>
       <p className="mt-2 text-[0.9062rem] leading-relaxed text-grafite">
         Primeiro o app guarda o que tem num PDF e num backup. Depois apaga tudo

@@ -9,6 +9,7 @@ import {
   Sobrescrito,
   Subtitulo,
   Titulo,
+  Voltar,
 } from "@/componentes/pecas";
 
 /**
@@ -24,6 +25,7 @@ export function TelaDoAtalho() {
 
   return (
     <div className="pb-4">
+      <Voltar para="/ajustes" nome="Ajustes" />
       <Titulo>Atalho do iPhone</Titulo>
 
       <p className="mt-2 text-[0.9375rem] leading-relaxed text-grafite">

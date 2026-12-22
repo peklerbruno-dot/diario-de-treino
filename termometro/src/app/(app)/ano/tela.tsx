@@ -7,6 +7,7 @@ import {
   Linha,
   Subtitulo,
   Titulo,
+  Voltar,
 } from "@/componentes/pecas";
 import { useAnoCalculado, useEstado } from "@/componentes/usar-loja";
 import { MESES_CURTOS, hoje, partesDaData } from "@/lib/datas";
@@ -25,8 +26,9 @@ export function TelaDoAno() {
 
   return (
     <div>
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex items-end justify-between gap-3">
         <div>
+          <Voltar para="/mais" nome="Mais" />
           <Titulo>{ano}</Titulo>
         </div>
         <label
