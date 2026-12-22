@@ -3,62 +3,66 @@
 @tailwind utilities;
 
 /**
- * Racha — a paleta.
+ * Racha — a comanda.
  *
- * Fundo cinza-esverdeado claro e cartões brancos; o verde-azulado da marca nos
- * botões e no que se toca. Dinheiro tem duas cores e só duas: **verde** para o
- * que te devem, **laranja** para o que você deve — e as duas aparecem sempre
- * com a palavra escrita ao lado ("te devem", "você deve"), para quem não
- * distingue as cores. Todo texto tem pelo menos 4,5:1 contra o fundo onde
- * aparece, nos dois modos.
+ * O app empresta um objeto do bar: a comanda riscada de caneta azul, com a
+ * soma no pé e o carimbo de PAGO. A ideia aparece em um lugar só — a tira do
+ * saldo, com a borda picotada, e o carimbo quando se acerta. O resto é folha
+ * lisa, com linhas finas entre os itens, como as linhas da comanda.
+ *
+ * Dinheiro tem duas cores e só duas: verde para o que te devem, vermelho de
+ * caneta para o que você deve — sempre com a palavra escrita ao lado. Todo
+ * texto tem pelo menos 4,5:1 contra o fundo onde aparece, nos dois modos.
  */
 :root {
   color-scheme: light;
-  --papel: #f3f6f5;
+  --papel: #f3f5f8;
   --cartao: #ffffff;
-  --tinta: #101615;
-  --grafite: #3c4744;
-  --fosco: #5f6b68;
-  --regua: #d6dddb;
-  --linha: #e8edeb;
-  --realce: #0f766e;
+  --tinta: #141a2e;
+  --grafite: #3d4560;
+  --fosco: #5b6380;
+  --regua: #d5dae6;
+  --linha: #e7eaf2;
+  --realce: #1f3a8a;
   --realce-tinta: #ffffff;
-  --realce-fraco: #e1f1ee;
-  --verde: #15803d;
-  --verde-fraco: #e4f4e8;
-  --laranja: #c2410c;
-  --laranja-fraco: #fdede4;
-  --vermelho: #b91c1c;
-  --vermelho-fraco: #fdeaea;
+  --realce-fraco: #e6ebf8;
+  --verde: #137a3e;
+  --verde-fraco: #e3f3e8;
+  --laranja: #b4271e;
+  --laranja-fraco: #fbe9e7;
+  --vermelho: #b4271e;
+  --vermelho-fraco: #fbe9e7;
   --ambar: #8a4b08;
   --ambar-fraco: #fcf1db;
-  --sombra: 0 1px 2px rgba(16, 22, 21, 0.04), 0 6px 18px rgba(16, 22, 21, 0.05);
-  --sombra-flutua: 0 6px 20px rgba(15, 118, 110, 0.35), 0 2px 6px rgba(16, 22, 21, 0.15);
+  --comanda: #fffefa;
+  --sombra: 0 0 0 1px var(--linha);
+  --sombra-flutua: 0 8px 22px rgba(31, 58, 138, 0.32), 0 2px 6px rgba(20, 26, 46, 0.18);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --papel: #0b0f0e;
-    --cartao: #161c1b;
-    --tinta: #eef3f1;
-    --grafite: #c4cecb;
-    --fosco: #929e9a;
-    --regua: #2d3735;
-    --linha: #212a28;
-    --realce: #2dd4bf;
-    --realce-tinta: #04201d;
-    --realce-fraco: #11302c;
-    --verde: #4ade80;
-    --verde-fraco: #0f2a19;
-    --laranja: #fb923c;
-    --laranja-fraco: #321e0f;
-    --vermelho: #f87171;
-    --vermelho-fraco: #351616;
-    --ambar: #fbbf24;
-    --ambar-fraco: #2f2410;
-    --sombra: 0 0 0 1px rgba(255, 255, 255, 0.06);
-    --sombra-flutua: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(45, 212, 191, 0.35);
+    --papel: #0f1530;
+    --cartao: #171e3d;
+    --tinta: #eef1fa;
+    --grafite: #c3c9dd;
+    --fosco: #9099b8;
+    --regua: #2e3760;
+    --linha: #232b4f;
+    --realce: #9db4ff;
+    --realce-tinta: #0f1530;
+    --realce-fraco: #222d5c;
+    --verde: #5fd38c;
+    --verde-fraco: #12301f;
+    --laranja: #ff8a7d;
+    --laranja-fraco: #3a1a1c;
+    --vermelho: #ff8a7d;
+    --vermelho-fraco: #3a1a1c;
+    --ambar: #f4c15a;
+    --ambar-fraco: #33280f;
+    --comanda: #1c2448;
+    --sombra: 0 0 0 1px var(--linha);
+    --sombra-flutua: 0 8px 22px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(157, 180, 255, 0.35);
   }
 }
 
@@ -91,6 +95,7 @@ summary::-webkit-details-marker { display: none; }
   @apply inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-pilula bg-realce-fraco px-4 text-[15px] font-semibold text-realce transition active:scale-[0.97];
 }
 .cartao { @apply rounded-cartao bg-cartao shadow-cartao; }
+
 .rotulo { @apply mb-1.5 block text-[13px] font-semibold text-fosco; }
 .pilula {
   @apply inline-flex min-h-[36px] items-center gap-1 rounded-pilula border border-regua bg-cartao px-3.5 text-[14px] font-medium text-grafite;
@@ -103,3 +108,54 @@ summary::-webkit-details-marker { display: none; }
 .com-abas { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .acima-das-abas { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .topo-seguro { padding-top: max(env(safe-area-inset-top, 0px), 14px); }
+
+/* Valores: a Archivo larga e pesada, para o dinheiro ser a coisa grande da tela. */
+.valor { font-stretch: 125%; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.titulo { font-stretch: 112%; font-weight: 750; letter-spacing: -0.015em; }
+
+/* A comanda: papel, linhas de caderno muito leves e a borda de baixo picotada. */
+.comanda {
+  position: relative;
+  background: var(--comanda);
+  border-radius: 6px 6px 0 0;
+  box-shadow: 0 1px 0 var(--linha), 0 10px 24px rgba(20, 26, 46, 0.07);
+  margin-bottom: 14px;
+}
+.comanda::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -10px;
+  height: 10px;
+  background:
+    linear-gradient(135deg, var(--comanda) 50%, transparent 50%) 0 0 / 14px 10px repeat-x,
+    linear-gradient(225deg, var(--comanda) 50%, transparent 50%) 0 0 / 14px 10px repeat-x;
+  filter: drop-shadow(0 2px 1px rgba(20, 26, 46, 0.06));
+}
+
+/* O carimbo de PAGO: a única animação do app, quando um acerto é registrado. */
+.carimbo {
+  display: inline-block;
+  border: 3px solid var(--laranja);
+  color: var(--laranja);
+  border-radius: 8px;
+  padding: 2px 12px;
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: 0.08em;
+  transform: rotate(-12deg);
+  opacity: 0.85;
+  mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgba(0, 0, 0, 0.75) 61%, #000 75%);
+}
+.carimbo-verde { border-color: var(--verde); color: var(--verde); }
+@media (prefers-reduced-motion: no-preference) {
+  .carimbo-cai { animation: carimbar 520ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+}
+@keyframes carimbar {
+  from { opacity: 0; transform: rotate(-4deg) scale(2.2); }
+  70% { opacity: 0.95; transform: rotate(-13deg) scale(0.94); }
+  to { opacity: 0.85; transform: rotate(-12deg) scale(1); }
+}
+
+:focus-visible:not(input, select, textarea) { outline: 3px solid var(--realce); outline-offset: 2px; border-radius: 6px; }

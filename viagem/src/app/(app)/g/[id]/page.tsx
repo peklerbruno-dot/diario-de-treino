@@ -8,7 +8,8 @@ import { infoCategoriaDeDespesa } from "@/lib/contas";
 import { primeiroNome } from "@/lib/cores";
 import { restaurarDespesa } from "@/acoes/despesas";
 import { Aviso, Pagina, Selo, Vazio } from "@/componentes/pecas";
-import { TopoDoGrupo } from "@/componentes/topo-grupo";
+import { BarraDoGrupo } from "@/componentes/topo-grupo";
+import { AcoesDaComanda, Comanda } from "@/componentes/comanda";
 
 export default async function Grupo({
   params,
@@ -45,11 +46,10 @@ export default async function Grupo({
 
   return (
     <Pagina abas>
-      <TopoDoGrupo grupo={grupo} membros={c.membros} />
+
 
       {nova && <div className="mb-3"><Aviso tom="ok">Despesa lançada ✓ — quem está nela foi avisado.</Aviso></div>}
-      {acerto && <div className="mb-3"><Aviso tom="ok">Acerto registrado ✓</Aviso></div>}
-      {apagadaInfo && (
+            {apagadaInfo && (
         <form action={restaurarDespesa} className="mb-3 flex items-center justify-between gap-3 rounded-folha bg-linha px-4 py-2.5 text-[15px]">
           <input type="hidden" name="grupoId" value={id} />
           <input type="hidden" name="despesaId" value={apagadaInfo.id} />
@@ -58,34 +58,24 @@ export default async function Grupo({
         </form>
       )}
 
-      <section className="cartao p-5" aria-label="Seu saldo neste grupo">
-        {!meu || meu.liquido === 0 ? (
-          <p className="font-titulo text-[22px] font-bold">Você está quite ✨</p>
-        ) : (
-          <p className="font-titulo text-[22px] font-bold leading-snug">
-            {meu.liquido > 0 ? <span className="text-verde">Te devem </span> : <span className="text-laranja">Você deve </span>}
-            <span className={`numero ${meu.liquido > 0 ? "text-verde" : "text-laranja"}`}>{formatar(Math.abs(meu.liquido), base)}</span>
+      <Comanda
+        topo={<BarraDoGrupo grupo={grupo} membros={c.membros} />}
+        rotulo={null}
+        valor={meu?.liquido ?? 0}
+        moeda={base}
+        carimbar={Boolean(acerto)}
+        linhas={minhas.map((t, i) => (
+          <p key={i}>
+            {t.paraId === eu.id ? (
+              <>{nome(t.deId)} te deve <strong className="numero text-verde">{formatar(t.valor, base)}</strong></>
+            ) : (
+              <>Você deve <strong className="numero text-laranja">{formatar(t.valor, base)}</strong> a {nome(t.paraId)}</>
+            )}
           </p>
-        )}
-        {minhas.length > 0 && (
-          <ul className="mt-2 space-y-1 text-[15px]">
-            {minhas.map((t, i) => (
-              <li key={i} className="text-grafite">
-                {t.paraId === eu.id ? (
-                  <>{nome(t.deId)} te deve <strong className="numero text-verde">{formatar(t.valor, base)}</strong></>
-                ) : (
-                  <>Você deve <strong className="numero text-laranja">{formatar(t.valor, base)}</strong> a {nome(t.paraId)}</>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <Link href={`/g/${id}/acertar`} className="botao min-h-[44px] px-2 text-[15px]">Acertar</Link>
-          <Link href={`/g/${id}/saldos`} className="botao-leve min-h-[44px] px-2 text-[15px]">Saldos</Link>
-          <Link href={`/g/${id}/graficos`} className="botao-leve min-h-[44px] px-2 text-[15px]">Gráficos</Link>
-        </div>
-      </section>
+        ))}
+      >
+        <AcoesDaComanda grupoId={id} />
+      </Comanda>
 
       {(c.despesas.length > 6 || termo) && (
         <form className="mt-5" role="search">
@@ -106,14 +96,14 @@ export default async function Grupo({
       ) : (
         [...meses.entries()].map(([mes, itens]) => (
           <section key={mes} className="mt-6">
-            <h2 className="mb-2 px-1 text-[13px] font-bold uppercase tracking-wider text-fosco">{mesPorExtenso(mes)}</h2>
+            <h2 className="titulo mb-2 px-1 text-[17px] first-letter:uppercase">{mesPorExtenso(mes)}</h2>
             <ul className="cartao divide-y divide-linha overflow-hidden">
               {itens.map((l) => {
                 const dm = diaEMes(l.data);
                 const data = (
                   <span className="w-9 shrink-0 text-center leading-none text-fosco">
-                    <span className="block text-[11px] font-semibold uppercase">{dm.mes}</span>
-                    <span className="numero block text-[18px] font-semibold text-grafite">{dm.dia}</span>
+                    <span className="block text-[12px] font-semibold">{dm.mes}</span>
+                    <span className="valor block text-[19px] text-grafite">{dm.dia}</span>
                   </span>
                 );
                 if (l.tipo === "acerto") {

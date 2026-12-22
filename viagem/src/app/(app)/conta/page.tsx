@@ -21,7 +21,7 @@ export default async function Conta() {
     <Pagina abas>
       <Cabecalho titulo="Conta" />
       <section className="cartao flex items-center gap-4 p-5">
-        <Avatar nome={pessoa.nome} cor="#0f766e" foto={pessoa.foto} tamanho={64} />
+        <Avatar nome={pessoa.nome} cor="#1f3a8a" foto={pessoa.foto} tamanho={64} />
         <div className="min-w-0">
           <p className="truncate text-[19px] font-bold">{pessoa.nome}</p>
           <p className="truncate text-[14px] text-fosco">{pessoa.email}</p>
