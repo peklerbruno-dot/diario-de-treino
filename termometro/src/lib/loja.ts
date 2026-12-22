@@ -636,7 +636,18 @@ export class Loja {
     this.abrirDesfazer({
       tipo: "apagou",
       id,
-      rotulo: atual.nota?.trim() || "lançamento",
+      // "Apagado: lançamento" não dizia qual; o valor e o tipo dizem.
+      rotulo:
+        atual.nota?.trim() ||
+        `${comCifrao(atual.valorCents)} ${
+          atual.tipo === "ENTRADA"
+            ? "de entrada"
+            : atual.credito
+              ? "no crédito"
+              : atual.tipo === "DIARIO"
+                ? "no diário"
+                : "no débito/Pix"
+        }`,
     });
     if (atual.credito) this.ajustarFatura();
   }

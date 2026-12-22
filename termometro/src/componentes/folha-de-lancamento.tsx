@@ -267,7 +267,7 @@ export function FolhaDeLancamento({
   const textoDoBotao = editando
     ? "Salvar"
     : dataOk
-      ? `Lançar em ${curta(quando)}`
+      ? `Lançar ${nomeDoTipo(tipo).replace(/^./, (c) => c.toLowerCase())} em ${curta(quando)}`
       : "Escolha um dia";
 
   const rodape =
@@ -280,7 +280,7 @@ export function FolhaDeLancamento({
       </div>
     ) : (
       <div className="flex gap-2">
-        <Botao onClick={() => setEtapa("valor")}>← Valor</Botao>
+        <Botao onClick={() => setEtapa("valor")}>Mudar valor</Botao>
         <Botao tipo="primario" onClick={salvar} className="flex-1">
           {textoDoBotao}
         </Botao>
@@ -345,6 +345,11 @@ export function FolhaDeLancamento({
                 </button>
               ))}
             </div>
+          )}
+          {tipo !== "ENTRADA" && rapidos.length > 0 && (
+            <p className="-mb-1 text-[0.8125rem] text-grafite">
+              Valores que você mais usa
+            </p>
           )}
           {tipo !== "ENTRADA" && rapidos.length > 0 && (
             <div

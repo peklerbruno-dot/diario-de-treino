@@ -131,7 +131,7 @@ export function Teclado({
                     : "text-fosco"
                 }`}
               >
-                {m === "teclado" ? "Digitar" : "Rolar"}
+                {m === "teclado" ? "Digitar" : "Roda"}
               </button>
             ))}
           </span>

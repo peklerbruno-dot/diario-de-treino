@@ -25,6 +25,7 @@ import type { DiaCalculado, MesCalculado } from "@/lib/calculo";
 import {
   curta,
   hoje,
+  MESES,
   nomeDoDiaDaSemana,
   nomeDoMes,
   partesDaData,
@@ -56,7 +57,7 @@ export function TelaDoMes() {
   const [mes, setMes] = useState(inicial.mes);
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const [lancando, setLancando] = useState(false);
-  // Tocar num espaço da coluna Entra, Déb/Pix ou Crédito abre o lançamento já
+  // Tocar num espaço da coluna Entradas, Déb/Pix ou Crédito abre o lançamento já
   // naquele tipo e naquele dia, sem precisar escolher de novo.
   const [lancandoEm, setLancandoEm] = useState<{
     data: string;
@@ -412,10 +413,13 @@ function ListaDeDias({
                 scope="col"
                 className="sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-3.5 text-left text-[0.75rem] font-semibold"
               >
-                Dia
+                {/* O nome do mês fica no topo, que some ao rolar; aqui ele vai
+                    junto com a tabela e diz sempre de que mês são os dias. */}
+                <span className="sr-only">Dia de </span>
+                {MESES[mes.mes - 1].replace(/^./, (c) => c.toUpperCase())}
               </th>
               <th scope="col" className={cab}>
-                Entra
+                Entradas
               </th>
               <th scope="col" className={cab}>
                 Déb/Pix
@@ -427,7 +431,7 @@ function ListaDeDias({
                 scope="col"
                 className="sticky top-8 z-10 before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-cartao before:content-[''] border-b border-linha bg-cartao pt-3 pb-2 pl-1 pr-3.5 text-right text-[0.75rem] font-semibold"
               >
-                {comCartao ? "Conta" : "Saldo"}
+                Conta
               </th>
             </tr>
           </thead>
@@ -457,7 +461,7 @@ function ListaDeDias({
                       type="button"
                       aria-label={`${ehHoje ? "Hoje, dia" : "Dia"} ${dia.dia}, ${nomeDoDiaDaSemana(
                         dia.data,
-                      )}. ${comCartao ? "Conta" : "Saldo"} ${comCifrao(valor)}. Abrir para lançar ou conferir.`}
+                      )}. $Conta ${comCifrao(valor)}. Abrir para lançar ou conferir.`}
                       className="flex min-h-[38px] w-full items-center py-1 text-left text-[0.8125rem]"
                     >
                       <span
@@ -560,15 +564,29 @@ function ListaDeDias({
                   colSpan={3}
                   className={`${FIXO_EMBAIXO} bg-cartao pl-3.5 text-left text-[0.9375rem] font-semibold`}
                 >
-                  <span className="flex items-center gap-3">
-                    Fatura
-                    {aoLancar && <LancarNoRodape aoLancar={aoLancar} />}
-                  </span>
+                  {/* O botão fica sozinho à esquerda e o nome junto do valor:
+                      colado em "Fatura", "+ Lançar" parecia lançar na fatura. */}
+                  {aoLancar ? (
+                    <>
+                      <span className="sr-only">Fatura</span>
+                      <LancarNoRodape aoLancar={aoLancar} />
+                    </>
+                  ) : (
+                    "Fatura"
+                  )}
                 </th>
                 <td
                   colSpan={2}
-                  className={`${FIXO_EMBAIXO} bg-cartao pr-3.5 text-right text-[1.0625rem] font-bold`}
+                  className={`${FIXO_EMBAIXO} whitespace-nowrap bg-cartao pr-3.5 text-right text-[1.0625rem] font-bold`}
                 >
+                  {aoLancar && (
+                    <span
+                      aria-hidden
+                      className="mr-2 text-[0.9375rem] font-semibold"
+                    >
+                      Fatura
+                    </span>
+                  )}
                   {comCifrao(ultimo.faturaCents)}
                 </td>
               </tr>
