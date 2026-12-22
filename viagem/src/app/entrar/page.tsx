@@ -21,7 +21,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   if (await pessoaAtual()) redirect(destinoSeguro(volta));
   const google = Boolean(await clienteDoGoogle());
   return (
-    <Porta titulo="Racha" subtitulo="As contas do grupo, divididas sem drama.">
+    <Porta titulo="Entrar" subtitulo="As contas do grupo, divididas sem drama.">
       {erro && ERROS[erro] && <div className="mb-4"><Aviso tom="erro">{ERROS[erro]}</Aviso></div>}
       {google && (
         <>

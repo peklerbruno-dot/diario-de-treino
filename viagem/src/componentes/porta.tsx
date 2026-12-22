@@ -1,24 +1,28 @@
-/** A moldura das telas de fora: entrar, criar conta, convite. */
+/** A moldura das telas de fora: entrar, criar conta, convite — uma comanda em branco. */
 export function Porta({ titulo, subtitulo, children }: { titulo: string; subtitulo?: React.ReactNode; children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
-      <div className="mb-7 text-center">
-        <Marca />
-        <h1 className="mt-5 font-titulo text-[30px] font-bold leading-tight tracking-tight">{titulo}</h1>
-        {subtitulo && <p className="mt-2 text-[16px] text-grafite">{subtitulo}</p>}
+      <div className="comanda px-6 pb-8 pt-7">
+        <div className="flex items-center gap-3">
+          <Marca tamanho={44} />
+          <span className="titulo text-[22px] text-realce">Racha</span>
+        </div>
+        <h1 className="titulo mt-6 text-[30px] leading-tight">{titulo}</h1>
+        {subtitulo && <div className="mt-1.5 text-[16px] text-grafite">{subtitulo}</div>}
+        <hr className="my-6 border-dashed border-regua" />
+        {children}
       </div>
-      <div className="cartao p-5">{children}</div>
     </main>
   );
 }
 
-/** O símbolo do Racha: um círculo com uma fatia separada — a conta dividida. */
+/** O símbolo do Racha: uma comanda com a borda picotada e um risco de caneta. */
 export function Marca({ tamanho = 72 }: { tamanho?: number }) {
   return (
-    <svg width={tamanho} height={tamanho} viewBox="0 0 64 64" className="mx-auto" aria-hidden>
-      <rect width="64" height="64" rx="18" fill="#0f766e" />
-      <path d="M32 14a18 18 0 1 0 18 18H32z" fill="#fff" />
-      <path d="M36 10a18 18 0 0 1 18 18H36z" fill="#99f6e4" />
+    <svg width={tamanho} height={tamanho} viewBox="0 0 64 64" aria-hidden>
+      <rect width="64" height="64" rx="14" fill="#1f3a8a" />
+      <path d="M18 12h28v34l-3.5 4-3.5-4-3.5 4-3.5-4-3.5 4-3.5-4-3.5 4-3.5-4z" fill="#fffefa" />
+      <path d="M24 22h16M24 29h16M24 36h9" stroke="#1f3a8a" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }
@@ -28,7 +32,7 @@ export function BotaoGoogle({ volta, texto = "Entrar com o Google" }: { volta?: 
   return (
     <a
       href={`/api/auth/google${volta ? `?volta=${encodeURIComponent(volta)}` : ""}`}
-      className="flex min-h-[52px] w-full items-center justify-center gap-3 rounded-folha border border-regua bg-cartao px-4 text-[16px] font-semibold text-tinta active:scale-[0.98]"
+      className="flex min-h-[52px] w-full items-center justify-center gap-3 rounded-folha border border-regua bg-cartao px-4 text-[16px] font-semibold text-tinta"
     >
       <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
         <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />

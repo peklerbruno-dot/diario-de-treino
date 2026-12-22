@@ -61,7 +61,7 @@ export function Cabecalho({ titulo, subtitulo, voltar, acao }: { titulo: string;
         </Link>
       )}
       <div className="min-w-0 flex-1 pt-1.5">
-        {titulo && <h1 className="font-titulo text-[28px] font-bold leading-tight tracking-tight">{titulo}</h1>}
+        {titulo && <h1 className="titulo text-[30px] leading-tight">{titulo}</h1>}
         {subtitulo && <p className="mt-0.5 text-[15px] text-fosco">{subtitulo}</p>}
       </div>
       {acao}
@@ -73,7 +73,7 @@ export function Vazio({ emoji = "✨", titulo, children }: { emoji?: string; tit
   return (
     <div className="cartao px-6 py-10 text-center">
       <div className="text-4xl" aria-hidden>{emoji}</div>
-      <p className="mt-3 text-[17px] font-semibold">{titulo}</p>
+      <p className="titulo mt-3 text-[19px]">{titulo}</p>
       {children && <div className="mt-1.5 text-[15px] text-fosco">{children}</div>}
     </div>
   );
@@ -83,7 +83,7 @@ export function Secao({ titulo, acao, children }: { titulo: string; acao?: React
   return (
     <section className="mt-7">
       <div className="mb-2.5 flex items-end justify-between gap-2 px-1">
-        <h2 className="text-[13px] font-bold uppercase tracking-wider text-fosco">{titulo}</h2>
+        <h2 className="titulo text-[17px] text-tinta">{titulo}</h2>
         {acao}
       </div>
       {children}
@@ -106,13 +106,13 @@ export function Relacao({ valor, moeda, tamanho = "normal", rotulos }: {
   rotulos?: { positivo: string; negativo: string; zero?: string };
 }) {
   const r = rotulos ?? { positivo: "te devem", negativo: "você deve", zero: "quite" };
-  const fonte = tamanho === "grande" ? "text-[26px]" : tamanho === "pequeno" ? "text-[14px]" : "text-[16px]";
+  const fonte = tamanho === "grande" ? "text-[26px]" : tamanho === "pequeno" ? "text-[15px]" : "text-[17px]";
   if (valor === 0) return <span className={`text-[14px] text-fosco`}>{r.zero ?? "quite"}</span>;
   const pos = valor > 0;
   return (
     <span className={`inline-flex flex-col items-end leading-tight ${pos ? "text-verde" : "text-laranja"}`}>
       <span className="text-[12px] font-medium">{pos ? r.positivo : r.negativo}</span>
-      <span className={`numero font-bold ${fonte}`}>{formatar(Math.abs(valor), moeda)}</span>
+      <span className={`valor ${fonte}`}>{formatar(Math.abs(valor), moeda)}</span>
     </span>
   );
 }
@@ -122,7 +122,7 @@ export function Selo({ emoji, cor, tamanho = 44 }: { emoji: string; cor?: string
   return (
     <span
       aria-hidden
-      className="inline-flex shrink-0 items-center justify-center rounded-[14px] bg-linha"
+      className="inline-flex shrink-0 items-center justify-center rounded-[10px] bg-linha"
       style={{ width: tamanho, height: tamanho, fontSize: Math.round(tamanho * 0.5), ...(cor ? { background: `${cor}22` } : {}) }}
     >
       {emoji}

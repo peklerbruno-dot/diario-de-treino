@@ -26,10 +26,10 @@ export default {
         "ambar-fraco": "var(--ambar-fraco)",
       },
       fontFamily: {
-        texto: ["-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "system-ui", "sans-serif"],
-        titulo: ["ui-rounded", "SF Pro Rounded", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
+        texto: ["var(--fonte)", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
+        titulo: ["var(--fonte)", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
       },
-      borderRadius: { cartao: "20px", folha: "14px", pilula: "999px" },
+      borderRadius: { cartao: "12px", folha: "10px", pilula: "999px" },
       boxShadow: { cartao: "var(--sombra)", flutua: "var(--sombra-flutua)" },
     },
   },

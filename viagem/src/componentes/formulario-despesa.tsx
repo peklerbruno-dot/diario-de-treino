@@ -243,7 +243,7 @@ export function FormularioDeDespesa({
             inputMode="decimal"
             required
             autoFocus={!despesa}
-            className="numero min-w-0 flex-1 rounded-folha border border-regua bg-cartao px-3 py-2 text-[32px] font-bold outline-none focus:border-realce"
+            className="valor min-w-0 flex-1 rounded-folha border border-regua bg-cartao px-3 py-2 text-[34px] outline-none focus:border-realce"
             value={valorTexto}
             onChange={(e) => setValorTexto(e.target.value)}
             placeholder="0,00"

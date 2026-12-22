@@ -2,6 +2,7 @@ import Link from "next/link";
 import { exigirPessoa } from "@/lib/auth";
 import { balancoDaPessoa } from "@/lib/grupos";
 import { formatar } from "@/lib/dinheiro";
+import { Comanda } from "@/componentes/comanda";
 import { infoTipo, primeiroNome } from "@/lib/cores";
 import { haQuanto, periodo } from "@/lib/datas";
 import { Pagina, Relacao, Selo, Vazio } from "@/componentes/pecas";
@@ -21,40 +22,26 @@ export default async function Grupos({ searchParams }: { searchParams: Promise<{
       Number(Boolean(b.meuSaldo?.liquido)) - Number(Boolean(a.meuSaldo?.liquido)) ||
       (b.ultimaAtividade?.getTime() ?? 0) - (a.ultimaAtividade?.getTime() ?? 0),
   );
-  const moedas = Object.entries(totalPorMoeda).filter(([, v]) => v !== 0);
-
+  
   return (
     <Pagina abas>
       <header className="topo-seguro mb-5 flex items-center justify-between gap-3">
         <div>
           <p className="text-[15px] text-fosco">Olá, {primeiroNome(pessoa.nome)}</p>
-          <h1 className="font-titulo text-[30px] font-bold tracking-tight">Grupos</h1>
+          <h1 className="titulo text-[32px] leading-tight">Grupos</h1>
         </div>
         <Link href="/grupos/novo" className="botao-suave">
-          <span aria-hidden>＋</span> Novo grupo
+          Novo grupo
         </Link>
       </header>
 
-      <section className="cartao overflow-hidden" aria-label="Seu saldo geral">
-        <div className="bg-gradient-to-br from-realce to-[#115e59] px-5 py-5 text-white dark:from-[#134e4a] dark:to-[#0b2b28]">
-          <p className="text-[14px] font-medium text-white/80">No geral</p>
-          {moedas.length === 0 ? (
-            <p className="mt-1 font-titulo text-[26px] font-bold">Tudo quite ✨</p>
-          ) : (
-            moedas.map(([moeda, v]) => (
-              <p key={moeda} className="mt-1 font-titulo text-[26px] font-bold leading-snug">
-                {v > 0 ? "Te devem " : "Você deve "}
-                <span className="numero">{formatar(Math.abs(v), moeda)}</span>
-              </p>
-            ))
-          )}
-        </div>
-        <Link href="/amigos" className="flex items-center justify-between px-5 py-3.5 text-[15px] font-semibold text-realce">
-          Ver com quem <span aria-hidden>→</span>
+      <Comanda rotulo="No geral, somando todos os grupos" valor={totalPorMoeda}>
+        <Link href="/amigos" className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-realce underline decoration-regua underline-offset-4">
+          Ver com quem
         </Link>
-      </section>
+      </Comanda>
 
-      <div className="mt-6 space-y-3">
+      <div className="mt-8">
         {lista.length === 0 ? (
           arquivados ? (
             <Vazio emoji="🗄️" titulo="Nenhum grupo arquivado" />
@@ -67,19 +54,19 @@ export default async function Grupos({ searchParams }: { searchParams: Promise<{
             </Vazio>
           )
         ) : (
-          lista.map(({ grupo, euId, meuSaldo, transferencias, membros, ultimaAtividade }) => {
+          <ul className="cartao divide-y divide-linha overflow-hidden">{lista.map(({ grupo, euId, meuSaldo, transferencias, membros, ultimaAtividade }) => {
             const tipo = infoTipo(grupo.tipo);
             const nome = (id: string) => primeiroNome(membros.find((m) => m.id === id)?.nome ?? "?");
             const minhas = transferencias.filter((t) => t.deId === euId || t.paraId === euId).slice(0, 3);
             return (
-              <Link key={grupo.id} href={`/g/${grupo.id}`} className="cartao flex items-start gap-3.5 p-4 active:scale-[0.99]">
-                <Selo emoji={tipo.emoji} cor={tipo.cor} tamanho={52} />
+              <li key={grupo.id}><Link href={`/g/${grupo.id}`} className="flex items-start gap-3.5 px-4 py-4 active:bg-linha">
+                <Selo emoji={tipo.emoji} cor={tipo.cor} tamanho={46} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[17px] font-semibold">{grupo.nome}</p>
+                  <p className="titulo truncate text-[18px]">{grupo.nome}</p>
                   {minhas.length === 0 ? (
                     <p className="text-[14px] text-fosco">
                       {grupo.inicio && grupo.fim ? periodo(grupo.inicio, grupo.fim) : `${membros.filter((m) => !m.saiu).length} pessoas`}
-                      {ultimaAtividade && ` · ${haQuanto(ultimaAtividade)}`}
+                      {ultimaAtividade && `, ${haQuanto(ultimaAtividade)}`}
                     </p>
                   ) : (
                     <ul className="mt-0.5 space-y-0.5 text-[14px]">
@@ -94,16 +81,16 @@ export default async function Grupos({ searchParams }: { searchParams: Promise<{
                   )}
                 </div>
                 <Relacao valor={meuSaldo?.liquido ?? 0} moeda={grupo.moedaBase} tamanho="pequeno" rotulos={{ positivo: "te devem", negativo: "você deve", zero: "quite" }} />
-              </Link>
+              </Link></li>
             );
-          })
+          })}</ul>
         )}
       </div>
 
       {(guardados.length > 0 || arquivados) && (
         <p className="mt-6 text-center">
           <Link href={arquivados ? "/" : "/?arquivados=1"} className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-realce">
-            {arquivados ? "← Voltar aos grupos" : `Ver arquivados (${guardados.length})`}
+            {arquivados ? "Voltar aos grupos" : `Ver arquivados (${guardados.length})`}
           </Link>
         </p>
       )}

@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { Archivo } from "next/font/google";
 import { RegistrarServiceWorker } from "@/componentes/fila";
+
+/** Uma família só, a Archivo, com a largura ajustável: larga nos valores, normal no texto. */
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--fonte", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Racha", template: "%s · Racha" },
@@ -22,14 +26,14 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f6f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0f0e" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f5f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1530" },
   ],
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={archivo.variable}>
       <body className="font-texto antialiased">
         {children}
         <RegistrarServiceWorker />
