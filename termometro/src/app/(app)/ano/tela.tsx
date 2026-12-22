@@ -79,7 +79,7 @@ export function TelaDoAno() {
                   Saídas
                 </th>
                 <th scope="col" className="px-3 py-2 text-right font-semibold">
-                  Saldo
+                  Conta
                 </th>
               </tr>
             </thead>
@@ -123,8 +123,8 @@ export function TelaDoAno() {
         </Cartao>
         <p className="mt-1.5 px-1 text-[0.7812rem] text-fosco">
           {comCartao
-            ? "Em reais. Saídas: o que saiu da conta, com a fatura paga. Saldo: como o mês terminou."
-            : "Em reais. Saídas: débito/Pix mais o diário. Saldo: como o mês terminou."}
+            ? "Em reais. Saídas: o que saiu da conta, com a fatura paga. Conta: como o mês terminou."
+            : "Em reais. Saídas: débito/Pix mais o diário. Conta: como o mês terminou."}
         </p>
       </section>
 
