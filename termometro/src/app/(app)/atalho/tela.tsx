@@ -24,8 +24,7 @@ export function TelaDoAtalho() {
 
   return (
     <div className="pb-4">
-      <Sobrescrito>Automatizar</Sobrescrito>
-      <Titulo className="mt-0.5">Atalho do iPhone</Titulo>
+      <Titulo>Atalho do iPhone</Titulo>
 
       <p className="mt-2 text-[0.9375rem] leading-relaxed text-grafite">
         O problema nunca foi o app estar longe. É que quinze segundos bastam

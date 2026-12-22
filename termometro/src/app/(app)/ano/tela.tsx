@@ -5,7 +5,6 @@ import {
   Cartao,
   Dinheiro,
   Linha,
-  Sobrescrito,
   Subtitulo,
   Titulo,
 } from "@/componentes/pecas";
@@ -28,8 +27,7 @@ export function TelaDoAno() {
     <div>
       <header className="flex items-center justify-between gap-3">
         <div>
-          <Sobrescrito>O ano</Sobrescrito>
-          <Titulo className="mt-0.5">{ano}</Titulo>
+          <Titulo>{ano}</Titulo>
         </div>
         <label
           hidden={anos.length < 2}

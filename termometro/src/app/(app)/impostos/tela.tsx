@@ -50,8 +50,7 @@ export function TelaDosImpostos() {
 
   return (
     <div className="pb-4">
-      <Sobrescrito>Empresa</Sobrescrito>
-      <Titulo className="mt-0.5">Impostos</Titulo>
+      <Titulo>Impostos da empresa</Titulo>
       <p className="mt-2 text-[0.9375rem] leading-relaxed text-grafite">
         O DAS é uma porcentagem do que você faturou no <b>mês anterior</b>. Diga
         quanto costuma faturar e o app já deixa a previsão pronta; no dia 20,

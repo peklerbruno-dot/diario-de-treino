@@ -7,7 +7,6 @@ import {
   Cartao,
   Dinheiro,
   Selo,
-  Sobrescrito,
   Subtitulo,
   Titulo,
 } from "@/componentes/pecas";
@@ -53,8 +52,7 @@ export function TelaDaAgenda() {
 
   return (
     <div>
-      <Sobrescrito>Daqui para a frente</Sobrescrito>
-      <Titulo className="mt-0.5">O que vem</Titulo>
+      <Titulo>O que vem</Titulo>
 
       {meses.length === 0 ? (
         <div className="mt-4">

@@ -15,7 +15,6 @@ import {
 import { ConferirComOBanco } from "@/componentes/conferir-com-o-banco";
 import { BotaoDeSimular } from "@/componentes/simular-compra";
 import { PagarFatura } from "@/componentes/pagar-fatura";
-import { PagamentoPadrao } from "@/componentes/pagamento-padrao";
 import { PrevisaoDoDia } from "@/componentes/previsao-do-dia";
 import { useEstado } from "@/componentes/usar-loja";
 import { nomeDaCategoria } from "@/lib/categorias";
@@ -23,7 +22,6 @@ import { curta, hoje } from "@/lib/datas";
 import { aoReal, comCifrao, paraCentavos, paraOTeclado } from "@/lib/dinheiro";
 import {
   CHAVE_DO_CARTAO,
-  CHAVE_DO_PAGAMENTO_PADRAO,
   escreverCartao,
   idDaSaidaDaFatura,
   faturasDoCartao,
@@ -31,12 +29,7 @@ import {
   limiteUsado,
   type Fatura,
 } from "@/lib/fatura";
-import {
-  categoriasDe,
-  comprasNascemNoCredito,
-  lancamentosVivos,
-  loja,
-} from "@/lib/loja";
+import { categoriasDe, lancamentosVivos, loja } from "@/lib/loja";
 import type { Lancamento } from "@/lib/tipos";
 
 /**
@@ -70,8 +63,7 @@ export function TelaDaFatura() {
   if (!cartao || editandoCartao) {
     return (
       <div>
-        <Sobrescrito>Cartão de crédito</Sobrescrito>
-        <Titulo className="mt-0.5">Crédito</Titulo>
+        <Titulo>Crédito</Titulo>
         <CadastroDoCartao
           inicial={cartao}
           aoSalvar={() => setEditandoCartao(false)}
@@ -95,22 +87,20 @@ export function TelaDaFatura() {
 
   return (
     <div className="pb-4">
-      <Sobrescrito>Cartão de crédito</Sobrescrito>
-      <Titulo className="mt-0.5">Crédito</Titulo>
+      <Titulo>Crédito</Titulo>
 
-      <Cartao escuro className="mt-4 px-5 py-4">
-        <Sobrescrito escuro>Fatura aberta</Sobrescrito>
+      <Cartao className="mt-4 px-5 py-4">
+        <Sobrescrito>Fatura aberta</Sobrescrito>
         <p className="mt-1">
           <Dinheiro cents={aAberta?.totalCents ?? 0} tamanho="gigante" />
         </p>
-        <p className="mt-2 text-[0.8125rem] text-heroi-fosco">
+        <p className="mt-2 text-[0.8125rem] text-grafite">
           {aAberta ? (
             <>
-              Fecha em{" "}
-              <b className="text-heroi-tinta">{curta(aAberta.fechamento)}</b> e
-              vence em{" "}
-              <b className="text-heroi-tinta">{curta(aAberta.vencimento)}</b>.
-              Só sai da conta no vencimento.
+              Fecha em <b className="text-tinta">{curta(aAberta.fechamento)}</b>{" "}
+              e vence em{" "}
+              <b className="text-tinta">{curta(aAberta.vencimento)}</b>. Só sai
+              da conta no vencimento.
             </>
           ) : (
             "Nenhuma compra no crédito nesta fatura ainda."
@@ -126,7 +116,7 @@ export function TelaDaFatura() {
           <button
             type="button"
             onClick={() => setConferindo(true)}
-            className="mt-3 inline-flex min-h-[44px] items-center text-[0.875rem] font-medium text-heroi-tinta underline"
+            className="mt-3 inline-flex min-h-[44px] items-center text-[0.875rem] font-medium text-tinta underline"
           >
             Conferir com o banco
           </button>
@@ -237,7 +227,6 @@ export function TelaDaFatura() {
         .
       </p>
 
-      <PagamentoPadrao />
       <PrevisaoDoDia />
 
       {comprando && (
@@ -276,21 +265,18 @@ function LimiteDoCartao({
   return (
     <div className="mt-4">
       <div
-        className="h-2 w-full overflow-hidden rounded-full"
-        style={{
-          background: "color-mix(in srgb, var(--heroi-fosco) 35%, transparent)",
-        }}
+        className="h-2 w-full overflow-hidden rounded-full bg-linha"
         role="img"
         aria-label={`${pct}% do limite usado`}
       >
         <div
-          className={`h-full rounded-full ${pct >= 100 ? "bg-atencao" : "bg-heroi-tinta"}`}
+          className={`h-full rounded-full ${pct >= 100 ? "bg-atencao" : "bg-credito"}`}
           style={{ width: `${pct}%` }}
         />
       </div>
-      <p className="mt-1.5 text-[0.8125rem] text-heroi-fosco">
+      <p className="mt-1.5 text-[0.8125rem] text-grafite">
         {pct}% do limite usado ·{" "}
-        <b className={livre < 0 ? "text-atencao" : "text-heroi-tinta"}>
+        <b className={livre < 0 ? "text-atencao" : "text-tinta"}>
           {comCifrao(livre)}
         </b>{" "}
         livre
@@ -386,6 +372,7 @@ function ListaDeCompras({
   fatura: Fatura;
   aoAbrir: (l: Lancamento) => void;
 }) {
+  const categorias = categoriasDe(useEstado());
   return (
     <section className="mt-6">
       <Subtitulo className="mb-2">{titulo}</Subtitulo>
@@ -398,12 +385,14 @@ function ListaDeCompras({
             className="flex w-full items-baseline justify-between gap-3 border-b border-linha py-2.5 text-left last:border-b-0"
           >
             <span className="min-w-0 truncate text-[0.9062rem]">
-              {c.nota || "Compra no crédito"}
+              {c.nota ||
+                (c.categoria && nomeDaCategoria(categorias, c.categoria)) ||
+                "Compra no crédito"}
               <span className="ml-2 text-[0.7812rem] text-fosco">
                 {curta(c.data)}
               </span>
             </span>
-            <Dinheiro cents={c.valorCents} papel="diario" />
+            <Dinheiro cents={c.valorCents} papel="credito" />
           </button>
         ))}
       </Cartao>

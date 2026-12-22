@@ -84,7 +84,7 @@ export function Dinheiro({
   className = "",
 }: {
   cents: number;
-  papel?: "neutro" | "entrada" | "saida" | "diario" | "saldo";
+  papel?: "neutro" | "entrada" | "saida" | "diario" | "credito" | "saldo";
   tamanho?: "normal" | "grande" | "gigante";
   className?: string;
 }) {
@@ -95,11 +95,13 @@ export function Dinheiro({
         ? "text-saida"
         : papel === "diario"
           ? "text-diario"
-          : papel === "saldo"
-            ? cents < 0
-              ? "text-atencao"
-              : ""
-            : "";
+          : papel === "credito"
+            ? "text-credito"
+            : papel === "saldo"
+              ? cents < 0
+                ? "text-atencao"
+                : ""
+              : "";
 
   const corpo =
     tamanho === "gigante"
@@ -113,7 +115,7 @@ export function Dinheiro({
   const sinal =
     papel === "entrada"
       ? "+"
-      : papel === "saida" || papel === "diario"
+      : papel === "saida" || papel === "diario" || papel === "credito"
         ? "−"
         : "";
 

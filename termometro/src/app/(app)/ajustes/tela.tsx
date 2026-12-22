@@ -10,7 +10,6 @@ import {
   CampoDeValor,
   Cartao,
   Linha,
-  Sobrescrito,
   Subtitulo,
   Titulo,
 } from "@/componentes/pecas";
@@ -155,8 +154,7 @@ export function TelaDeAjustes() {
 
   return (
     <div className="pb-6">
-      <Sobrescrito>O app</Sobrescrito>
-      <Titulo className="mt-0.5">Ajustes</Titulo>
+      <Titulo>Ajustes</Titulo>
       <AbasDeAjustes aba={aba} aoTrocar={trocarAba} />
 
       {aba === "dados" && (
