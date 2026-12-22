@@ -47,8 +47,8 @@ export const viewport: Viewport = {
   // A faixa do entalhe precisa disso para o app ocupar a tela toda.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#edf2ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f1513" },
+    { media: "(prefers-color-scheme: light)", color: "#f3eff0" },
+    { media: "(prefers-color-scheme: dark)", color: "#141011" },
   ],
 };
 

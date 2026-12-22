@@ -21,18 +21,18 @@
  */
 :root {
   color-scheme: light;
-  --papel: #edf2ee;
-  --cartao: #fbfdfb;
-  --heroi: #1b2420;
+  --papel: #f3eff0;
+  --cartao: #fdfbfb;
+  --heroi: #6b1f33;
   --heroi-tinta: #ffffff;
-  --heroi-fosco: #a7b3ac;
-  --tinta: #1b2420;
-  --grafite: #4d5a53;
-  --fosco: #66736c;
-  --regua: #c9d3cc;
-  --linha: #e1e8e3;
+  --heroi-fosco: #d9b8c0;
+  --tinta: #23181b;
+  --grafite: #5a4a4f;
+  --fosco: #76666b;
+  --regua: #d8cdd0;
+  --linha: #ebe3e5;
   /* A faixa alternada da tabela do Mês. */
-  --faixa: #f3f7f4;
+  --faixa: #f8f4f5;
   /* Crédito e o dia de hoje: o azul-tinta das réguas do livro-caixa. */
   --credito: #2f4a9e;
   --hoje: #e6ecfa;
@@ -44,8 +44,8 @@
   --saldo-tinta: #ffffff;
   --atencao: #b8322a;
   /* Pouca sombra: o cartão se separa do papel pela cor e por um fio. */
-  --sombra: 0 0 0 1px rgba(27, 36, 32, 0.06), 0 1px 2px rgba(27, 36, 32, 0.04);
-  --sombra-baixa: 0 0 0 1px rgba(27, 36, 32, 0.08);
+  --sombra: 0 0 0 1px rgba(35, 24, 27, 0.06), 0 1px 2px rgba(35, 24, 27, 0.04);
+  --sombra-baixa: 0 0 0 1px rgba(35, 24, 27, 0.08);
 
   /* A escala do saldo — o degradê da planilha. Cinco degraus por braço: forte é
      longe do zero, pálido é perto. Todo degrau foi medido com a tinta por cima:
@@ -66,19 +66,19 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --papel: #0f1513;
-    --cartao: #17201c;
+    --papel: #141011;
+    --cartao: #1e181a;
     /* Mais claro que o cartão: com o preto de antes, o cartão escuro e os botões
        ligados sumiam no fundo. */
-    --heroi: #2c3a33;
+    --heroi: #7d2a40;
     --heroi-tinta: #ffffff;
-    --heroi-fosco: #9fb0a6;
-    --tinta: #eef3ef;
-    --grafite: #b4c2ba;
-    --fosco: #879a8f;
-    --regua: #33423a;
-    --linha: #25312b;
-    --faixa: #131b18;
+    --heroi-fosco: #c9a3ad;
+    --tinta: #f4eef0;
+    --grafite: #c4b6ba;
+    --fosco: #9a898e;
+    --regua: #3d3236;
+    --linha: #2e2629;
+    --faixa: #191416;
     --credito: #8aa2ee;
     --hoje: #1b2540;
     --entrada: #4fc488;
