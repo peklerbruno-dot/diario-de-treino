@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Aviso, Sobrescrito, Titulo } from "@/componentes/pecas";
+import { Aviso, Titulo } from "@/componentes/pecas";
 import { ParaCopiar, Palavra, Passo, useEndereco } from "../atalho/tela";
 
 /**
@@ -18,8 +18,7 @@ export function TelaDoApplePay() {
 
   return (
     <div className="pb-4">
-      <Sobrescrito>Automatizar</Sobrescrito>
-      <Titulo className="mt-0.5">Apple Pay</Titulo>
+      <Titulo>Apple Pay</Titulo>
 
       <p className="mt-2 text-[0.9375rem] leading-relaxed text-grafite">
         Pagou com o Apple Pay, o valor entra sozinho no Diário, com o nome da

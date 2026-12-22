@@ -96,8 +96,12 @@ export function useConferirVersao(): Conferencia {
 async function renovarGuardado() {
   try {
     const caminho = window.location.pathname;
-    const resposta = await fetch(caminho, { cache: "no-store", credentials: "same-origin" });
-    if (!resposta.ok || resposta.redirected || resposta.type !== "basic") return;
+    const resposta = await fetch(caminho, {
+      cache: "no-store",
+      credentials: "same-origin",
+    });
+    if (!resposta.ok || resposta.redirected || resposta.type !== "basic")
+      return;
     const cache = await caches.open(CACHE_DO_SW);
     await cache.put(caminho, resposta);
   } catch {

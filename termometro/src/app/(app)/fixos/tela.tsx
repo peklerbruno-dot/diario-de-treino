@@ -10,7 +10,6 @@ import {
   Cartao,
   Dinheiro,
   Folha,
-  Sobrescrito,
   Titulo,
 } from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
@@ -78,8 +77,7 @@ export function TelaDosFixos() {
     <div>
       <header className="flex items-center justify-between gap-3">
         <div>
-          <Sobrescrito>Todo mês</Sobrescrito>
-          <Titulo className="mt-0.5">Fixos</Titulo>
+          <Titulo>Fixos</Titulo>
         </div>
         <Botao onClick={() => setEditando("novo")}>Novo</Botao>
       </header>

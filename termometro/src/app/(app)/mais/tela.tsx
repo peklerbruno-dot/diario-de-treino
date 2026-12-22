@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Cartao, Sobrescrito, Titulo } from "@/componentes/pecas";
+import { Cartao, Titulo } from "@/componentes/pecas";
 import {
   IconeAgenda,
   IconeAjustes,
   IconeAno,
   IconeBusca,
   IconeFixos,
+  IconeImpostos,
 } from "@/componentes/icones";
 
 /**
@@ -24,68 +25,67 @@ const DESTINOS = [
     href: "/buscar",
     Icone: IconeBusca,
     titulo: "Buscar",
-    descricao: "Quando foi a última vez que paguei o seguro?",
+    descricao: "Achar um lançamento antigo.",
   },
   {
     href: "/ano",
     Icone: IconeAno,
     titulo: "Ano",
-    descricao: "Os doze meses em números, e como o ano fecha.",
+    descricao: "Os doze meses e como o ano fecha.",
   },
   {
     href: "/agenda",
     Icone: IconeAgenda,
     titulo: "O que vem",
-    descricao: "Tudo o que está marcado daqui para a frente, mês a mês.",
+    descricao: "O que já está marcado para a frente.",
   },
   {
     href: "/impostos",
-    Icone: IconeFixos,
+    Icone: IconeImpostos,
     titulo: "Impostos da empresa",
-    descricao: "DAS, DARF e taxa anual: a previsão e o faturamento do mês.",
+    descricao: "DAS, DARF e taxa anual.",
   },
   {
     href: "/fixos",
     Icone: IconeFixos,
     titulo: "Fixos",
-    descricao: "O que se repete todo mês, e a previsão que nasce daí.",
+    descricao: "O que se repete todo mês.",
   },
   {
     href: "/ajustes",
     Icone: IconeAjustes,
     titulo: "Ajustes",
-    descricao: "Categorias, saldo de abertura, backup, atalho do iPhone.",
+    descricao: "Categorias, cartão, backup, atalho.",
   },
 ];
 
 export function TelaDoMais() {
   return (
     <div>
-      <Sobrescrito>O resto</Sobrescrito>
-      <Titulo className="mt-0.5">Mais</Titulo>
+      <Titulo>Mais</Titulo>
 
-      <div className="mt-4 space-y-2 lg:grid lg:grid-cols-3 lg:gap-4 lg:space-y-0">
+      <Cartao className="mt-4 px-4 py-1">
         {DESTINOS.map(({ href, Icone, titulo, descricao }) => (
-          <Link key={href} href={href} className="block">
-            <Cartao className="flex h-full items-center gap-3.5 px-4 py-4 lg:flex-col lg:items-start lg:gap-2">
-              <span className="text-grafite">
-                <Icone />
+          <Link
+            key={href}
+            href={href}
+            className="flex min-h-[56px] items-center gap-3.5 border-b border-linha py-3 last:border-b-0"
+          >
+            <span className="text-grafite">
+              <Icone />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[1rem] font-semibold">{titulo}</span>
+              <span className="block truncate text-[0.8125rem] text-fosco">
+                {descricao}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-titulo text-[1.0625rem] font-semibold tracking-tight">
-                  {titulo}
-                </span>
-                <span className="mt-0.5 block text-[0.8438rem] leading-snug text-grafite">
-                  {descricao}
-                </span>
-              </span>
-              <span aria-hidden className="shrink-0 text-[1.125rem] text-fosco">
-                ›
-              </span>
-            </Cartao>
+            </span>
+            <span aria-hidden className="shrink-0 text-[1.125rem] text-fosco">
+              ›
+            </span>
           </Link>
         ))}
-      </div>
+      </Cartao>
     </div>
   );
 }

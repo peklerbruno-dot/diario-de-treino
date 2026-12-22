@@ -112,8 +112,7 @@ export function TelaDeRecomecar() {
   if (feito) {
     return (
       <div>
-        <Sobrescrito>Recomeçar</Sobrescrito>
-        <Titulo className="mt-0.5">Pronto</Titulo>
+        <Titulo>Pronto</Titulo>
         <Cartao className="mt-4 px-4 py-4">
           <p className="text-[0.9375rem] leading-relaxed text-grafite">
             Os lançamentos e fixos foram apagados e o app recomeçou do saldo que
@@ -136,8 +135,7 @@ export function TelaDeRecomecar() {
 
   return (
     <div className="pb-4">
-      <Sobrescrito>Ajustes</Sobrescrito>
-      <Titulo className="mt-0.5">Recomeçar do zero</Titulo>
+      <Titulo>Recomeçar do zero</Titulo>
       <p className="mt-2 text-[0.9062rem] leading-relaxed text-grafite">
         Primeiro o app guarda o que tem num PDF e num backup. Depois apaga tudo
         e recomeça do saldo e da fatura que você informar.

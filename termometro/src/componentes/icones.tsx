@@ -45,6 +45,14 @@ export const IconeFixos = () => (
   </Traco>
 );
 
+/** Impostos: uma guia de papel com a borda de baixo picotada. */
+export const IconeImpostos = () => (
+  <Traco>
+    <path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z" />
+    <path d="M9 8h6M9 12h6" />
+  </Traco>
+);
+
 export const IconeAjustes = () => (
   <Traco>
     <circle cx="12" cy="12" r="3.2" />

@@ -2,13 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import {
-  Aviso,
-  Cartao,
-  Sobrescrito,
-  Subtitulo,
-  Titulo,
-} from "@/componentes/pecas";
+import { Aviso, Cartao, Subtitulo, Titulo } from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
 import { categoriasDoTipo } from "@/lib/categorias";
 import {
@@ -53,8 +47,7 @@ export function TelaDeClassificar() {
 
   return (
     <div>
-      <Sobrescrito>O que veio da planilha</Sobrescrito>
-      <Titulo className="mt-0.5">Classificar</Titulo>
+      <Titulo>Classificar</Titulo>
 
       {grupos.length === 0 ? (
         <div className="mt-4">

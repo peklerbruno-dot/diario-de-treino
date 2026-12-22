@@ -2,13 +2,7 @@
 
 import { useState } from "react";
 import { FolhaDeLancamento } from "@/componentes/folha-de-lancamento";
-import {
-  Cartao,
-  Dinheiro,
-  Selo,
-  Sobrescrito,
-  Titulo,
-} from "@/componentes/pecas";
+import { Cartao, Dinheiro, Selo, Titulo } from "@/componentes/pecas";
 import { useEstado } from "@/componentes/usar-loja";
 import { buscarLancamentos } from "@/lib/busca";
 import { nomeDaCategoria } from "@/lib/categorias";
@@ -37,8 +31,7 @@ export function TelaDeBusca() {
 
   return (
     <div>
-      <Sobrescrito>Procurar</Sobrescrito>
-      <Titulo className="mt-0.5">Buscar</Titulo>
+      <Titulo>Buscar</Titulo>
 
       <input
         type="search"

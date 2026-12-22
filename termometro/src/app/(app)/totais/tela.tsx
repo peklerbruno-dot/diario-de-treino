@@ -64,6 +64,17 @@ export function TelaDosTotais() {
     totaisAnteriores.categorias.map((c) => [c.id, c.centavos]),
   );
   const rotuloAnterior = mes === null ? String(ano - 1) : "mês passado";
+  // Com o cartão, a coluna Diário é a do Crédito, como no Mês.
+  const nomeDo = (t: Tipo) =>
+    comCartao && t === "DIARIO" ? "Crédito" : NOME_DO_TIPO[t];
+  const unidade = (n: number) =>
+    tipo === "ENTRADA"
+      ? n === 1
+        ? "1 entrada"
+        : `${n} entradas`
+      : n === 1
+        ? "1 compra"
+        : `${n} compras`;
 
   function andar(passos: number) {
     if (mes === null) {
@@ -77,8 +88,7 @@ export function TelaDosTotais() {
 
   return (
     <div>
-      <Sobrescrito>Para onde foi</Sobrescrito>
-      <Titulo className="mt-0.5">Totais</Titulo>
+      <Titulo>Totais</Titulo>
 
       <div className="lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-8">
         <div className="lg:sticky lg:top-8">
@@ -115,14 +125,14 @@ export function TelaDosTotais() {
                     : "bg-cartao text-tinta"
                 }`}
               >
-                {NOME_DO_TIPO[t]}
+                {nomeDo(t)}
               </button>
             ))}
           </div>
 
           <Cartao className="mt-3 px-5 py-4">
             <Sobrescrito>
-              {NOME_DO_TIPO[tipo]}{" "}
+              {nomeDo(tipo)}{" "}
               {mes === null ? `em ${ano}` : `em ${nomeDoMes(mes)}`}
             </Sobrescrito>
             <p className="tabular mt-1 text-[2rem] font-bold leading-none tracking-tight">
@@ -136,7 +146,7 @@ export function TelaDosTotais() {
             {comCartao && tipo === "SAIDA" && (
               <p className="mt-2 text-[0.7812rem] leading-snug text-fosco">
                 O pagamento da fatura não entra aqui: as compras do cartão já
-                estão no Diário.
+                estão no Crédito.
               </p>
             )}
             {comCartao && tipo === "DIARIO" && (
@@ -178,19 +188,20 @@ export function TelaDosTotais() {
                       </span>
                     </div>
                     <div className="mt-1.5 flex items-center gap-2">
-                      <Barra parte={c.parte} />
-                      <span className="tabular w-[62px] shrink-0 text-right text-[0.75rem] text-fosco">
-                        {Math.round(c.parte * 100)}% · {c.quantos}
+                      <Barra
+                        parte={c.parte}
+                        tipo={tipo}
+                        comCartao={comCartao}
+                      />
+                      <span className="tabular shrink-0 text-right text-[0.75rem] text-fosco">
+                        {Math.round(c.parte * 100)}% · {unidade(c.quantos)}
                       </span>
                     </div>
                   </div>
                 ))}
               </Cartao>
               <p className="mt-2 px-1 text-[0.7812rem] leading-snug text-fosco">
-                A porcentagem é sobre o que tem categoria nesta coluna no
-                período, e o número ao lado é quantos lançamentos entraram na
-                linha. Previsto conta junto: um mês pela metade respondido só
-                pelo confirmado não responde nada.
+                % do total com categoria no período, previsto incluído.
               </p>
             </section>
           )}
@@ -202,14 +213,30 @@ export function TelaDosTotais() {
 
 /**
  * A barra é o desenho da mesma fatia que o número ao lado já diz — serve para
- * comparar as linhas de relance, não para ser lida sozinha. Por isso não tem
- * cor própria: cor aqui sugeriria um sentido que a categoria não tem.
+ * comparar as linhas de relance. Leva a cor da coluna, a mesma do Mês: verde
+ * na Entrada, vermelho no Débito/Pix, azul no Crédito.
  */
-function Barra({ parte }: { parte: number }) {
+function Barra({
+  parte,
+  tipo,
+  comCartao,
+}: {
+  parte: number;
+  tipo: Tipo;
+  comCartao: boolean;
+}) {
   return (
     <span className="block h-[6px] flex-1 overflow-hidden rounded-full bg-papel">
       <span
-        className="block h-full rounded-full bg-grafite"
+        className={`block h-full rounded-full ${
+          tipo === "ENTRADA"
+            ? "bg-entrada"
+            : tipo === "SAIDA"
+              ? "bg-saida"
+              : comCartao
+                ? "bg-credito"
+                : "bg-diario"
+        }`}
         style={{ width: `${Math.max(parte * 100, parte > 0 ? 2 : 0)}%` }}
       />
     </span>
