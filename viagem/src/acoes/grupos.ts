@@ -15,6 +15,7 @@ import { comoDespesa, lerSplitwise } from "@/lib/planilha";
 import { saldos } from "@/lib/contas";
 import { headers } from "next/headers";
 import { gerarTroca } from "@/lib/troca-de-senha";
+import { juntarMembros as juntarMembrosNoBanco } from "@/lib/juntar";
 import { origemDe } from "@/lib/google";
 
 const texto = (d: FormData, campo: string) => String(d.get(campo) ?? "").trim();
@@ -379,4 +380,30 @@ export async function gerarLinkDeSenha(grupoId: string, membroId: string): Promi
   const token = await gerarTroca(m.pessoaId, eu.pessoaId);
   const h = await headers();
   return { link: `${origemDe(h)}/nova-senha/${token}` };
+}
+
+/**
+ * "É a mesma pessoa que…": junta um membro sem conta em outro membro do
+ * grupo. Só quem administra.
+ */
+export async function juntarPessoas(grupoId: string, deId: string, paraId: string): Promise<{ erro?: string; ok?: boolean }> {
+  const { eu } = await exigirAdmin(grupoId);
+  if (!deId || !paraId || deId === paraId) return { erro: "Escolha outra pessoa." };
+  const [de, para] = await Promise.all([
+    bd.membro.findFirst({ where: { id: deId, grupoId, saiuEm: null } }),
+    bd.membro.findFirst({ where: { id: paraId, grupoId, saiuEm: null } }),
+  ]);
+  if (!de || !para) return { erro: "Essa pessoa não está mais no grupo." };
+  if (de.pessoaId) return { erro: "Só dá para juntar quem ainda não tem conta." };
+  await juntarMembrosNoBanco(grupoId, de.id, para.id);
+  await registrar({
+    grupoId,
+    autorId: eu.id,
+    tipo: "entrou",
+    texto: `${primeiroNome(eu.nome)} juntou “${de.nome}” com ${para.nome}: era a mesma pessoa`,
+    envolvidos: [para.id],
+  });
+  revalidatePath(`/g/${grupoId}`, "layout");
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

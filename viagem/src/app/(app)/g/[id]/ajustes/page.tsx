@@ -13,6 +13,7 @@ import { Aviso, Avatar, Cabecalho, Pagina, Secao } from "@/componentes/pecas";
 import { Compartilhar, Copiar } from "@/componentes/copiar";
 import { FormularioDeGrupo } from "@/componentes/formulario-grupo";
 import { LinkDeSenha } from "@/componentes/link-de-senha";
+import { Juntar } from "@/componentes/juntar";
 import { ApagarGrupo, FormularioDeCambio, ImportarSplitwise, SairOuRemover } from "@/componentes/ajustes-grupo";
 
 export const metadata = { title: "Ajustes do grupo" };
@@ -98,6 +99,9 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
                           </form>
                         )}
                       </>
+                    )}
+                    {eu.admin && !m.pessoaId && !dupla && (
+                      <Juntar grupoId={id} membroId={m.id} nome={m.nome} outros={ativos.filter((o) => o.id !== m.id).map((o) => ({ id: o.id, nome: o.id === eu.id ? `${o.nome} (você)` : o.nome }))} />
                     )}
                     {!dupla && (m.id === eu.id || eu.admin) && (
                       <SairOuRemover grupoId={id} membroId={m.id} rotulo={m.id === eu.id ? "Sair do grupo" : `Tirar ${primeiroNome(m.nome)}`} />
