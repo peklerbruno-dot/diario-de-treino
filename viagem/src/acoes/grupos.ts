@@ -13,6 +13,9 @@ import { corDoMembro, primeiroNome, TIPOS_DE_GRUPO } from "@/lib/cores";
 import { registrar } from "@/lib/atividade";
 import { comoDespesa, lerSplitwise } from "@/lib/planilha";
 import { saldos } from "@/lib/contas";
+import { headers } from "next/headers";
+import { gerarTroca } from "@/lib/troca-de-senha";
+import { origemDe } from "@/lib/google";
 
 const texto = (d: FormData, campo: string) => String(d.get(campo) ?? "").trim();
 const TIPOS = TIPOS_DE_GRUPO.map((t) => t.valor) as string[];
@@ -359,4 +362,21 @@ export async function importarSplitwise(_: RespostaDaImportacao | null, dados: F
   });
   revalidatePath(`/g/${grupoId}`, "layout");
   return { resumo };
+}
+
+export type RespostaDoLink = { erro?: string; link?: string };
+
+/**
+ * Gerar o link de nova senha de alguém do grupo. Só quem administra, e só
+ * para quem tem conta. O link volta para a tela, que oferece copiar ou mandar
+ * pelo WhatsApp.
+ */
+export async function gerarLinkDeSenha(grupoId: string, membroId: string): Promise<RespostaDoLink> {
+  const { eu } = await exigirAdmin(grupoId);
+  const m = await bd.membro.findFirst({ where: { id: membroId, grupoId, saiuEm: null, pessoaId: { not: null } } });
+  if (!m?.pessoaId) return { erro: "Essa pessoa ainda não tem conta — ela entra pelo convite." };
+  if (m.id === eu.id) return { erro: "Para trocar a sua senha, use a aba Conta." };
+  const token = await gerarTroca(m.pessoaId, eu.pessoaId);
+  const h = await headers();
+  return { link: `${origemDe(h)}/nova-senha/${token}` };
 }

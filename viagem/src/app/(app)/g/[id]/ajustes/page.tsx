@@ -12,6 +12,7 @@ import { pararRecorrencia } from "@/acoes/despesas";
 import { Aviso, Avatar, Cabecalho, Pagina, Secao } from "@/componentes/pecas";
 import { Compartilhar, Copiar } from "@/componentes/copiar";
 import { FormularioDeGrupo } from "@/componentes/formulario-grupo";
+import { LinkDeSenha } from "@/componentes/link-de-senha";
 import { ApagarGrupo, FormularioDeCambio, ImportarSplitwise, SairOuRemover } from "@/componentes/ajustes-grupo";
 
 export const metadata = { title: "Ajustes do grupo" };
@@ -54,7 +55,8 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
         </Secao>
       )}
 
-      <Secao titulo={`Pessoas · ${ativos.length}`}>
+      <div id="pessoas" className="scroll-mt-4" />
+      <Secao titulo={`Pessoas (${ativos.length})`}>
         <ul className="cartao divide-y divide-linha">
           {ativos.map((m) => (
             <li key={m.id} className="px-4 py-3">
@@ -82,6 +84,7 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
                   <div className="flex flex-wrap gap-x-4">
                     {eu.admin && m.id !== eu.id && m.pessoaId && (
                       <>
+                        <LinkDeSenha grupoId={id} membroId={m.id} nome={primeiroNome(m.nome)} />
                         <form action={alternarAdmin}>
                           <input type="hidden" name="grupoId" value={id} />
                           <input type="hidden" name="membroId" value={m.id} />

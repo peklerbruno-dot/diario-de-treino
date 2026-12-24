@@ -57,11 +57,33 @@ model Pessoa {
   /// Até quando a pessoa já viu a aba Atividade — o resto conta como novo.
   atividadeVistaEm DateTime?
 
+  /// Quando a pessoa pediu ajuda com a senha pela última vez (para não
+  /// encher o celular dos admins com pedidos repetidos).
+  senhaPedidaEm DateTime?
+
   criadoEm     DateTime  @default(now())
   ultimoAcesso DateTime?
 
   membros    Membro[]
   inscricoes InscricaoPush[]
+  trocas     TrocaDeSenha[]
+}
+
+/// Um link de nova senha. O app não manda e-mail: quem administra um grupo
+/// da pessoa gera o link e manda pelo WhatsApp. Guarda-se só o hash — o link
+/// vale tanto quanto a senha que ele cria. Vale 48 h e uma vez só.
+model TrocaDeSenha {
+  id          String    @id
+  pessoaId    String
+  tokenHash   String    @unique
+  expiraEm    DateTime
+  usadoEm     DateTime?
+  criadoPorId String?
+  criadoEm    DateTime  @default(now())
+
+  pessoa Pessoa @relation(fields: [pessoaId], references: [id], onDelete: Cascade)
+
+  @@index([pessoaId])
 }
 
 /// Um grupo: a viagem, a casa, o casal. `dupla` é o grupo escondido que nasce
