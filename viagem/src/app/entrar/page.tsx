@@ -33,7 +33,8 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
       <p className="mt-5 text-center text-[15px] text-fosco">
         Primeira vez?{" "}
         <Link href={`/criar-conta${volta ? `?volta=${encodeURIComponent(volta)}` : ""}`} className="font-semibold text-realce">Crie sua conta</Link>
-        {google && <><br /><span className="text-[13px]">Esqueceu a senha? Entre com o Google usando o mesmo e-mail.</span></>}
+        <br />
+        <Link href="/esqueci" className="inline-flex min-h-[44px] items-center font-semibold text-realce">Esqueci a senha</Link>
       </p>
     </Porta>
   );

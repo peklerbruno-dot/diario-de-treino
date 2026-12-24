@@ -9,6 +9,8 @@ export function middleware(pedido: NextRequest) {
   const publica =
     pathname === "/entrar" ||
     pathname === "/criar-conta" ||
+    pathname === "/esqueci" ||
+    pathname.startsWith("/nova-senha/") ||
     pathname.startsWith("/convite/") ||
     pathname.startsWith("/api/auth/") ||
     pathname.startsWith("/_next");

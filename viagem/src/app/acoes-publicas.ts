@@ -8,6 +8,8 @@ import { abrirSessao, destinoSeguro, pessoaAtual } from "@/lib/auth";
 import { valoresDigitados, type ComValores } from "@/lib/formulario";
 import { corDoMembro, primeiroNome } from "@/lib/cores";
 import { registrar } from "@/lib/atividade";
+import { avisarPessoas } from "@/lib/avisos";
+import { trocaValida, usarTroca } from "@/lib/troca-de-senha";
 
 /**
  * As ações de quem ainda não entrou: entrar, criar conta, aceitar convite.
@@ -106,4 +108,50 @@ export async function aceitarConvite(_: ComValores, dados: FormData): Promise<Co
     aviso: { titulo: `👋 ${grupo.nome}`, url: `/g/${grupo.id}`, corpo: `${primeiroNome(pessoa.nome)} entrou no grupo.` },
   });
   redirect(`/g/${grupo.id}`);
+}
+
+/**
+ * "Esqueci a senha": avisa no celular quem administra um grupo da pessoa,
+ * para gerar o link. A resposta é sempre a mesma, exista o e-mail ou não —
+ * a tela não serve para descobrir quem tem conta aqui.
+ */
+export async function pedirNovaSenha(_: ComValores, dados: FormData): Promise<ComValores> {
+  const email = normalizarEmail(texto(dados, "email"));
+  if (!pareceEmail(email)) return { erro: "Escreva o e-mail da sua conta.", valores: { email } };
+  const pessoa = await bd.pessoa.findUnique({ where: { email } });
+  const recente = pessoa?.senhaPedidaEm && Date.now() - pessoa.senhaPedidaEm.getTime() < 10 * 60_000;
+  if (pessoa && !recente) {
+    await bd.pessoa.update({ where: { id: pessoa.id }, data: { senhaPedidaEm: new Date() } });
+    const meus = await bd.membro.findMany({ where: { pessoaId: pessoa.id, saiuEm: null }, select: { id: true, grupoId: true } });
+    const admins = await bd.membro.findMany({
+      where: { grupoId: { in: meus.map((m) => m.grupoId) }, admin: true, saiuEm: null, pessoaId: { not: null, notIn: [pessoa.id] } },
+      select: { pessoaId: true, grupoId: true },
+    });
+    const porAdmin = new Map<string, string>();
+    for (const a of admins) if (!porAdmin.has(a.pessoaId!)) porAdmin.set(a.pessoaId!, a.grupoId);
+    await Promise.allSettled(
+      [...porAdmin.entries()].map(([adminId, grupoId]) =>
+        avisarPessoas([adminId], {
+          titulo: "🔑 Pedido de nova senha",
+          corpo: `${primeiroNome(pessoa.nome)} esqueceu a senha. Toque para gerar o link e mandar pelo WhatsApp.`,
+          url: `/g/${grupoId}/ajustes#pessoas`,
+        }),
+      ),
+    );
+  }
+  return { valores: { ok: "1", email } };
+}
+
+/** Criar a senha nova pelo link. Entra direto depois. */
+export async function definirNovaSenha(_: ComValores, dados: FormData): Promise<ComValores> {
+  const troca = await trocaValida(texto(dados, "token"));
+  if (!troca) return { erro: "Esse link não vale mais. Peça um novo a quem administra o seu grupo." };
+  const senha = texto(dados, "senha");
+  const fraca = senhaFraca(senha);
+  if (fraca) return { erro: fraca };
+  if (senha !== texto(dados, "repetida")) return { erro: "As duas senhas não estão iguais." };
+  if (!(await usarTroca(troca.id))) return { erro: "Esse link acabou de ser usado. Peça um novo." };
+  await bd.pessoa.update({ where: { id: troca.pessoaId }, data: { senha: await guardarSenha(senha), senhaPedidaEm: null } });
+  await abrirSessao(troca.pessoaId);
+  redirect("/?senha=nova");
 }
