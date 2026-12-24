@@ -10,6 +10,7 @@ import { origemDe } from "@/lib/google";
 import { alternarSimplificar } from "@/acoes/grupos";
 import { apagarAcerto } from "@/acoes/acertos";
 import { Avatar, Cabecalho, Pagina, Relacao, Secao } from "@/componentes/pecas";
+import { PorQue } from "@/componentes/por-que";
 import { Lembrar } from "@/componentes/lembrar";
 
 export const metadata = { title: "Saldos" };
@@ -40,9 +41,11 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
                 <Avatar nome={x?.nome ?? "?"} cor={x?.cor ?? "#999"} foto={x?.foto} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{nome(s.membroId)}</span>
-                  <span className="numero block text-[13px] text-fosco">pagou {formatar(s.pagou, base)} · consumiu {formatar(s.consumiu, base)}</span>
+                  <span className="numero block text-[13px] text-fosco"><span className="block whitespace-nowrap">pagou {formatar(s.pagou, base)}</span>
+                    <span className="block whitespace-nowrap">consumiu {formatar(s.consumiu, base)}</span>
+                  </span>
                 </span>
-                <Relacao valor={s.liquido} moeda={base} rotulos={{ positivo: "recebe", negativo: "deve", zero: "quite" }} />
+                <Relacao valor={s.liquido} moeda={base} rotulos={{ positivo: "recebe do grupo", negativo: "deve ao grupo", zero: "quite" }} />
               </div>
             );
           })}
@@ -100,6 +103,7 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
                       <Link href={`/g/${id}/acertar?de=${t.deId}&para=${t.paraId}&valor=${t.valor}`} className="text-[14px] font-semibold text-realce">Registrar acerto</Link>
                     )}
                   </div>
+                  <PorQue contas={c} transferencia={t} simplificado={grupo.simplificar} euId={eu.id} moeda={base} />
                 </li>
               );
             })}
@@ -107,7 +111,9 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
         )}
         <p className="mt-2 px-1 text-[13px] text-fosco">
           {grupo.simplificar
-            ? "Simplificado: o menor número de transferências que zera todo mundo."
+            ? c.transferencias.length < c.pares.length
+              ? `Simplificado: ${c.transferencias.length} Pix em vez de ${c.pares.length}. Cada um paga e recebe o mesmo total. Só muda para quem vai o Pix.`
+              : "Simplificado: poucas transferências para zerar todo mundo."
             : "Sem simplificar: cada dívida como ela nasceu, compensando as de mão dupla."}
         </p>
       </Secao>

@@ -59,13 +59,17 @@ export async function contasDoGrupo(grupoId: string, simplificado: boolean) {
     paraSaldo,
     pagamentos,
   );
-  const transferencias = simplificado ? simplificar(lista) : dividasPorPar(paraSaldo, pagamentos);
+  const pares = dividasPorPar(paraSaldo, pagamentos);
+  const transferencias = simplificado ? simplificar(lista) : pares;
   return {
     membros,
     despesas: despesas.map((d, i) => ({ ...d, efeitos: efeitos(paraSaldo[i]), naBase: naBase(paraSaldo[i]).total })),
     pagamentos,
     saldos: lista,
     transferencias,
+    /** As dívidas como nasceram, sem simplificar — é o que explica as de cima. */
+    pares,
+    paraSaldo,
     total: paraSaldo.reduce((a, d) => a + naBase(d).total, 0),
   };
 }

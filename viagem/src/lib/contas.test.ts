@@ -5,6 +5,7 @@ import {
   dividasPorPar,
   dividir,
   naBase,
+  origensDoPar,
   repartir,
   saldos,
   simplificar,
@@ -220,5 +221,32 @@ describe("dinheiro", () => {
   it("escreve com a vírgula", () => {
     expect(formatar(123456, "BRL")).toBe("R$ 1.234,56");
     expect(formatar(-500, "MXN")).toBe("−MX$ 5,00");
+  });
+});
+
+describe("origensDoPar", () => {
+  const e = (membroId: string, valor: number) => ({ membroId, valor });
+  const despesas = [
+    { valor: 211271, cambio: 1, pagadores: [e("rafa", 184862), e("amanda", 26409)], partes: ["rafa", "amanda", "lota", "bp", "ju"].map((m, i) => e(m, i ? 42254 : 42255)) },
+    { valor: 87029, cambio: 0.29, pagadores: [e("max", 87029)], partes: ["rafa", "amanda", "lota"].map((m, i) => e(m, i ? 29010 : 29009)) },
+    { valor: 9000, cambio: 1, pagadores: [e("lota", 9000)], partes: [e("rafa", 4500), e("lota", 4500)] },
+  ];
+  const pagamentos = [{ deId: "lota", paraId: "max", valor: 1000 }, { deId: "ju", paraId: "rafa", valor: 50000 }];
+  const pares = dividasPorPar(despesas, pagamentos);
+
+  it("soma exatamente a dívida de cada par", () => {
+    expect(pares.length).toBeGreaterThan(4);
+    for (const p of pares) {
+      const soma = origensDoPar(p.deId, p.paraId, despesas, pagamentos).reduce((a, o) => a + o.valor, 0);
+      expect(soma).toBe(p.valor);
+    }
+  });
+
+  it("o que cada um deve menos o que lhe devem é o saldo no grupo", () => {
+    for (const s of saldos([], despesas, pagamentos)) {
+      const recebe = pares.filter((p) => p.paraId === s.membroId).reduce((a, p) => a + p.valor, 0);
+      const deve = pares.filter((p) => p.deId === s.membroId).reduce((a, p) => a + p.valor, 0);
+      expect(recebe - deve).toBe(s.liquido);
+    }
   });
 });
