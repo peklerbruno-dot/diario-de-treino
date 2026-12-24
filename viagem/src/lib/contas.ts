@@ -238,9 +238,17 @@ export function dividasPorPar(
 
   for (const d of despesas) {
     const b = naBase(d);
+    // Reparte pelo que ainda falta cobrir de cada pagador: assim, com vários
+    // pagadores, os centavos fecham dos dois lados — cada um deve exatamente a
+    // sua parte e cada pagador recebe exatamente o que pagou.
+    const falta = b.pagadores.map((p) => p.valor);
     for (const parte of b.partes) {
-      const fatias = repartir(parte.valor, b.pagadores.map((p) => p.valor));
-      b.pagadores.forEach((p, i) => somar(parte.membroId, p.membroId, fatias[i]));
+      if (parte.valor === 0) continue;
+      const fatias = repartir(parte.valor, falta);
+      b.pagadores.forEach((p, i) => {
+        falta[i] -= fatias[i];
+        somar(parte.membroId, p.membroId, fatias[i]);
+      });
     }
   }
   for (const p of pagamentos) somar(p.paraId, p.deId, p.valor);
@@ -252,6 +260,35 @@ export function dividasPorPar(
     else if (v < 0) saida.push({ deId: b, paraId: a, valor: -v });
   }
   return saida.sort((x, y) => y.valor - x.valor);
+}
+
+/** Um pedaço da dívida entre dois: a despesa (ou o acerto) de onde ele veio. */
+export type Origem = { tipo: "despesa" | "acerto"; indice: number; valor: number };
+
+/**
+ * De onde vem a dívida de `deId` com `paraId`: cada despesa e cada acerto
+ * entre os dois, com sinal (positivo aumenta a dívida, negativo abate).
+ * Usa a mesma conta de `dividasPorPar`, então a soma é exatamente o que ela dá.
+ */
+export function origensDoPar(
+  deId: string,
+  paraId: string,
+  despesas: DespesaParaSaldo[],
+  pagamentos: PagamentoParaSaldo[],
+): Origem[] {
+  const saida: Origem[] = [];
+  despesas.forEach((d, indice) => {
+    const valor = dividasPorPar([d], []).reduce(
+      (a, t) => a + (t.deId === deId && t.paraId === paraId ? t.valor : t.deId === paraId && t.paraId === deId ? -t.valor : 0),
+      0,
+    );
+    if (valor !== 0) saida.push({ tipo: "despesa", indice, valor });
+  });
+  pagamentos.forEach((p, indice) => {
+    if (p.deId === deId && p.paraId === paraId) saida.push({ tipo: "acerto", indice, valor: -p.valor });
+    else if (p.deId === paraId && p.paraId === deId) saida.push({ tipo: "acerto", indice, valor: p.valor });
+  });
+  return saida;
 }
 
 /**
