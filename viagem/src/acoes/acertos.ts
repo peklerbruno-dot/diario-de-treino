@@ -10,6 +10,7 @@ import { ehData, hoje } from "@/lib/datas";
 import { formatar, lerValor } from "@/lib/dinheiro";
 import { registrar } from "@/lib/atividade";
 import { primeiroNome } from "@/lib/cores";
+import { naBase, pagamentoDisfarcado } from "@/lib/contas";
 
 const texto = (d: FormData, campo: string) => String(d.get(campo) ?? "").trim();
 const METODOS = ["pix", "dinheiro", "cartao", "outro"];
@@ -55,6 +56,47 @@ export async function registrarAcerto(_: ComValores, dados: FormData): Promise<C
   revalidatePath(`/g/${grupoId}`, "layout");
   revalidatePath("/", "layout");
   redirect(`/g/${grupoId}?acerto=1`);
+}
+
+/**
+ * Uma despesa que na verdade era alguém pagando uma dívida vira um acerto. Os
+ * saldos não mudam: só sai da lista de gastos e dos gráficos.
+ */
+export async function virarAcerto(dados: FormData): Promise<void> {
+  const grupoId = texto(dados, "grupoId");
+  const { eu, grupo } = await exigirMembro(grupoId);
+  const d = await bd.despesa.findFirst({
+    where: { id: texto(dados, "despesaId"), grupoId, apagadoEm: null, recorrenciaId: null },
+    include: { pagadores: true, partes: true },
+  });
+  const par = d && pagamentoDisfarcado(d);
+  if (!d || !par) redirect(`/g/${grupoId}`);
+  const pessoas = await bd.membro.findMany({ where: { grupoId, id: { in: [par.deId, par.paraId] } }, select: { id: true, nome: true } });
+  const nome = (id: string) => primeiroNome(pessoas.find((p) => p.id === id)?.nome ?? "Alguém");
+  const valor = naBase(d).total;
+  const id = novoId();
+  const feito = await bd.$transaction(async (tx) => {
+    // Só quem de fato tirou a despesa cria o acerto: dois toques não duplicam.
+    const r = await tx.despesa.updateMany({ where: { id: d.id, apagadoEm: null }, data: { apagadoEm: new Date() } });
+    if (r.count !== 1) return false;
+    await tx.pagamento.create({
+      data: { id, grupoId, ...par, valor, data: d.data, notas: [d.descricao, d.notas].filter(Boolean).join(" · ").slice(0, 300), metodo: "", criadoPorId: eu.id },
+    });
+    return true;
+  });
+  if (feito) {
+    await registrar({
+      grupoId,
+      autorId: eu.id,
+      tipo: "acerto",
+      texto: `${primeiroNome(eu.nome)} marcou “${d.descricao}” como pagamento: ${nome(par.deId)} pagou ${formatar(valor, grupo.moedaBase)} para ${nome(par.paraId)}`,
+      envolvidos: [par.deId, par.paraId],
+      pagamentoId: id,
+    });
+  }
+  revalidatePath(`/g/${grupoId}`, "layout");
+  revalidatePath("/", "layout");
+  redirect(`/g/${grupoId}/saldos#acerto-${id}`);
 }
 
 export async function apagarAcerto(dados: FormData): Promise<void> {

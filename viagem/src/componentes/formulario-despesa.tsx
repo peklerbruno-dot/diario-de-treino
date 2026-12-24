@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { guardarNaFila } from "./fila";
@@ -161,6 +162,14 @@ export function FormularioDeDespesa({
 
   const somaPagos = membros.reduce((a, m) => a + (lerValor(pagos[m.id] ?? "") ?? 0), 0);
   const quantosNaDivisao = [...previa.partes.keys()].length;
+
+  // Alguém pagando o que devia não é gasto: oferece o caminho certo antes de lançar.
+  const soUm = quantosNaDivisao === 1 ? [...previa.partes.keys()][0] : null;
+  const pagouPara = !despesa && pagador !== "varios" && soUm && soUm !== pagador ? membros.find((m) => m.id === soUm) : undefined;
+  const nomeDePagamento = !despesa && /^(pago|paguei|pagou|pagamento|pix|acerto|quitei|quitou|devolu)/i.test(descricao.trim());
+  const linkPagamento = pagouPara
+    ? `/g/${grupoId}/acertar?${new URLSearchParams({ novo: "1", de: pagador, para: pagouPara.id, ...(cambio > 0 ? { valor: String(Math.round(valor * cambio)) } : {}), data, nota: descricao })}`
+    : `/g/${grupoId}/acertar?novo=1`;
 
   async function escolherFoto(arquivo: File | undefined) {
     if (!arquivo) return;
@@ -410,6 +419,18 @@ export function FormularioDeDespesa({
           ),
         )}
       </div>
+
+      {(pagouPara || nomeDePagamento) && (
+        <div className="rounded-folha bg-realce-fraco p-4 text-[15px]" role="status">
+          <p>
+            <strong>É um gasto ou um pagamento?</strong>{" "}
+            {pagouPara
+              ? `Se ${pagador === euId ? "você só está" : `${nomeDoPagador} só está`} pagando o que deve a ${pagouPara.id === euId ? "você" : nome(pagouPara)}, lance como pagamento.`
+              : "Se alguém só está pagando o que deve a outra pessoa, lance como pagamento."}
+          </p>
+          <Link href={linkPagamento} className="mt-1 inline-flex min-h-[44px] items-center font-semibold text-realce underline underline-offset-4">Lançar como pagamento</Link>
+        </div>
+      )}
 
       {/* Data, recibo, repetir, notas */}
       <div className="cartao divide-y divide-linha">

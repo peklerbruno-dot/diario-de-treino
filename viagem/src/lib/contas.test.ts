@@ -6,6 +6,7 @@ import {
   dividir,
   naBase,
   origensDoPar,
+  pagamentoDisfarcado,
   repartir,
   saldos,
   simplificar,
@@ -219,8 +220,8 @@ describe("dinheiro", () => {
     expect(lerValor("abc")).toBeNull();
   });
   it("escreve com a vírgula", () => {
-    expect(formatar(123456, "BRL")).toBe("R$ 1.234,56");
-    expect(formatar(-500, "MXN")).toBe("−MX$ 5,00");
+    expect(formatar(123456, "BRL")).toBe("R$\u00a01.234,56");
+    expect(formatar(-500, "MXN")).toBe("−MX$\u00a05,00");
   });
 });
 
@@ -248,5 +249,17 @@ describe("origensDoPar", () => {
       const deve = pares.filter((p) => p.deId === s.membroId).reduce((a, p) => a + p.valor, 0);
       expect(recebe - deve).toBe(s.liquido);
     }
+  });
+});
+
+describe("pagamentoDisfarcado", () => {
+  const e = (membroId: string, valor: number) => ({ membroId, valor });
+  it("reconhece um pagando tudo só para o outro", () => {
+    expect(pagamentoDisfarcado({ pagadores: [e("amanda", 744)], partes: [e("bp", 744)] })).toEqual({ deId: "amanda", paraId: "bp" });
+  });
+  it("não confunde com gasto dividido, próprio ou de vários pagadores", () => {
+    expect(pagamentoDisfarcado({ pagadores: [e("a", 10)], partes: [e("a", 5), e("b", 5)] })).toBeNull();
+    expect(pagamentoDisfarcado({ pagadores: [e("a", 10)], partes: [e("a", 10)] })).toBeNull();
+    expect(pagamentoDisfarcado({ pagadores: [e("a", 5), e("b", 5)], partes: [e("c", 10)] })).toBeNull();
   });
 });

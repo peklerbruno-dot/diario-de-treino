@@ -15,7 +15,7 @@ export default async function EscolherOnde() {
   const comConta = amigos.filter((a) => a.pessoaId);
   return (
     <Pagina abas>
-      <Cabecalho titulo="Nova despesa" voltar="/" subtitulo="Em qual grupo, ou só com quem?" />
+      <Cabecalho titulo="Lançar" voltar="/" subtitulo="Em qual grupo, ou só com quem?" />
       {ativos.length === 0 && comConta.length === 0 ? (
         <Vazio emoji="👥" titulo="Primeiro, um grupo">
           <Link href="/grupos/novo" className="botao mt-3">Criar grupo</Link>

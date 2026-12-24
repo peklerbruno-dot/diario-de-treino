@@ -48,13 +48,18 @@ export default async function Atividade() {
             const meu = meus.find((m) => m.grupoId === a.grupoId);
             const grupo = meu?.grupo;
             const efeito = meu ? ((a.efeitos as Record<string, number>)[meu.id] ?? 0) : 0;
+            // Num acerto, efeito positivo é quem pagou; numa despesa, quem emprestou.
+            const rotulo = !efeito ? null
+              : a.tipo === "acerto" ? (efeito > 0 ? "Você pagou" : "Você recebeu")
+              : ["despesa_nova", "despesa_editada", "despesa_restaurada"].includes(a.tipo) ? (efeito > 0 ? "Você emprestou" : "Sua parte")
+              : null;
             const nova = (!vistaAntes || a.criadoEm > vistaAntes) && !(a.autorId && meuIds.has(a.autorId));
             const href = a.despesaId ? `/g/${a.grupoId}/d/${a.despesaId}` : a.pagamentoId ? `/g/${a.grupoId}/saldos#acerto-${a.pagamentoId}` : `/g/${a.grupoId}`;
             const tipo = infoTipo(grupo?.tipo ?? "outro");
             return (
               <li key={a.id} className={nova ? "bg-realce-fraco" : ""}>
                 <Link href={href} className="flex gap-3 px-4 py-3.5">
-                  <span className="relative shrink-0">
+                  <span className="relative shrink-0 self-start">
                     {a.autor ? (
                       <Avatar nome={a.autor.nome} cor={a.autor.cor} foto={a.autor.pessoa?.foto} tamanho={40} />
                     ) : (
@@ -63,14 +68,14 @@ export default async function Atividade() {
                     <span className="absolute -bottom-1 -right-1 text-[15px]" aria-hidden>{ICONE[a.tipo] ?? "•"}</span>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] leading-snug">{a.texto}</span>
+                    <span className="block text-[15px] leading-snug">{a.texto.replace(/\$ (?=\d)/g, "$\u00a0")}</span>
                     <span className="mt-0.5 block text-[13px] text-fosco">
                       {grupo?.tipo === "dupla" ? "Só vocês dois" : grupo?.nome} · {haQuanto(a.criadoEm)}
                       {nova && <span className="ml-1.5 font-semibold text-realce">· novo</span>}
                     </span>
-                    {efeito !== 0 && grupo && (
-                      <span className={`numero mt-0.5 block text-[14px] font-semibold ${efeito > 0 ? "text-verde" : "text-laranja"}`}>
-                        {efeito > 0 ? "Você recebe " : "Você deve "}
+                    {rotulo && grupo && (
+                      <span className={`numero mt-0.5 block text-[14px] font-semibold ${rotulo === "Você emprestou" || rotulo === "Você recebeu" ? "text-verde" : "text-grafite"}`}>
+                        {rotulo}{" "}
                         {formatar(Math.abs(efeito), grupo.moedaBase)}
                       </span>
                     )}

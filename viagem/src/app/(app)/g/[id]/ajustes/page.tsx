@@ -165,7 +165,7 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
       <Secao titulo="Planilhas">
         <div className="cartao space-y-4 p-4">
           <a href={`/api/g/${id}/planilha`} className="botao-leve w-full">⬇️ Baixar planilha (Excel / Google Planilhas)</a>
-          {eu.admin && !dupla && <ImportarSplitwise grupoId={id} />}
+          {eu.admin && !dupla && <ImportarSplitwise grupoId={id} membros={ativos.map((m) => ({ id: m.id, nome: m.nome, eu: m.id === eu.id }))} />}
         </div>
       </Secao>
 

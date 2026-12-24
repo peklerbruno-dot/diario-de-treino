@@ -45,14 +45,14 @@ export function lerValor(texto: string): number | null {
   return negativo ? -centavos : centavos;
 }
 
-/** Centavos → "R$ 1.234,56" (ou "MX$ 1.234,56"). Sempre com a vírgula brasileira. */
+/** Centavos → "R$ 1.234,56" (ou "MX$ 1.234,56"), com espaço que não quebra a linha. */
 export function formatar(centavos: number, moeda: string = "BRL"): string {
   const simbolo = ehMoeda(moeda) ? MOEDAS[moeda].simbolo : moeda;
   const numero = new Intl.NumberFormat("pt-BR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Math.abs(centavos) / 100);
-  return `${centavos < 0 ? "−" : ""}${simbolo} ${numero}`;
+  return `${centavos < 0 ? "−" : ""}${simbolo}\u00a0${numero}`;
 }
 
 /** Centavos → "1234,56", para voltar a um campo de edição. */

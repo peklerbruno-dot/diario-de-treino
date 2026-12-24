@@ -3,6 +3,8 @@ import { clienteDoGoogle } from "@/lib/configuracao";
 import { BotaoGoogle, Porta } from "@/componentes/porta";
 import { FormularioDeEsqueci } from "./formulario";
 
+// O botão do Google depende de uma configuração salva no banco.
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Esqueci a senha" };
 
 export default async function Esqueci() {

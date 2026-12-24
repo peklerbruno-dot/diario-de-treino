@@ -14,6 +14,7 @@ export function Comanda({
   topo,
   children,
   carimbar,
+  explicacao,
 }: {
   /** O que vem acima do valor: o nome do grupo, "No geral"… */
   rotulo: React.ReactNode;
@@ -25,6 +26,8 @@ export function Comanda({
   children?: React.ReactNode;
   /** Mostrar o carimbo de PAGO caindo (logo depois de um acerto). */
   carimbar?: boolean;
+  /** A tela que mostra de onde vem o saldo. */
+  explicacao?: string;
 }) {
   const valores = typeof valor === "number" ? (valor ? [[moeda ?? "BRL", valor] as const] : []) : Object.entries(valor).filter(([, v]) => v !== 0);
   const quite = valores.length === 0;
@@ -50,7 +53,12 @@ export function Comanda({
         )}
       </div>
       {linhas && <div className="mt-3 space-y-0.5 text-[15px] text-grafite">{linhas}</div>}
-      {children && <div className="mt-4">{children}</div>}
+      {explicacao && (
+        <Link href={explicacao} className="mt-1 inline-flex min-h-[44px] items-center text-[15px] font-semibold text-realce underline decoration-regua underline-offset-4">
+          Entender esse valor
+        </Link>
+      )}
+      {children && <div className={explicacao ? "mt-2" : "mt-4"}>{children}</div>}
     </section>
   );
 }

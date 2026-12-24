@@ -262,6 +262,18 @@ export function dividasPorPar(
   return saida.sort((x, y) => y.valor - x.valor);
 }
 
+/**
+ * Uma despesa que um pagou inteira e só outro consumiu costuma ser, na
+ * verdade, alguém pagando o que devia. Devolve quem pagou quem, ou nulo.
+ */
+export function pagamentoDisfarcado(d: Pick<DespesaParaSaldo, "pagadores" | "partes">): { deId: string; paraId: string } | null {
+  const partes = d.partes.filter((p) => p.valor > 0);
+  if (d.pagadores.length !== 1 || partes.length !== 1) return null;
+  const deId = d.pagadores[0].membroId;
+  const paraId = partes[0].membroId;
+  return deId === paraId ? null : { deId, paraId };
+}
+
 /** Um pedaço da dívida entre dois: a despesa (ou o acerto) de onde ele veio. */
 export type Origem = { tipo: "despesa" | "acerto"; indice: number; valor: number };
 

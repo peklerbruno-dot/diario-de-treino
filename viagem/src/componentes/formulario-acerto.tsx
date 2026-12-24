@@ -8,7 +8,7 @@ import { Avatar } from "./pecas";
 
 type M = { id: string; nome: string; cor: string; foto: string };
 
-export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBase, hoje, euId }: {
+export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBase, hoje, euId, nota = "" }: {
   grupoId: string;
   membros: M[];
   de: string;
@@ -17,6 +17,7 @@ export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBas
   moedaBase: string;
   hoje: string;
   euId: string;
+  nota?: string;
 }) {
   const [metodo, setMetodo] = useState("pix");
   const nome = (m: M) => (m.id === euId ? "Você" : m.nome);
@@ -30,7 +31,7 @@ export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBas
     </label>
   );
   return (
-    <Formulario acao={registrarAcerto} botao="Registrar acerto">
+    <Formulario acao={registrarAcerto} botao="Registrar pagamento">
       {(e) => (
         <>
           <input type="hidden" name="grupoId" value={grupoId} />
@@ -76,7 +77,7 @@ export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBas
             </label>
             <label className="block">
               <span className="rotulo">Nota</span>
-              <input name="notas" className="campo" defaultValue={comoVeio(e, "notas")} placeholder="Opcional" />
+              <input name="notas" className="campo" defaultValue={comoVeio(e, "notas", nota)} placeholder="Opcional" />
             </label>
           </div>
         </>

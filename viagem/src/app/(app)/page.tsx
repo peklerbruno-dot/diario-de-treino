@@ -73,8 +73,8 @@ export default async function Grupos({ searchParams }: { searchParams: Promise<{
                       {minhas.map((t, i) => (
                         <li key={i} className={t.paraId === euId ? "text-verde" : "text-laranja"}>
                           {t.paraId === euId
-                            ? `${nome(t.deId)} te deve ${formatar(t.valor, grupo.moedaBase)}`
-                            : `Você deve ${formatar(t.valor, grupo.moedaBase)} a ${nome(t.paraId)}`}
+                            ? `${nome(t.deId)} te paga ${formatar(t.valor, grupo.moedaBase)}`
+                            : `Você paga ${formatar(t.valor, grupo.moedaBase)} a ${nome(t.paraId)}`}
                         </li>
                       ))}
                     </ul>
