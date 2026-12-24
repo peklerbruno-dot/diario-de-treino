@@ -5,9 +5,10 @@ import { exigirMembro } from "@/lib/auth";
 import { membrosDoGrupo } from "@/lib/grupos";
 import { haQuanto, porExtenso } from "@/lib/datas";
 import { formatar } from "@/lib/dinheiro";
-import { efeitos, infoCategoriaDeDespesa, naBase } from "@/lib/contas";
+import { efeitos, infoCategoriaDeDespesa, naBase, pagamentoDisfarcado } from "@/lib/contas";
 import { primeiroNome } from "@/lib/cores";
 import { apagarComentario, apagarDespesa, pararRecorrencia, restaurarDespesa } from "@/acoes/despesas";
+import { virarAcerto } from "@/acoes/acertos";
 import { FREQUENCIAS } from "@/lib/recorrencia";
 import { Aviso, Avatar, Cabecalho, Pagina, Secao, Selo } from "@/componentes/pecas";
 import { NovoComentario } from "@/componentes/comentarios";
@@ -34,6 +35,7 @@ export default async function Despesa({ params }: { params: Promise<{ id: string
   const nome = (mid: string | null) => (mid === eu.id ? "Você" : primeiroNome(m(mid)?.nome ?? "Alguém"));
   const cat = infoCategoriaDeDespesa(d.categoria);
   const ef = efeitos(d);
+  const disfarce = d.apagadoEm || d.recorrenciaId ? null : pagamentoDisfarcado(d);
   const total = naBase(d).total;
   const base = grupo.moedaBase;
 
@@ -76,27 +78,24 @@ export default async function Despesa({ params }: { params: Promise<{ id: string
         </form>
       )}
 
-      <Secao titulo="Quem pagou e quem deve">
+      <Secao titulo="Quem pagou e a parte de cada um">
         <ul className="cartao divide-y divide-linha">
           {membros
             .filter((x) => ef[x.id] !== undefined)
             .map((x) => {
               const pagou = d.pagadores.find((p) => p.membroId === x.id)?.valor ?? 0;
               const parte = d.partes.find((p) => p.membroId === x.id)?.valor ?? 0;
-              const saldo = ef[x.id];
               return (
                 <li key={x.id} className="flex min-h-[60px] items-center gap-3 px-4 py-2.5">
                   <Avatar nome={x.nome} cor={x.cor} foto={x.foto} />
                   <span className="min-w-0 flex-1 text-[15px]">
                     <span className="block font-medium">{nome(x.id)}</span>
                     <span className="numero block text-[13px] text-fosco">
-                      {pagou > 0 && `pagou ${formatar(pagou, d.moeda)}`}
-                      {pagou > 0 && parte > 0 && " · "}
-                      {parte > 0 && `parte de ${formatar(parte, d.moeda)}`}
+                      {pagou > 0 ? `pagou ${formatar(pagou, d.moeda)}` : "não pagou nada aqui"}
                     </span>
                   </span>
-                  <span className={`numero text-right text-[14px] font-semibold ${saldo > 0 ? "text-verde" : saldo < 0 ? "text-laranja" : "text-fosco"}`}>
-                    {saldo > 0 ? `recebe ${formatar(saldo, base)}` : saldo < 0 ? `deve ${formatar(-saldo, base)}` : "quite"}
+                  <span className="text-right text-[12px] leading-tight text-fosco">
+                    {parte > 0 ? <>parte<br /><strong className="numero text-[15px] text-tinta">{formatar(parte, d.moeda)}</strong></> : "fora da divisão"}
                   </span>
                 </li>
               );
@@ -104,6 +103,17 @@ export default async function Despesa({ params }: { params: Promise<{ id: string
         </ul>
         <p className="mt-2 px-1 text-[13px] text-fosco">Dividida {({ igual: "igualmente", exato: "por valores", porcentagem: "por porcentagem", cotas: "por cotas" } as Record<string, string>)[d.modo] ?? "igualmente"}.</p>
       </Secao>
+
+      {disfarce && (
+        <form action={virarAcerto} className="mt-4 rounded-folha bg-realce-fraco p-4 text-[15px]">
+          <input type="hidden" name="grupoId" value={id} />
+          <input type="hidden" name="despesaId" value={d.id} />
+          <p>
+            <strong>Foi um gasto mesmo?</strong> Se {disfarce.deId === eu.id ? "você só estava" : `${nome(disfarce.deId)} só estava`} pagando o que devia a {disfarce.paraId === eu.id ? "você" : nome(disfarce.paraId)}, marque como pagamento. Os saldos não mudam.
+          </p>
+          <button className="botao mt-3 min-h-[44px] px-4 text-[15px]">Foi um pagamento</button>
+        </form>
+      )}
 
       {d.notas && (
         <Secao titulo="Notas">

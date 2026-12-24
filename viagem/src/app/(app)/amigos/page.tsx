@@ -32,7 +32,7 @@ export default async function Amigos() {
             ) : (
               valores.map(([moeda, v]) => (
                 <span key={moeda} className={`block leading-tight ${v > 0 ? "text-verde" : "text-laranja"}`}>
-                  <span className="block text-[12px] font-medium">{v > 0 ? "te deve" : "você deve"}</span>
+                  <span className="block text-[12px] font-medium">{v > 0 ? "te paga" : "você paga"}</span>
                   <span className="numero block font-bold">{formatar(Math.abs(v), moeda)}</span>
                 </span>
               ))

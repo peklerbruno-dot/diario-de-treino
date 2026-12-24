@@ -35,7 +35,7 @@ export default async function Amigo({ params }: { params: Promise<{ chave: strin
           ) : (
             valores.map(([moeda, v]) => (
               <p key={moeda} className={`mt-1 text-[19px] font-semibold ${v > 0 ? "text-verde" : "text-laranja"}`}>
-                {v > 0 ? `${primeiroNome(a.nome)} te deve ` : `Você deve a ${primeiroNome(a.nome)} `}
+                {v > 0 ? `${primeiroNome(a.nome)} te paga ` : `Você paga a ${primeiroNome(a.nome)} `}
                 <span className="numero">{formatar(Math.abs(v), moeda)}</span>
               </p>
             ))
@@ -62,7 +62,7 @@ export default async function Amigo({ params }: { params: Promise<{ chave: strin
                     <Selo emoji={t.emoji} cor={t.cor} tamanho={40} />
                     <span className="min-w-0 flex-1 truncate font-medium">{g.tipo === "dupla" ? "Só vocês dois" : g.grupoNome}</span>
                     <span className={`numero text-right text-[14px] font-semibold ${g.valor > 0 ? "text-verde" : "text-laranja"}`}>
-                      {g.valor > 0 ? "te deve" : "você deve"}
+                      {g.valor > 0 ? "te paga" : "você paga"}
                       <br />
                       {formatar(Math.abs(g.valor), g.moeda)}
                     </span>

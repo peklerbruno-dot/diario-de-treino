@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { apagarGrupo, importarSplitwise, removerMembro, salvarCambios } from "@/acoes/grupos";
 import { BotaoEnviar, Formulario } from "./formulario";
 import { Aviso } from "./pecas";
 import { LISTA_DE_MOEDAS } from "@/lib/dinheiro";
+import { lerSplitwise } from "@/lib/planilha";
 
 export function FormularioDeCambio({ grupoId, moedaBase, cambios }: { grupoId: string; moedaBase: string; cambios: Record<string, number> }) {
   return (
@@ -40,18 +41,62 @@ export function SairOuRemover({ grupoId, membroId, rotulo }: { grupoId: string; 
   );
 }
 
-export function ImportarSplitwise({ grupoId }: { grupoId: string }) {
+const semAcento = (s: string) => s.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Escolhe o arquivo, diz quem é cada nome da planilha e importa. */
+export function ImportarSplitwise({ grupoId, membros }: { grupoId: string; membros: { id: string; nome: string; eu: boolean }[] }) {
   const [estado, agir] = useActionState(importarSplitwise, null);
+  const [lido, setLido] = useState<{ csv: string; pessoas: string[]; linhas: number } | null>(null);
+  const [quem, setQuem] = useState<string[]>([]);
+  const [erro, setErro] = useState("");
+
+  async function abrir(arquivo: File | undefined) {
+    setErro("");
+    setLido(null);
+    if (!arquivo) return;
+    try {
+      const csv = await arquivo.text();
+      const r = lerSplitwise(csv);
+      setQuem(
+        r.pessoas.map((nome) => {
+          const iguais = membros.filter((m) => semAcento(m.nome) === semAcento(nome));
+          const parecidos = iguais.length ? iguais : membros.filter((m) => semAcento(m.nome).split(" ")[0] === semAcento(nome).split(" ")[0]);
+          return parecidos.length === 1 ? parecidos[0].id : "";
+        }),
+      );
+      setLido({ csv, pessoas: r.pessoas, linhas: r.linhas.length });
+    } catch (e) {
+      setErro((e as Error).message);
+    }
+  }
+
   return (
     <form action={agir} className="space-y-3">
       <input type="hidden" name="grupoId" value={grupoId} />
       <p className="text-[14px] text-fosco">
-        No Splitwise, abra o grupo → <strong>Ajustes</strong> → <strong>Exportar como planilha</strong>. Escolha o arquivo aqui: cada pessoa da planilha vira membro (ou casa com quem já tem o mesmo nome) e os saldos ficam iguais aos de lá.
+        No Splitwise, abra o grupo → <strong>Ajustes</strong> → <strong>Exportar como planilha</strong> e escolha o arquivo aqui.
       </p>
-      <input type="file" name="arquivo" accept=".csv,text/csv" required className="block w-full text-[15px] file:mr-3 file:min-h-[44px] file:rounded-folha file:border-0 file:bg-realce-fraco file:px-4 file:font-semibold file:text-realce" />
-      {estado?.erro && <Aviso tom="erro">{estado.erro}</Aviso>}
-      {estado?.resumo && <Aviso tom="ok">✓ {estado.resumo}</Aviso>}
-      <BotaoEnviar className="botao-leve w-full" espera="Importando…">Importar do Splitwise</BotaoEnviar>
+      <input type="file" accept=".csv,text/csv" aria-label="Planilha do Splitwise" onChange={(e) => abrir(e.target.files?.[0])} className="block w-full text-[15px] file:mr-3 file:min-h-[44px] file:rounded-folha file:border-0 file:bg-realce-fraco file:px-4 file:font-semibold file:text-realce" />
+      {lido && !estado?.resumo && (
+        <>
+          <input type="hidden" name="csv" value={lido.csv} />
+          <p className="text-[15px] font-semibold">Quem é cada um?</p>
+          <p className="text-[14px] text-fosco">{lido.linhas === 1 ? "1 lançamento" : `${lido.linhas} lançamentos`} na planilha. Confira para ninguém ficar duplicado.</p>
+          {lido.pessoas.map((nome, i) => (
+            <label key={i} className="flex items-center gap-3">
+              <span className="min-w-0 flex-1 break-words font-medium">{nome}</span>
+              <span className="w-[58%] shrink-0"><select name={`quem_${i}`} required value={quem[i] ?? ""} onChange={(e) => setQuem((q) => q.map((x, j) => (j === i ? e.target.value : x)))} className="campo py-2">
+                <option value="">Escolha</option>
+                {membros.map((m) => <option key={m.id} value={m.id}>{m.eu ? `${m.nome} (você)` : m.nome}</option>)}
+                <option value="nova">Pessoa nova</option>
+              </select></span>
+            </label>
+          ))}
+        </>
+      )}
+      {(erro || estado?.erro) && <Aviso tom="erro">{erro || estado?.erro}</Aviso>}
+      {estado?.resumo && <Aviso tom="ok">Importado: {estado.resumo}</Aviso>}
+      {lido && !estado?.resumo && <BotaoEnviar className="botao w-full" espera="Importando…">Importar do Splitwise</BotaoEnviar>}
     </form>
   );
 }

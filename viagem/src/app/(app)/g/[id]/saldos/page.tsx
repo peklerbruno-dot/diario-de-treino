@@ -10,6 +10,7 @@ import { origemDe } from "@/lib/google";
 import { alternarSimplificar } from "@/acoes/grupos";
 import { apagarAcerto } from "@/acoes/acertos";
 import { Avatar, Cabecalho, Pagina, Relacao, Secao } from "@/componentes/pecas";
+import { BotaoConfirmar } from "@/componentes/confirmar";
 import { PorQue } from "@/componentes/por-que";
 import { Lembrar } from "@/componentes/lembrar";
 
@@ -100,7 +101,7 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
                       />
                     )}
                     {!souCredor && !souDevedor && (
-                      <Link href={`/g/${id}/acertar?de=${t.deId}&para=${t.paraId}&valor=${t.valor}`} className="text-[14px] font-semibold text-realce">Registrar acerto</Link>
+                      <Link href={`/g/${id}/acertar?de=${t.deId}&para=${t.paraId}&valor=${t.valor}`} className="text-[14px] font-semibold text-realce">Registrar pagamento</Link>
                     )}
                   </div>
                   <PorQue contas={c} transferencia={t} simplificado={grupo.simplificar} euId={eu.id} moeda={base} />
@@ -119,7 +120,7 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
       </Secao>
 
       {c.pagamentos.length > 0 && (
-        <Secao titulo="Acertos registrados">
+        <Secao titulo="Pagamentos registrados">
           <ul className="cartao divide-y divide-linha">
             {c.pagamentos.map((p) => (
               <li key={p.id} id={`acerto-${p.id}`} className="flex min-h-[56px] scroll-mt-4 items-center gap-3 px-4 py-2.5">
@@ -132,7 +133,7 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
                 <form action={apagarAcerto}>
                   <input type="hidden" name="grupoId" value={id} />
                   <input type="hidden" name="pagamentoId" value={p.id} />
-                  <button aria-label="Desfazer acerto" className="h-11 w-11 text-fosco">×</button>
+                  <BotaoConfirmar rotulo="Desfazer pagamento" pergunta={`Desfazer o pagamento de ${formatar(p.valor, base)}? A dívida volta a contar.`} className="h-11 w-11 text-fosco">×</BotaoConfirmar>
                 </form>
               </li>
             ))}

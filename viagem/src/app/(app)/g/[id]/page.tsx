@@ -4,7 +4,7 @@ import { exigirMembro } from "@/lib/auth";
 import { contasDoGrupo } from "@/lib/grupos";
 import { diaEMes, mesPorExtenso } from "@/lib/datas";
 import { formatar } from "@/lib/dinheiro";
-import { infoCategoriaDeDespesa } from "@/lib/contas";
+import { infoCategoriaDeDespesa, naBase } from "@/lib/contas";
 import { primeiroNome } from "@/lib/cores";
 import { restaurarDespesa } from "@/acoes/despesas";
 import { Aviso, Pagina, Selo, Vazio } from "@/componentes/pecas";
@@ -48,7 +48,7 @@ export default async function Grupo({
     <Pagina abas>
 
 
-      {nova && <div className="mb-3"><Aviso tom="ok">Despesa lançada ✓ — quem está nela foi avisado.</Aviso></div>}
+      {nova && <div className="mb-3"><Aviso tom="ok">Despesa lançada. Quem está nela foi avisado.</Aviso></div>}
             {apagadaInfo && (
         <form action={restaurarDespesa} className="mb-3 flex items-center justify-between gap-3 rounded-folha bg-linha px-4 py-2.5 text-[15px]">
           <input type="hidden" name="grupoId" value={id} />
@@ -64,12 +64,13 @@ export default async function Grupo({
         valor={meu?.liquido ?? 0}
         moeda={base}
         carimbar={Boolean(acerto)}
+        explicacao={linhas.length > 0 || termo ? `/g/${id}/conta` : undefined}
         linhas={minhas.map((t, i) => (
           <p key={i}>
             {t.paraId === eu.id ? (
-              <>{nome(t.deId)} te deve <strong className="numero text-verde">{formatar(t.valor, base)}</strong></>
+              <>{nome(t.deId)} te paga <strong className="numero text-verde">{formatar(t.valor, base)}</strong></>
             ) : (
-              <>Você deve <strong className="numero text-laranja">{formatar(t.valor, base)}</strong> a {nome(t.paraId)}</>
+              <>Você paga <strong className="numero text-laranja">{formatar(t.valor, base)}</strong> a {nome(t.paraId)}</>
             )}
           </p>
         ))}
@@ -89,7 +90,7 @@ export default async function Grupo({
             <Vazio emoji="🔎" titulo="Nada com esse nome" />
           ) : (
             <Vazio emoji="🧾" titulo="Nenhuma despesa ainda">
-              Toque em <strong>+ Despesa</strong> para lançar a primeira. Quem estiver nela recebe um aviso.
+              Toque em <strong>+ Lançar</strong> para a primeira. Quem estiver nela recebe um aviso.
             </Vazio>
           )}
         </div>
@@ -117,7 +118,7 @@ export default async function Grupo({
                         <span className="min-w-0 flex-1 text-[15px] text-grafite">
                           {nome(p.deId)} pagou {p.paraId === eu.id ? "você" : nome(p.paraId)}
                         </span>
-                        <span className={`numero text-right text-[14px] font-semibold ${comigo === "recebeu" ? "text-verde" : comigo === "pagou" ? "text-laranja" : "text-fosco"}`}>
+                        <span className={`numero text-right text-[14px] font-semibold ${comigo === "recebeu" ? "text-verde" : comigo === "pagou" ? "text-tinta" : "text-fosco"}`}>
                           {formatar(p.valor, base)}
                         </span>
                       </Link>
@@ -127,6 +128,7 @@ export default async function Grupo({
                 const d = l.d;
                 const cat = infoCategoriaDeDespesa(d.categoria);
                 const meuEfeito = d.efeitos[eu.id] ?? 0;
+                const minhaParte = naBase(d).partes.find((p) => p.membroId === eu.id)?.valor ?? 0;
                 const quemPagou = d.pagadores.length > 1 ? `${d.pagadores.length} pessoas pagaram` : `${nome(d.pagadores[0]?.membroId ?? "")} pagou`;
                 return (
                   <li key={d.id}>
@@ -147,8 +149,8 @@ export default async function Grupo({
                       <span className="text-right text-[12px] leading-tight">
                         {meuEfeito > 0 ? (
                           <span className="text-verde">você emprestou<br /><strong className="numero text-[15px]">{formatar(meuEfeito, base)}</strong></span>
-                        ) : meuEfeito < 0 ? (
-                          <span className="text-laranja">você deve<br /><strong className="numero text-[15px]">{formatar(-meuEfeito, base)}</strong></span>
+                        ) : minhaParte > 0 ? (
+                          <span className="text-fosco">sua parte<br /><strong className="numero text-[15px] text-tinta">{formatar(minhaParte, base)}</strong></span>
                         ) : (
                           <span className="text-fosco">não envolve<br />você</span>
                         )}

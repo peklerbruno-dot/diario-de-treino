@@ -273,46 +273,52 @@ export type RespostaDaImportacao = ComValores & { resumo?: string };
 
 /**
  * Traz o histórico de um grupo do Splitwise (o CSV de "Export as
- * spreadsheet"). Cada nome da planilha vira um membro — o que já existe com o
- * mesmo primeiro nome, ou um novo, sem conta. Os saldos ficam exatamente como
+ * spreadsheet"). Quem importa diz quem é cada nome da planilha: alguém do
+ * grupo ou uma pessoa nova, sem conta — adivinhar criava gente duplicada. Os saldos ficam exatamente como
  * estavam no Splitwise.
  */
 export async function importarSplitwise(_: RespostaDaImportacao | null, dados: FormData): Promise<RespostaDaImportacao> {
   const grupoId = texto(dados, "grupoId");
   const { eu, grupo } = await exigirAdmin(grupoId);
-  const arquivo = dados.get("arquivo");
-  if (!(arquivo instanceof File) || arquivo.size === 0) return { erro: "Escolha o arquivo .csv exportado do Splitwise." };
-  if (arquivo.size > 3_000_000) return { erro: "Arquivo grande demais." };
+  const csv = String(dados.get("csv") ?? "");
+  if (!csv.trim()) return { erro: "Escolha o arquivo .csv exportado do Splitwise." };
+  if (csv.length > 3_000_000) return { erro: "Arquivo grande demais." };
 
   let lido;
   try {
-    lido = lerSplitwise(await arquivo.text());
+    lido = lerSplitwise(csv);
   } catch (e) {
     return { erro: (e as Error).message };
   }
   if (!lido.linhas.length) return { erro: "Não achei despesas nessa planilha." };
 
+  const cambios = (grupo.cambios as Record<string, number>) ?? {};
+  const semCambio = [...new Set(lido.linhas.map((l) => l.moeda))].filter((m) => m !== grupo.moedaBase && !(ehMoeda(m) && cambios[m] > 0));
+  if (semCambio.length) return { erro: `A planilha tem valores em ${semCambio.join(", ")}. Salve antes quanto vale em ${grupo.moedaBase}, em Câmbio, aqui em cima.` };
+
   const membros = await bd.membro.findMany({ where: { grupoId } });
-  const chave = (s: string) => primeiroNome(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const mapa = new Map<string, string>();
-  let novos = 0;
-  for (const nome of lido.pessoas) {
-    const achado = membros.find((m) => m.nome.toLowerCase() === nome.toLowerCase()) ?? membros.find((m) => chave(m.nome) === chave(nome));
-    if (achado) mapa.set(nome, achado.id);
-    else {
+  const novos: string[] = [];
+  for (const [i, nome] of lido.pessoas.entries()) {
+    const quem = texto(dados, `quem_${i}`);
+    if (quem === "nova") {
       const id = novoId();
-      await bd.membro.create({ data: { id, grupoId, nome: nome.slice(0, 80), cor: corDoMembro(membros.length + novos) } });
       mapa.set(nome, id);
-      novos++;
-    }
+      novos.push(nome);
+    } else if (membros.some((m) => m.id === quem && !m.saiuEm)) {
+      if ([...mapa.values()].includes(quem)) return { erro: "Duas pessoas da planilha estão marcadas como a mesma pessoa do grupo." };
+      mapa.set(nome, quem);
+    } else return { erro: `Diga quem é “${nome}”.` };
+  }
+  for (const [i, nome] of novos.entries()) {
+    await bd.membro.create({ data: { id: mapa.get(nome)!, grupoId, nome: nome.slice(0, 80), cor: corDoMembro(membros.length + i) } });
   }
 
-  const cambios = (grupo.cambios as Record<string, number>) ?? {};
   let despesas = 0;
   let acertos = 0;
   for (const l of lido.linhas) {
-    const cambio = l.moeda === grupo.moedaBase ? 1 : cambios[l.moeda] ?? 1;
-    const moeda = ehMoeda(l.moeda) ? l.moeda : grupo.moedaBase;
+    const cambio = l.moeda === grupo.moedaBase ? 1 : cambios[l.moeda];
+    const moeda = l.moeda;
     const d = comoDespesa(l);
     if (l.ehPagamento && d.pagadores.length === 1 && d.partes.length === 1) {
       // Pagamento: quem pagou ficou com efeito positivo.
@@ -351,7 +357,8 @@ export async function importarSplitwise(_: RespostaDaImportacao | null, dados: F
     });
     despesas++;
   }
-  const resumo = `${despesas} despesas e ${acertos} acertos importados${novos ? `, ${novos} pessoas novas` : ""}.`;
+  const n = (q: number, um: string, varios: string) => `${q} ${q === 1 ? um : varios}`;
+  const resumo = `${n(despesas, "despesa", "despesas")} e ${n(acertos, "pagamento", "pagamentos")}${novos.length ? `, com ${n(novos.length, "pessoa nova", "pessoas novas")}` : ""}.`;
   await registrar({
     grupoId,
     autorId: eu.id,

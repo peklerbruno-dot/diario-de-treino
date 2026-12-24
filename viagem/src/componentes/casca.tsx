@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const ICONES: Record<string, React.ReactNode> = {
   grupos: <><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.2a3.5 3.5 0 0 1 0 6.6M18.5 14.3A6.5 6.5 0 0 1 21.5 20" /></>,
@@ -13,6 +14,13 @@ const ICONES: Record<string, React.ReactNode> = {
 /** A barra de abas de baixo, como num app: Grupos, Amigos, Atividade e Conta. */
 export function Navegacao({ novas }: { novas: number }) {
   const caminho = usePathname();
+  // A casca não é refeita ao trocar de aba: quem já abriu a Atividade não
+  // pode continuar vendo o mesmo número.
+  const [vistas, setVistas] = useState(0);
+  const naAtividade = caminho.startsWith("/atividade");
+  useEffect(() => {
+    if (naAtividade) setVistas(novas);
+  }, [naAtividade, novas]);
   const abas = [
     { chave: "grupos", nome: "Grupos", href: "/", ativa: caminho === "/" || caminho.startsWith("/g/") || caminho.startsWith("/grupos") },
     { chave: "amigos", nome: "Amigos", href: "/amigos", ativa: caminho.startsWith("/amigos") },
@@ -33,7 +41,7 @@ export function Navegacao({ novas }: { novas: number }) {
                 {ICONES[a.chave]}
               </svg>
               {a.nome}
-              {a.chave === "atividade" && novas > 0 && (
+              {a.chave === "atividade" && novas > 0 && novas !== vistas && !naAtividade && (
                 <span className="absolute right-[calc(50%-22px)] top-1.5 min-w-[18px] rounded-full bg-laranja px-1 text-center text-[11px] font-bold leading-[18px] text-white">
                   {novas > 99 ? "99+" : novas}
                   <span className="sr-only"> novas</span>
@@ -47,7 +55,7 @@ export function Navegacao({ novas }: { novas: number }) {
   );
 }
 
-/** O botão flutuante de "+ Despesa". Dentro de um grupo, lança nele; fora, pergunta onde. */
+/** O botão flutuante de "+ Lançar". Dentro de um grupo, lança nele; fora, pergunta onde. */
 export function BotaoNovaDespesa() {
   const caminho = usePathname();
   const grupo = caminho.match(/^\/g\/([^/]+)/)?.[1];
@@ -58,7 +66,7 @@ export function BotaoNovaDespesa() {
       className="acima-das-abas fixed right-4 z-30 inline-flex h-14 items-center gap-2 rounded-pilula bg-realce pl-4 pr-5 text-[16px] font-bold text-realce-tinta shadow-flutua active:scale-[0.97] sm:right-[calc(50%-17rem)]"
     >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
-      Despesa
+      Lançar
     </Link>
   );
 }
