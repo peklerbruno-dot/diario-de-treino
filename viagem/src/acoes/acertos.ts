@@ -7,7 +7,7 @@ import { novoId } from "@/lib/ids";
 import { exigirMembro } from "@/lib/auth";
 import { valoresDigitados, type ComValores } from "@/lib/formulario";
 import { ehData, hoje } from "@/lib/datas";
-import { formatar, lerValor } from "@/lib/dinheiro";
+import { ehMoeda, formatar, formatarCambio, lerValor } from "@/lib/dinheiro";
 import { registrar } from "@/lib/atividade";
 import { primeiroNome } from "@/lib/cores";
 import { naBase, pagamentoDisfarcado } from "@/lib/contas";
@@ -22,11 +22,20 @@ export async function registrarAcerto(_: ComValores, dados: FormData): Promise<C
 
   const deId = texto(dados, "deId");
   const paraId = texto(dados, "paraId");
-  const valor = lerValor(texto(dados, "valor"));
+  const pago = lerValor(texto(dados, "valor"));
+  const moeda = texto(dados, "moeda") || grupo.moedaBase;
+  if (!ehMoeda(moeda)) return recusar("Moeda desconhecida.");
+  const cambio = moeda === grupo.moedaBase ? 1 : Number(texto(dados, "cambio"));
   if (deId === paraId) return recusar("Quem paga e quem recebe precisam ser pessoas diferentes.");
   const pessoas = await bd.membro.findMany({ where: { grupoId, id: { in: [deId, paraId] } }, select: { id: true, nome: true } });
   if (pessoas.length !== 2) return recusar("Escolha quem pagou e quem recebeu.");
-  if (valor == null || valor <= 0) return recusar("Escreva o valor.");
+  if (pago == null || pago <= 0) return recusar("Escreva o valor.");
+  if (!(cambio > 0) || !Number.isFinite(cambio)) return recusar(`Diga quanto esse valor em ${moeda} vale em ${grupo.moedaBase}.`);
+  // O saldo anda na moeda do grupo; o que trocou de mão fica escrito na nota.
+  const valor = Math.round(pago * cambio);
+  if (valor <= 0) return recusar("Esse valor é pequeno demais para converter.");
+  const original = moeda === grupo.moedaBase ? "" : formatar(pago, moeda);
+  const quanto = `${formatar(valor, grupo.moedaBase)}${original && ` (${original})`}`;
   const nome = (id: string) => primeiroNome(pessoas.find((p) => p.id === id)?.nome ?? "Alguém");
 
   const id = novoId();
@@ -38,7 +47,7 @@ export async function registrarAcerto(_: ComValores, dados: FormData): Promise<C
       paraId,
       valor,
       data: ehData(texto(dados, "data")) ? texto(dados, "data") : hoje(),
-      notas: texto(dados, "notas").slice(0, 300),
+      notas: [original && `${original}, 1 ${moeda} = ${formatarCambio(cambio)}`, texto(dados, "notas")].filter(Boolean).join(" · ").slice(0, 300),
       metodo: METODOS.includes(texto(dados, "metodo")) ? texto(dados, "metodo") : "",
       criadoPorId: eu.id,
     },
@@ -47,11 +56,11 @@ export async function registrarAcerto(_: ComValores, dados: FormData): Promise<C
     grupoId,
     autorId: eu.id,
     tipo: "acerto",
-    texto: `${nome(deId)} pagou ${formatar(valor, grupo.moedaBase)} para ${nome(paraId)}`,
+    texto: `${nome(deId)} pagou ${quanto} para ${nome(paraId)}`,
     envolvidos: [deId, paraId],
     efeitos: { [deId]: valor, [paraId]: -valor },
     pagamentoId: id,
-    aviso: { titulo: "🤝 Acerto registrado", url: `/g/${grupoId}`, corpo: `${nome(deId)} pagou ${formatar(valor, grupo.moedaBase)} para ${nome(paraId)} em ${grupo.nome}.` },
+    aviso: { titulo: "🤝 Acerto registrado", url: `/g/${grupoId}`, corpo: `${nome(deId)} pagou ${quanto} para ${nome(paraId)} em ${grupo.nome}.` },
   });
   revalidatePath(`/g/${grupoId}`, "layout");
   revalidatePath("/", "layout");
@@ -80,7 +89,7 @@ export async function virarAcerto(dados: FormData): Promise<void> {
     const r = await tx.despesa.updateMany({ where: { id: d.id, apagadoEm: null }, data: { apagadoEm: new Date() } });
     if (r.count !== 1) return false;
     await tx.pagamento.create({
-      data: { id, grupoId, ...par, valor, data: d.data, notas: [d.descricao, d.notas].filter(Boolean).join(" · ").slice(0, 300), metodo: "", criadoPorId: eu.id },
+      data: { id, grupoId, ...par, valor, data: d.data, notas: [d.moeda !== grupo.moedaBase && formatar(d.valor, d.moeda), d.descricao, d.notas].filter(Boolean).join(" · ").slice(0, 300), metodo: "", criadoPorId: eu.id },
     });
     return true;
   });

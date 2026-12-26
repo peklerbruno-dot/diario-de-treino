@@ -51,6 +51,7 @@ export default async function Acertar({ params, searchParams }: { params: Promis
           para={para}
           valor={centavos ? (centavos / 100).toFixed(2).replace(".", ",") : ""}
           moedaBase={grupo.moedaBase}
+          cambios={(grupo.cambios as Record<string, number>) ?? {}}
           hoje={q.data && ehData(q.data) ? q.data : hoje()}
           nota={q.nota?.slice(0, 300) ?? ""}
           euId={eu.id}

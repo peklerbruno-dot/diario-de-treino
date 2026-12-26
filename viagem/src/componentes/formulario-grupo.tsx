@@ -59,7 +59,7 @@ export function FormularioDeGrupo({ grupo }: { grupo?: Grupo }) {
 
           <label className="block">
             <span className="rotulo">Moeda das contas</span>
-            <select name="moedaBase" className="campo" defaultValue={comoVeio(e, "moedaBase", grupo?.moedaBase ?? "BRL")}>
+            <select key={comoVeio(e, "moedaBase", grupo?.moedaBase ?? "BRL")} name="moedaBase" className="campo" defaultValue={comoVeio(e, "moedaBase", grupo?.moedaBase ?? "BRL")}>
               {LISTA_DE_MOEDAS.map((m) => (
                 <option key={m} value={m}>{MOEDAS[m].nome} ({m})</option>
               ))}
