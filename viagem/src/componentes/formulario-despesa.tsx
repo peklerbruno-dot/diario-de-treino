@@ -9,7 +9,8 @@ import { adivinharCategoria, CATEGORIAS_DE_DESPESA, dividir, ErroDeDivisao, MODO
 import { formatar, lerValor, LISTA_DE_MOEDAS, paraCampo } from "@/lib/dinheiro";
 import { FREQUENCIAS } from "@/lib/recorrencia";
 import { reduzir } from "./imagem";
-import { BotaoEnviar } from "./formulario";
+import { CampoDeCambio } from "./cambio";
+import { BotaoEnviar, useRepor } from "./formulario";
 import { Aviso, Avatar } from "./pecas";
 
 type Membro = { id: string; nome: string; cor: string; foto: string };
@@ -65,9 +66,8 @@ export function FormularioDeDespesa({
   const [categoriaEscolhida, setCategoriaEscolhida] = useState(Boolean(despesa));
   const [valorTexto, setValorTexto] = useState(v?.valor ?? (despesa ? paraCampo(despesa.valor) : ""));
   const [moeda, setMoeda] = useState(v?.moeda ?? despesa?.moeda ?? moedaBase);
-  const [cambioTexto, setCambioTexto] = useState(
-    v?.cambio ?? String(despesa && despesa.moeda === moeda ? despesa.cambio : (cambios[moeda] ?? "")).replace(".", ","),
-  );
+  const [cambioDaMoeda, setCambioDaMoeda] = useState(despesa && despesa.moeda === moeda ? despesa.cambio : (cambios[moeda] ?? 0));
+  const campoMoeda = useRepor(estado, moeda);
   const [data, setData] = useState(v?.data ?? despesa?.data ?? hoje);
   const [modo, setModo] = useState<Modo>((v?.modo as Modo) ?? (despesa?.modo as Modo) ?? "igual");
   const [pagador, setPagador] = useState(
@@ -122,7 +122,7 @@ export function FormularioDeDespesa({
   );
 
   const valor = lerValor(valorTexto) ?? 0;
-  const cambio = moeda === moedaBase ? 1 : Number(cambioTexto.replace(",", ".")) || 0;
+  const cambio = moeda === moedaBase ? 1 : cambioDaMoeda;
   const nome = (m: Membro) => (m.id === euId ? "Você" : m.nome.split(" ")[0]);
   const nomeDoPagador = pagador === "varios" ? "várias pessoas" : (membros.find((m) => m.id === pagador)?.id === euId ? "você" : membros.find((m) => m.id === pagador)?.nome.split(" ")[0]);
 
@@ -189,7 +189,7 @@ export function FormularioDeDespesa({
       if (!descricao) setDescricao(lido.descricao);
       setValorTexto(paraCampo(lido.valor));
       setMoeda(lido.moeda);
-      setCambioTexto(String(lido.cambio ?? cambios[lido.moeda] ?? "").replace(".", ","));
+      setCambioDaMoeda(lido.cambio ?? cambios[lido.moeda] ?? 0);
       setData(lido.data);
       setCategoria(lido.categoria);
       setCategoriaEscolhida(true);
@@ -234,13 +234,14 @@ export function FormularioDeDespesa({
         <div className="flex items-stretch gap-2">
           <label className="sr-only" htmlFor="moeda">Moeda</label>
           <select
+            ref={campoMoeda}
             id="moeda"
             name="moeda"
             className="rounded-folha border border-regua bg-linha px-2 text-[16px] font-semibold"
             value={moeda}
             onChange={(e) => {
               setMoeda(e.target.value);
-              setCambioTexto(String(cambios[e.target.value] ?? "").replace(".", ","));
+              setCambioDaMoeda(cambios[e.target.value] ?? 0);
             }}
           >
             {LISTA_DE_MOEDAS.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -270,15 +271,7 @@ export function FormularioDeDespesa({
           placeholder="O que foi? (jantar, mercado, Uber…)"
         />
         {moeda !== moedaBase && (
-          <label className="block">
-            <span className="rotulo">1 {moeda} = quantos {moedaBase}?</span>
-            <input name="cambio" inputMode="decimal" className="campo numero" value={cambioTexto} onChange={(e) => setCambioTexto(e.target.value)} placeholder="0,29" />
-            {valor > 0 && cambio > 0 && (
-              <span className="mt-1 block text-[13px] text-fosco">
-                {formatar(valor, moeda)} ≈ {formatar(Math.round(valor * cambio), moedaBase)}. Pagou no cartão? Use o câmbio da fatura.
-              </span>
-            )}
-          </label>
+          <CampoDeCambio key={moeda} grupoId={grupoId} moeda={moeda} moedaBase={moedaBase} cambios={cambios} valor={valor} cambio={cambio} aoMudar={setCambioDaMoeda} />
         )}
       </div>
 
@@ -461,7 +454,7 @@ export function FormularioDeDespesa({
         {!despesa && (
           <label className="flex min-h-[56px] items-center justify-between gap-3 px-4">
             <span className="font-medium">🔁 Repetir</span>
-            <select name="repetir" defaultValue={v?.repetir ?? ""} className="bg-transparent text-right text-grafite outline-none">
+            <select key={v?.repetir} name="repetir" defaultValue={v?.repetir ?? ""} className="bg-transparent text-right text-grafite outline-none">
               <option value="">Não</option>
               {FREQUENCIAS.map((f) => <option key={f.valor} value={f.valor}>{f.nome}</option>)}
             </select>

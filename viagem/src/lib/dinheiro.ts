@@ -61,3 +61,15 @@ export const paraCampo = (centavos: number) =>
 
 /** Converte centavos de uma moeda para a base, arredondando para o centavo mais perto. */
 export const converter = (centavos: number, cambio: number) => Math.round(centavos * cambio);
+
+/** Um câmbio para ler: 0.28353912 → "0,2835". */
+export const formatarCambio = (cambio: number) =>
+  new Intl.NumberFormat("pt-BR", { maximumFractionDigits: cambio < 0.01 ? 6 : 4 }).format(cambio);
+
+/**
+ * O câmbio de verdade de um gasto pago no cartão: a conta deu `valor` (em peso,
+ * digamos) e o cartão cobrou `cobrado` (em dólar), que vale `taxa` na moeda do
+ * grupo. Guardado sem arredondar, para o total fechar no centavo.
+ */
+export const cambioDoCartao = (valor: number, cobrado: number, taxa: number) =>
+  valor > 0 && cobrado > 0 && taxa > 0 ? (cobrado * taxa) / valor : 0;

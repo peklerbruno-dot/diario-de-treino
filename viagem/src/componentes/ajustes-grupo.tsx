@@ -14,7 +14,7 @@ export function FormularioDeCambio({ grupoId, moedaBase, cambios }: { grupoId: s
         <>
           {e?.valores?.ok && <Aviso tom="ok">Câmbio salvo.</Aviso>}
           <input type="hidden" name="grupoId" value={grupoId} />
-          <p className="text-[14px] text-fosco">Quanto vale 1 de cada moeda em {moedaBase}. É a sugestão para cada despesa nova — dá para ajustar em cada uma.</p>
+          <p className="text-[14px] text-fosco">Vale para todo lançamento novo em outra moeda, e só muda aqui. O que já foi lançado não muda. Usam cartão internacional? Ponham o que o dólar custou de verdade, com IOF e taxas.</p>
           {LISTA_DE_MOEDAS.filter((m) => m !== moedaBase).map((m) => (
             <label key={m} className="flex items-center gap-3">
               <span className="w-20 font-medium">1 {m} =</span>
@@ -22,7 +22,7 @@ export function FormularioDeCambio({ grupoId, moedaBase, cambios }: { grupoId: s
               <span className="text-fosco">{moedaBase}</span>
             </label>
           ))}
-          <button name="buscar" value="1" className="botao-leve w-full">Buscar o câmbio de hoje</button>
+          <button name="buscar" value="1" className="botao-leve w-full" onClick={(ev) => { if (!window.confirm("Trocar o câmbio do grupo pelo comercial de hoje? Ele não inclui IOF nem taxas.")) ev.preventDefault(); }}>Usar o câmbio comercial de hoje</button>
         </>
       )}
     </Formulario>

@@ -4,7 +4,7 @@ import { bd } from "@/lib/bd";
 import { exigirMembro } from "@/lib/auth";
 import { membrosDoGrupo } from "@/lib/grupos";
 import { haQuanto, porExtenso } from "@/lib/datas";
-import { formatar } from "@/lib/dinheiro";
+import { formatar, formatarCambio } from "@/lib/dinheiro";
 import { efeitos, infoCategoriaDeDespesa, naBase, pagamentoDisfarcado } from "@/lib/contas";
 import { primeiroNome } from "@/lib/cores";
 import { apagarComentario, apagarDespesa, pararRecorrencia, restaurarDespesa } from "@/acoes/despesas";
@@ -59,7 +59,7 @@ export default async function Despesa({ params }: { params: Promise<{ id: string
         <div className="min-w-0 flex-1">
           <h1 className="font-titulo text-[24px] font-bold leading-tight">{d.descricao}</h1>
           <p className="numero mt-1 font-titulo text-[32px] font-bold leading-none">{formatar(d.valor, d.moeda)}</p>
-          {d.moeda !== base && <p className="numero mt-1 text-[14px] text-fosco">≈ {formatar(total, base)} (1 {d.moeda} = {String(d.cambio).replace(".", ",")} {base})</p>}
+          {d.moeda !== base && <p className="numero mt-1 text-[14px] text-fosco">≈ {formatar(total, base)} (1 {d.moeda} = {formatarCambio(d.cambio)} {base})</p>}
           <p className="mt-2 text-[14px] text-fosco">
             {cat.nome} · {porExtenso(d.data)}
             <br />

@@ -132,8 +132,8 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
         </Secao>
       )}
 
-      <Secao titulo="Câmbio">
-        <div className="cartao p-4">
+      <Secao titulo="Câmbio do grupo">
+        <div id="cambio" className="cartao scroll-mt-4 p-4">
           <FormularioDeCambio grupoId={id} moedaBase={grupo.moedaBase} cambios={(grupo.cambios as Record<string, number>) ?? {}} />
         </div>
       </Secao>

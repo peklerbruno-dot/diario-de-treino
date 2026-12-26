@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { bd } from "./bd";
 import { novoId } from "./ids";
 import { ehData, hoje, curta } from "./datas";
-import { ehMoeda, formatar, lerValor } from "./dinheiro";
+import { ehMoeda, formatar, formatarCambio, lerValor } from "./dinheiro";
 import {
   conferirPagadores,
   dividir,
@@ -64,7 +64,7 @@ export async function gravarDespesa(
   const moeda = texto("moeda") || ctx.moedaBase;
   if (!ehMoeda(moeda)) return { erro: "Moeda desconhecida." };
   const cambio = moeda === ctx.moedaBase ? 1 : Number(texto("cambio").replace(",", "."));
-  if (!(cambio > 0)) return { erro: `Diga quanto vale 1 ${moeda} em ${ctx.moedaBase}.` };
+  if (!(cambio > 0) || !Number.isFinite(cambio)) return { erro: `Diga quanto vale 1 ${moeda} em ${ctx.moedaBase}.` };
 
   const data = texto("data") || hoje();
   if (!ehData(data)) return { erro: "Data inválida." };
@@ -160,7 +160,6 @@ export async function gravarDespesa(
       moeda: ctx.moedaBase,
       aviso: mudou ? { titulo: `✏️ ${descricao}`, url: `/g/${grupoId}/d/${despesaId}`, corpo: `${autor} mudou ${mudou}.` } : undefined,
     });
-    await lembrarCambio(ctx, moeda, cambio);
     return { id: despesaId, novo: false };
   }
 
@@ -221,7 +220,6 @@ export async function gravarDespesa(
       corpo: `${autor} lançou ${formatar(valor, moeda)} em ${ctx.grupoNome}.`,
     },
   });
-  await lembrarCambio(ctx, moeda, cambio);
   return { id, novo: true };
 }
 
@@ -238,25 +236,19 @@ const CAMPOS_REPETIVEIS = (membroIds: string[]) => [
   ...membroIds.flatMap((m) => [`pago_${m}`, `inc_${m}`, `val_${m}`, `pct_${m}`, `cota_${m}`]),
 ];
 
-/** O câmbio usado vira a sugestão da próxima despesa nessa moeda. */
-async function lembrarCambio(ctx: Contexto, moeda: string, cambio: number) {
-  if (moeda === ctx.moedaBase) return;
-  const cambios = { ...((ctx.cambios as Record<string, number>) ?? {}), [moeda]: cambio };
-  await bd.grupo.update({ where: { id: ctx.grupoId }, data: { cambios } });
-}
-
 /** "valor R$ 100,00 → R$ 120,00; data 5 dez → 6 dez" — a frase do histórico da edição. */
 function descreverMudancas(
   antes: {
     descricao: string;
     valor: number;
     moeda: string;
+    cambio: number;
     data: string;
     categoria: string;
     pagadores: Entrada[];
     partes: Entrada[];
   },
-  depois: { descricao: string; valor: number; moeda: string; data: string; categoria: string; pagadores: Entrada[]; partes: { membroId: string; valor: number }[] },
+  depois: { descricao: string; valor: number; moeda: string; cambio: number; data: string; categoria: string; pagadores: Entrada[]; partes: { membroId: string; valor: number }[] },
   nomeDe: (id: string) => string,
 ): string {
   const m: string[] = [];
@@ -264,6 +256,8 @@ function descreverMudancas(
   if (antes.valor !== depois.valor || antes.moeda !== depois.moeda) {
     m.push(`valor ${formatar(antes.valor, antes.moeda)} → ${formatar(depois.valor, depois.moeda)}`);
   }
+  // Só o câmbio também muda o saldo de todo mundo: precisa aparecer no histórico.
+  if (antes.moeda === depois.moeda && antes.cambio !== depois.cambio) m.push(`câmbio ${formatarCambio(antes.cambio)} → ${formatarCambio(depois.cambio)}`);
   if (antes.data !== depois.data) m.push(`data ${curta(antes.data)} → ${curta(depois.data)}`);
   if (antes.categoria !== depois.categoria) m.push(`categoria ${infoCategoriaDeDespesa(depois.categoria).nome.toLowerCase()}`);
   const chave = (xs: Entrada[]) => xs.map((x) => `${x.membroId}:${x.valor}`).sort().join("|");

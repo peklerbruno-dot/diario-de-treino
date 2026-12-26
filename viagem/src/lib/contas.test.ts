@@ -12,7 +12,7 @@ import {
   simplificar,
   type DespesaParaSaldo,
 } from "./contas";
-import { formatar, lerValor } from "./dinheiro";
+import { cambioDoCartao, formatarCambio, formatar, lerValor } from "./dinheiro";
 
 const soma = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
@@ -261,5 +261,23 @@ describe("pagamentoDisfarcado", () => {
     expect(pagamentoDisfarcado({ pagadores: [e("a", 10)], partes: [e("a", 5), e("b", 5)] })).toBeNull();
     expect(pagamentoDisfarcado({ pagadores: [e("a", 10)], partes: [e("a", 10)] })).toBeNull();
     expect(pagamentoDisfarcado({ pagadores: [e("a", 5), e("b", 5)], partes: [e("c", 10)] })).toBeNull();
+  });
+});
+
+describe("cambioDoCartao", () => {
+  it("fecha no centavo com o que o cartão cobrou", () => {
+    // MX$ 1.000,00 cobrados como US$ 50,31, dólar a 5,90: R$ 296,83.
+    for (const [valor, cobrado, taxa] of [[100000, 5031, 5.9], [33333, 1677, 5.8731], [199, 10, 5.9]]) {
+      expect(Math.round(valor * cambioDoCartao(valor, cobrado, taxa))).toBe(Math.round(cobrado * taxa));
+    }
+  });
+  it("não inventa câmbio sem os números", () => {
+    expect(cambioDoCartao(0, 100, 5)).toBe(0);
+    expect(cambioDoCartao(100, 0, 5)).toBe(0);
+    expect(cambioDoCartao(100, 100, 0)).toBe(0);
+  });
+  it("mostra o câmbio curto", () => {
+    expect(formatarCambio(0.28353912)).toBe("0,2835");
+    expect(formatarCambio(5.9)).toBe("5,9");
   });
 });
