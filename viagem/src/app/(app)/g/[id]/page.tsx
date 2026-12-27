@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { bd } from "@/lib/bd";
-import { exigirMembro } from "@/lib/auth";
-import { contasDoGrupo } from "@/lib/grupos";
+import { abrirGrupo } from "@/lib/grupos";
 import { diaEMes, mesPorExtenso } from "@/lib/datas";
 import { formatar } from "@/lib/dinheiro";
 import { infoCategoriaDeDespesa, naBase } from "@/lib/contas";
@@ -20,8 +19,7 @@ export default async function Grupo({
 }) {
   const { id } = await params;
   const { q = "", nova, apagada, acerto } = await searchParams;
-  const { eu, grupo } = await exigirMembro(id);
-  const c = await contasDoGrupo(id, grupo.simplificar);
+  const { eu, grupo, c } = await abrirGrupo(id);
   const base = grupo.moedaBase;
   const nome = (mid: string) => (mid === eu.id ? "Você" : primeiroNome(c.membros.find((m) => m.id === mid)?.nome ?? "?"));
   const meu = c.saldos.find((s) => s.membroId === eu.id);

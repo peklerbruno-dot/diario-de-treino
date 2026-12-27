@@ -1,5 +1,4 @@
-import { exigirMembro } from "@/lib/auth";
-import { contasDoGrupo } from "@/lib/grupos";
+import { abrirGrupo } from "@/lib/grupos";
 import { formatar } from "@/lib/dinheiro";
 import { infoCategoriaDeDespesa, naBase } from "@/lib/contas";
 import { mesPorExtenso } from "@/lib/datas";
@@ -26,8 +25,7 @@ function Barra({ rotulo, valor, maximo, moeda, cor = "bg-realce", extra }: { rot
 
 export default async function Graficos({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { eu, grupo } = await exigirMembro(id);
-  const c = await contasDoGrupo(id, grupo.simplificar);
+  const { eu, grupo, c } = await abrirGrupo(id);
   const base = grupo.moedaBase;
   if (!c.despesas.length) {
     return (

@@ -104,13 +104,15 @@ export async function exigirPessoa(): Promise<PessoaNaSessao> {
  * encontrado" — nem fica sabendo que ele existe.
  */
 export const exigirMembro = cache(async (grupoId: string) => {
-  const pessoa = await exigirPessoa();
-  const membro = await bd.membro.findFirst({
-    where: { grupoId, pessoaId: pessoa.id, saiuEm: null },
-    include: { grupo: true },
-  });
-  if (!membro) notFound();
-  const { grupo, ...eu } = membro;
+  // As três perguntas saem juntas; as respostas são conferidas na ordem certa.
+  const id = await idDaSessao();
+  if (!id) redirect("/entrar");
+  const [pessoa, eu, grupo] = await Promise.all([
+    exigirPessoa(),
+    bd.membro.findFirst({ where: { grupoId, pessoaId: id, saiuEm: null } }),
+    bd.grupo.findUnique({ where: { id: grupoId } }),
+  ]);
+  if (!eu || !grupo) notFound();
   return { pessoa, eu, grupo };
 });
 

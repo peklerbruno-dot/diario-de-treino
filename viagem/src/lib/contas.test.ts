@@ -6,6 +6,7 @@ import {
   dividir,
   naBase,
   origensDoPar,
+  pagamentoAMais,
   pagamentoDisfarcado,
   repartir,
   saldos,
@@ -279,5 +280,21 @@ describe("cambioDoCartao", () => {
   it("mostra o câmbio curto", () => {
     expect(formatarCambio(0.28353912)).toBe("0,2835");
     expect(formatarCambio(5.9)).toBe("5,9");
+  });
+});
+
+describe("pagamentoAMais", () => {
+  it("avisa quando passa do que a pessoa tem a receber", () => {
+    expect(pagamentoAMais(151912, 159988)).toEqual({ aReceber: 151912, ficaDevendo: 8076 });
+  });
+  it("avisa quando a pessoa não tem nada a receber, somando o que já deve", () => {
+    expect(pagamentoAMais(0, 33000)).toEqual({ aReceber: 0, ficaDevendo: 33000 });
+    expect(pagamentoAMais(-73710, 33000)).toEqual({ aReceber: 0, ficaDevendo: 106710 });
+  });
+  it("não incomoda quando cabe ou passa só do arredondamento", () => {
+    expect(pagamentoAMais(1000, 1000)).toBeNull();
+    expect(pagamentoAMais(1000, 400)).toBeNull();
+    expect(pagamentoAMais(1000, 1100)).toBeNull();
+    expect(pagamentoAMais(1000, 0)).toBeNull();
   });
 });

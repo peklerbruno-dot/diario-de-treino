@@ -1,5 +1,4 @@
-import { exigirMembro } from "@/lib/auth";
-import { contasDoGrupo } from "@/lib/grupos";
+import { abrirGrupo } from "@/lib/grupos";
 import { ehData, hoje } from "@/lib/datas";
 import { formatar } from "@/lib/dinheiro";
 import { codigoPix } from "@/lib/pix";
@@ -14,8 +13,7 @@ export const metadata = { title: "Acertar" };
 export default async function Acertar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ de?: string; para?: string; valor?: string; data?: string; nota?: string; novo?: string }> }) {
   const { id } = await params;
   const q = await searchParams;
-  const { eu, grupo } = await exigirMembro(id);
-  const c = await contasDoGrupo(id, grupo.simplificar);
+  const { eu, grupo, c } = await abrirGrupo(id);
 
   // Sem nada no endereço: sugere o que eu devo (ou o primeiro que me deve).
   const minha = q.novo ? undefined : c.transferencias.find((t) => t.deId === eu.id) ?? c.transferencias.find((t) => t.paraId === eu.id);
@@ -51,6 +49,7 @@ export default async function Acertar({ params, searchParams }: { params: Promis
           para={para}
           valor={centavos ? (centavos / 100).toFixed(2).replace(".", ",") : ""}
           moedaBase={grupo.moedaBase}
+          saldos={Object.fromEntries(c.saldos.map((s) => [s.membroId, s.liquido]))}
           cambios={(grupo.cambios as Record<string, number>) ?? {}}
           hoje={q.data && ehData(q.data) ? q.data : hoje()}
           nota={q.nota?.slice(0, 300) ?? ""}
