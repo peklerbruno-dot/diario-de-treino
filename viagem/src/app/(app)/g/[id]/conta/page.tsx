@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { exigirMembro } from "@/lib/auth";
-import { contasDoGrupo } from "@/lib/grupos";
+import { abrirGrupo } from "@/lib/grupos";
 import { curta } from "@/lib/datas";
 import { formatar } from "@/lib/dinheiro";
 import { primeiroNome } from "@/lib/cores";
@@ -13,8 +12,7 @@ type Item = { id: string; nome: string; data: string; valor: number; href: strin
 /** O saldo de quem olha, aberto: cada parcela da soma e as despesas dela. */
 export default async function MinhaConta({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { eu, grupo } = await exigirMembro(id);
-  const c = await contasDoGrupo(id, grupo.simplificar);
+  const { eu, grupo, c } = await abrirGrupo(id);
   const dinheiro = (v: number) => formatar(Math.abs(v), grupo.moedaBase);
   const membro = (mid: string) => c.membros.find((m) => m.id === mid);
   const nome = (mid: string) => primeiroNome(membro(mid)?.nome ?? "?");

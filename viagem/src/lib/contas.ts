@@ -274,6 +274,17 @@ export function pagamentoDisfarcado(d: Pick<DespesaParaSaldo, "pagadores" | "par
   return deId === paraId ? null : { deId, paraId };
 }
 
+/**
+ * O pagamento passa do que a pessoa tem a receber do grupo? Devolve quanto ela
+ * tinha a receber e quanto passa a dever, ou nulo se cabe. Até 1 real não conta:
+ * é arredondamento de quem pagou em outra moeda ou mandou o valor redondo.
+ */
+export function pagamentoAMais(saldoDeQuemRecebe: number, valor: number): { aReceber: number; ficaDevendo: number } | null {
+  const ficaDevendo = valor - saldoDeQuemRecebe;
+  if (valor <= 0 || valor - Math.max(0, saldoDeQuemRecebe) <= 100) return null;
+  return { aReceber: Math.max(0, saldoDeQuemRecebe), ficaDevendo };
+}
+
 /** Um pedaço da dívida entre dois: a despesa (ou o acerto) de onde ele veio. */
 export type Origem = { tipo: "despesa" | "acerto"; indice: number; valor: number };
 

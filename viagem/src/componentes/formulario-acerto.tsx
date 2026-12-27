@@ -4,13 +4,14 @@ import { useState } from "react";
 import { registrarAcerto } from "@/acoes/acertos";
 import { CampoDeCambio } from "./cambio";
 import { Formulario, useRepor } from "./formulario";
-import { lerValor, LISTA_DE_MOEDAS } from "@/lib/dinheiro";
+import { pagamentoAMais } from "@/lib/contas";
+import { formatar, lerValor, LISTA_DE_MOEDAS } from "@/lib/dinheiro";
 import { comoVeio, type ComValores } from "@/lib/formulario";
 import { Avatar } from "./pecas";
 
 type M = { id: string; nome: string; cor: string; foto: string };
 
-export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBase, cambios, hoje, euId, nota = "" }: {
+export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBase, cambios, saldos, hoje, euId, nota = "" }: {
   grupoId: string;
   membros: M[];
   de: string;
@@ -18,16 +19,21 @@ export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBas
   valor: string;
   moedaBase: string;
   cambios: Record<string, number>;
+  /** O saldo de cada um no grupo, na moeda dele: positivo tem a receber. */
+  saldos: Record<string, number>;
   hoje: string;
   euId: string;
   nota?: string;
 }) {
   const [metodo, setMetodo] = useState("pix");
+  const [pagou, setPagou] = useState(de);
+  const [recebeu, setRecebeu] = useState(para);
+  const quemRecebe = pagou !== recebeu ? membros.find((m) => m.id === recebeu) : undefined;
   const nome = (m: M) => (m.id === euId ? "Você" : m.nome);
-  const escolha = (campo: string, padrao: string, rotulo: string, e: Parameters<typeof comoVeio>[0]) => (
+  const escolha = (campo: string, padrao: string, rotulo: string, e: ComValores, mudar: (id: string) => void) => (
     <label className="block">
       <span className="rotulo">{rotulo}</span>
-      <select key={comoVeio(e, campo, padrao)} name={campo} className="campo" defaultValue={comoVeio(e, campo, padrao)} required>
+      <select key={comoVeio(e, campo, padrao)} name={campo} className="campo" defaultValue={comoVeio(e, campo, padrao)} onChange={(ev) => mudar(ev.target.value)} required>
         <option value="">Escolha</option>
         {membros.map((m) => <option key={m.id} value={m.id}>{nome(m)}</option>)}
       </select>
@@ -40,7 +46,7 @@ export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBas
           <input type="hidden" name="grupoId" value={grupoId} />
           <input type="hidden" name="metodo" value={metodo} />
           <div className="flex items-center justify-center gap-3 py-1" aria-hidden>
-            {[de, para].map((mid, i) => {
+            {[pagou, recebeu].map((mid, i) => {
               const m = membros.find((x) => x.id === mid);
               return m ? (
                 <span key={i} className="flex items-center gap-3">
@@ -51,10 +57,11 @@ export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBas
             })}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {escolha("deId", de, "Quem pagou", e)}
-            {escolha("paraId", para, "Para quem", e)}
+            {escolha("deId", de, "Quem pagou", e, setPagou)}
+            {escolha("paraId", para, "Para quem", e, setRecebeu)}
           </div>
-          <ValorDoAcerto estado={e} grupoId={grupoId} valorInicial={valor} moedaBase={moedaBase} cambios={cambios} />
+          <ValorDoAcerto estado={e} grupoId={grupoId} valorInicial={valor} moedaBase={moedaBase} cambios={cambios}
+            quemRecebe={quemRecebe && { nome: quemRecebe.id === euId ? "Você" : quemRecebe.nome.split(" ")[0], saldo: saldos[quemRecebe.id] ?? 0 }} />
           <fieldset>
             <legend className="rotulo">Como</legend>
             <div className="flex flex-wrap gap-2">
@@ -87,17 +94,19 @@ export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBas
 }
 
 /** O valor, na moeda em que o dinheiro trocou de mão; o saldo anda na do grupo. */
-function ValorDoAcerto({ estado, grupoId, valorInicial, moedaBase, cambios }: {
+function ValorDoAcerto({ estado, grupoId, valorInicial, moedaBase, cambios, quemRecebe }: {
   estado: ComValores;
   grupoId: string;
   valorInicial: string;
   moedaBase: string;
   cambios: Record<string, number>;
+  quemRecebe?: { nome: string; saldo: number };
 }) {
   const [texto, setTexto] = useState(valorInicial);
   const [moeda, setMoeda] = useState(moedaBase);
   const [cambio, setCambio] = useState(1);
   const campoMoeda = useRepor(estado, moeda);
+  const aMais = quemRecebe && pagamentoAMais(quemRecebe.saldo, Math.round((lerValor(texto) ?? 0) * cambio));
   return (
     <div className="space-y-3">
       <div>
@@ -124,6 +133,18 @@ function ValorDoAcerto({ estado, grupoId, valorInicial, moedaBase, cambios }: {
       {moeda !== moedaBase && (
         <CampoDeCambio key={moeda} pagamento grupoId={grupoId} moeda={moeda} moedaBase={moedaBase} cambios={cambios} valor={lerValor(texto) ?? 0} cambio={cambio} aoMudar={setCambio} />
       )}
+      <div role="status">
+        {aMais && (
+          <p className="rounded-folha bg-realce-fraco p-4 text-[15px]">
+            <strong>
+              {aMais.aReceber > 0
+                ? `${quemRecebe.nome} só tem ${formatar(aMais.aReceber, moedaBase)} a receber do grupo.`
+                : `${quemRecebe.nome} não tem nada a receber do grupo agora.`}
+            </strong>{" "}
+            Com esse pagamento, vai ficar devendo {formatar(aMais.ficaDevendo, moedaBase)}. Se o dinheiro já foi, registre mesmo assim: o app acerta a diferença.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { exigirMembro } from "@/lib/auth";
-import { contasDoGrupo } from "@/lib/grupos";
+import { abrirGrupo } from "@/lib/grupos";
 import { formatar } from "@/lib/dinheiro";
 import { curta } from "@/lib/datas";
 import { primeiroNome } from "@/lib/cores";
@@ -20,8 +19,7 @@ const METODOS: Record<string, string> = { pix: "Pix", dinheiro: "dinheiro", cart
 
 export default async function Saldos({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { eu, grupo, pessoa } = await exigirMembro(id);
-  const c = await contasDoGrupo(id, grupo.simplificar);
+  const { eu, grupo, pessoa, c } = await abrirGrupo(id);
   const base = grupo.moedaBase;
   const m = (mid: string) => c.membros.find((x) => x.id === mid);
   const nome = (mid: string) => (mid === eu.id ? "Você" : primeiroNome(m(mid)?.nome ?? "?"));
