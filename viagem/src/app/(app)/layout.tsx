@@ -15,7 +15,8 @@ export default async function LayoutDoApp({ children }: { children: React.ReactN
       <Fila />
       {children}
       <BotaoNovaDespesa />
-      {/* O contador chega depois: ele não pode segurar a tela. */}
+      {/* O contador chega depois: ele não pode segurar a tela. (Um loading.tsx
+          no grupo, não: com ele, salvar às vezes prendia em "Um instante…".) */}
       <Suspense fallback={<Navegacao novas={0} />}>
         <NavegacaoComNovas pessoaId={pessoa.id} vistaEm={pessoa.atividadeVistaEm} />
       </Suspense>
