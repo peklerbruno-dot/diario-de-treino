@@ -3,10 +3,10 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import { bd } from "./bd";
 
 /**
- * Ajustes do app inteiro que o dono muda pela tela, sem mexer na Vercel: a
- * chave do Gemini (leitura de recibo) e o cliente OAuth do Google (entrar com o
- * Google). Ficam no banco cifrados com AES-GCM sobre o `AUTH_SECRET`, para que
- * um backup do banco sozinho não os entregue. Variável de ambiente, quando
+ * O ajuste do app inteiro que o dono muda pela tela, sem mexer na Vercel: o
+ * cliente OAuth do Google (entrar com o Google). Fica no banco cifrado com
+ * AES-GCM sobre o `AUTH_SECRET`, para que um backup do banco sozinho não o
+ * entregue. Variável de ambiente, quando
  * existe, tem precedência.
  */
 
@@ -49,27 +49,6 @@ async function gravar(chave: string, valor: string | null): Promise<void> {
     await bd.configuracao.upsert({ where: { chave }, create: { chave, valor: v }, update: { valor: v } });
   } else {
     await bd.configuracao.deleteMany({ where: { chave } });
-  }
-}
-
-// --- Gemini -----------------------------------------------------------------
-
-export async function chaveDoGemini(): Promise<string | null> {
-  return process.env.GEMINI_API_KEY || (await ler("gemini_api_key"));
-}
-export const guardarChaveDoGemini = (chave: string | null) => gravar("gemini_api_key", chave);
-export const geminiVemDaVercel = () => Boolean(process.env.GEMINI_API_KEY);
-
-/** Pergunta ao Google se a chave serve, sem gastar cota de geração. */
-export async function chaveDoGeminiFunciona(chave: string): Promise<boolean> {
-  try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=${encodeURIComponent(chave)}`, {
-      signal: AbortSignal.timeout(10000),
-      cache: "no-store",
-    });
-    return r.ok;
-  } catch {
-    return false;
   }
 }
 

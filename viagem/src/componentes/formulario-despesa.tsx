@@ -4,11 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { guardarNaFila } from "./fila";
-import { lerFotoDoRecibo, salvarDespesa } from "@/acoes/despesas";
+import { salvarDespesa } from "@/acoes/despesas";
 import { adivinharCategoria, CATEGORIAS_DE_DESPESA, dividir, ErroDeDivisao, MODOS, type Modo } from "@/lib/contas";
 import { formatar, lerValor, LISTA_DE_MOEDAS, paraCampo } from "@/lib/dinheiro";
-import { FREQUENCIAS } from "@/lib/recorrencia";
-import { reduzir } from "./imagem";
+import { useDiaDoCelular } from "./dia";
 import { CampoDeCambio } from "./cambio";
 import { BotaoEnviar, useRepor } from "./formulario";
 import { Aviso, Avatar } from "./pecas";
@@ -24,12 +23,9 @@ export type DespesaParaEditar = {
   cambio: number;
   modo: string;
   notas: string;
-  temRecibo: boolean;
   pagadores: { membroId: string; valor: number }[];
   partes: { membroId: string; valor: number; peso: number }[];
 };
-
-const NOMES_DOS_MODOS: Record<Modo, string> = { igual: "igualmente", exato: "por valores", porcentagem: "por porcentagem", cotas: "por cotas" };
 
 /**
  * A despesa, com a divisão ao vivo: enquanto se digita, cada pessoa mostra
@@ -44,7 +40,6 @@ export function FormularioDeDespesa({
   cambios,
   hoje,
   despesa,
-  temLeitura,
 }: {
   grupoId: string;
   membros: Membro[];
@@ -53,13 +48,11 @@ export function FormularioDeDespesa({
   cambios: Record<string, number>;
   hoje: string;
   despesa?: DespesaParaEditar;
-  temLeitura: boolean;
 }) {
   const [estado, agir] = useActionState(salvarDespesa, null);
   const v = estado?.valores;
   const router = useRouter();
   const formulario = useRef<HTMLFormElement>(null);
-  const entradaFoto = useRef<HTMLInputElement>(null);
 
   const [descricao, setDescricao] = useState(v?.descricao ?? despesa?.descricao ?? "");
   const [categoria, setCategoria] = useState(v?.categoria ?? despesa?.categoria ?? "");
@@ -69,17 +62,15 @@ export function FormularioDeDespesa({
   const [cambioDaMoeda, setCambioDaMoeda] = useState(despesa && despesa.moeda === moeda ? despesa.cambio : (cambios[moeda] ?? 0));
   const campoMoeda = useRepor(estado, moeda);
   const [data, setData] = useState(v?.data ?? despesa?.data ?? hoje);
+  useDiaDoCelular(!despesa, setData);
   const [modo, setModo] = useState<Modo>((v?.modo as Modo) ?? (despesa?.modo as Modo) ?? "igual");
   const [pagador, setPagador] = useState(
     v?.pagador ?? (despesa ? (despesa.pagadores.length > 1 ? "varios" : despesa.pagadores[0]?.membroId) : euId),
   );
-  const [aberto, setAberto] = useState<"" | "pagador" | "divisao">("");
+  const campoPagador = useRepor(estado, pagador ?? "");
+  const [diferente, setDiferente] = useState(modo !== "igual");
   const [idCliente, setIdCliente] = useState("");
   const [guardada, setGuardada] = useState(false);
-  const [recibo, setRecibo] = useState<{ dataUrl: string } | null>(null);
-  const [removerRecibo, setRemoverRecibo] = useState(false);
-  const [lendo, setLendo] = useState(false);
-  const [avisoRecibo, setAvisoRecibo] = useState<{ tom: "ok" | "erro"; texto: string } | null>(null);
 
   useEffect(() => {
     if (!despesa) setIdCliente(crypto.randomUUID());
@@ -124,7 +115,9 @@ export function FormularioDeDespesa({
   const valor = lerValor(valorTexto) ?? 0;
   const cambio = moeda === moedaBase ? 1 : cambioDaMoeda;
   const nome = (m: Membro) => (m.id === euId ? "Você" : m.nome.split(" ")[0]);
-  const nomeDoPagador = pagador === "varios" ? "várias pessoas" : (membros.find((m) => m.id === pagador)?.id === euId ? "você" : membros.find((m) => m.id === pagador)?.nome.split(" ")[0]);
+  const nomeDoPagador = membros.find((m) => m.id === pagador)?.nome.split(" ")[0];
+
+  const todosDentro = membros.every((m) => incluidos[m.id]);
 
   function trocarModo(novo: Modo) {
     setModo(novo);
@@ -171,37 +164,6 @@ export function FormularioDeDespesa({
     ? `/g/${grupoId}/acertar?${new URLSearchParams({ novo: "1", de: pagador, para: pagouPara.id, ...(cambio > 0 ? { valor: String(Math.round(valor * cambio)) } : {}), data, nota: descricao })}`
     : `/g/${grupoId}/acertar?novo=1`;
 
-  async function escolherFoto(arquivo: File | undefined) {
-    if (!arquivo) return;
-    setAvisoRecibo(null);
-    try {
-      const img = await reduzir(arquivo);
-      setRecibo({ dataUrl: img.previa });
-      setRemoverRecibo(false);
-      if (!temLeitura || despesa) return;
-      setLendo(true);
-      const r = await lerFotoDoRecibo(grupoId, { tipo: img.tipo, base64: img.base64 });
-      if (r.erro || !r.recibo) {
-        setAvisoRecibo({ tom: "erro", texto: r.erro ?? "Não consegui ler a foto — o recibo fica anexado mesmo assim." });
-        return;
-      }
-      const lido = r.recibo;
-      if (!descricao) setDescricao(lido.descricao);
-      setValorTexto(paraCampo(lido.valor));
-      setMoeda(lido.moeda);
-      setCambioDaMoeda(lido.cambio ?? cambios[lido.moeda] ?? 0);
-      setData(lido.data);
-      setCategoria(lido.categoria);
-      setCategoriaEscolhida(true);
-      setAvisoRecibo({ tom: "ok", texto: `Li o recibo: ${lido.descricao}, ${formatar(lido.valor, lido.moeda)}. Confira e diga como divide.` });
-    } catch {
-      setAvisoRecibo({ tom: "erro", texto: "Não consegui abrir essa foto." });
-    } finally {
-      setLendo(false);
-      if (entradaFoto.current) entradaFoto.current.value = "";
-    }
-  }
-
   return (
     <form
       ref={formulario}
@@ -219,18 +181,17 @@ export function FormularioDeDespesa({
           setTimeout(() => router.push(`/g/${grupoId}`), 1200);
         }
       }}
-      className="space-y-4"
+      className="space-y-3"
     >
       <input type="hidden" name="grupoId" value={grupoId} />
       {idCliente && <input type="hidden" name="idCliente" value={idCliente} />}
       {despesa && <input type="hidden" name="despesaId" value={despesa.id} />}
       <input type="hidden" name="modo" value={modo} />
       <input type="hidden" name="categoria" value={categoria || "outro"} />
-      {recibo && <input type="hidden" name="recibo" value={recibo.dataUrl} />}
-      {removerRecibo && <input type="hidden" name="removerRecibo" value="sim" />}
+      {!despesa && <input type="hidden" name="data" value={data} />}
 
       {/* Valor e descrição, o que importa primeiro */}
-      <div className="cartao space-y-3 p-4">
+      <div className="cartao space-y-2 p-3">
         <div className="flex items-stretch gap-2">
           <label className="sr-only" htmlFor="moeda">Moeda</label>
           <select
@@ -253,7 +214,7 @@ export function FormularioDeDespesa({
             inputMode="decimal"
             required
             autoFocus={!despesa}
-            className="valor min-w-0 flex-1 rounded-folha border border-regua bg-cartao px-3 py-2 text-[34px] outline-none focus:border-realce"
+            className="valor min-w-0 flex-1 rounded-folha border border-regua bg-cartao px-3 py-1 text-[32px] outline-none focus:border-realce"
             value={valorTexto}
             onChange={(e) => setValorTexto(e.target.value)}
             placeholder="0,00"
@@ -268,7 +229,7 @@ export function FormularioDeDespesa({
           className="campo text-[17px]"
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
-          placeholder="O que foi? (jantar, mercado, Uber…)"
+          placeholder="O que foi?"
         />
         {moeda !== moedaBase && (
           <CampoDeCambio key={moeda} grupoId={grupoId} moeda={moeda} moedaBase={moedaBase} cambios={cambios} valor={valor} cambio={cambio} aoMudar={setCambioDaMoeda} />
@@ -294,114 +255,115 @@ export function FormularioDeDespesa({
         ))}
       </div>
 
-      {/* "Pago por você e dividido igualmente" */}
-      <div className="cartao overflow-hidden">
-        <p className="px-4 pt-4 text-[16px] leading-relaxed">
-          Pago por{" "}
-          <button type="button" onClick={() => setAberto(aberto === "pagador" ? "" : "pagador")} className="rounded-pilula bg-realce-fraco px-3 py-1 font-semibold text-realce" aria-expanded={aberto === "pagador"}>
-            {nomeDoPagador}
-          </button>{" "}
-          e dividido{" "}
-          <button type="button" onClick={() => setAberto(aberto === "divisao" ? "" : "divisao")} className="rounded-pilula bg-realce-fraco px-3 py-1 font-semibold text-realce" aria-expanded={aberto === "divisao"}>
-            {NOMES_DOS_MODOS[modo]}
-          </button>
-        </p>
-        <p className="px-4 pb-4 pt-1.5 text-[13px] text-fosco">
-          {previa.erro && valor > 0 ? (
-            <span className="text-ambar">{previa.erro}</span>
-          ) : valor > 0 && quantosNaDivisao > 0 ? (
-            modo === "igual" ? `${formatar(Math.round(valor / quantosNaDivisao), moeda)} por pessoa, entre ${quantosNaDivisao}.` : `Entre ${quantosNaDivisao} pessoas.`
-          ) : (
-            "Toque para mudar quem pagou ou como divide."
-          )}
-        </p>
-
-        {/* Quem pagou */}
-        <div hidden={aberto !== "pagador"} className="border-t border-linha px-4 py-3">
-          <input type="hidden" name="pagador" value={pagador} />
-          <ul className="space-y-1">
+      {/* Quem pagou e entre quem */}
+      <div className="cartao px-4 pt-3">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="pagador" className="font-semibold">Quem pagou</label>
+          <select
+            ref={campoPagador}
+            id="pagador"
+            name="pagador"
+            value={pagador}
+            onChange={(e) => setPagador(e.target.value)}
+            className="min-h-[44px] max-w-[60%] rounded-pilula bg-realce-fraco px-4 font-semibold text-realce"
+          >
+            {membros.map((m) => <option key={m.id} value={m.id}>{nome(m)}</option>)}
+            <option value="varios">Mais de uma pessoa</option>
+          </select>
+        </div>
+        {pagador === "varios" && (
+          <div className="mt-3 space-y-2">
             {membros.map((m) => (
-              <li key={m.id}>
-                <button type="button" onClick={() => setPagador(m.id)} className={`flex min-h-[48px] w-full items-center gap-3 rounded-folha px-2 text-left ${pagador === m.id ? "bg-realce-fraco" : ""}`} aria-pressed={pagador === m.id}>
-                  <Avatar nome={m.nome} cor={m.cor} foto={m.foto} tamanho={32} />
-                  <span className="flex-1 font-medium">{nome(m)}</span>
-                  {pagador === m.id && <span className="text-realce" aria-hidden>✓</span>}
-                </button>
-              </li>
+              <label key={m.id} className="flex items-center gap-3">
+                <Avatar nome={m.nome} cor={m.cor} foto={m.foto} tamanho={28} />
+                <span className="flex-1">{nome(m)}</span>
+                <input name={`pago_${m.id}`} inputMode="decimal" className="campo numero !w-32 shrink-0 py-2 text-right" value={pagos[m.id] ?? ""} onChange={(e) => setPagos((x) => ({ ...x, [m.id]: e.target.value }))} placeholder="0,00" aria-label={`Quanto ${nome(m)} pagou`} />
+              </label>
             ))}
-            <li>
-              <button type="button" onClick={() => setPagador("varios")} className={`flex min-h-[48px] w-full items-center gap-3 rounded-folha px-2 text-left ${pagador === "varios" ? "bg-realce-fraco" : ""}`} aria-pressed={pagador === "varios"}>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-linha" aria-hidden>👥</span>
-                <span className="flex-1 font-medium">Mais de uma pessoa</span>
-              </button>
-            </li>
-          </ul>
-          {pagador === "varios" && (
-            <div className="mt-2 space-y-2 border-t border-linha pt-3">
-              {membros.map((m) => (
-                <label key={m.id} className="flex items-center gap-3">
-                  <Avatar nome={m.nome} cor={m.cor} foto={m.foto} tamanho={28} />
-                  <span className="flex-1">{nome(m)} pagou</span>
-                  <input name={`pago_${m.id}`} inputMode="decimal" className="campo numero w-32 py-2 text-right" value={pagos[m.id] ?? ""} onChange={(e) => setPagos((x) => ({ ...x, [m.id]: e.target.value }))} placeholder="0,00" />
-                </label>
-              ))}
-              <p className={`text-right text-[14px] font-medium ${somaPagos === valor ? "text-verde" : "text-ambar"}`}>
-                {somaPagos === valor ? "Fecha ✓" : `Soma ${formatar(somaPagos, moeda)} de ${formatar(valor, moeda)}`}
-              </p>
-            </div>
+            <p className={`text-right text-[14px] font-medium ${somaPagos === valor ? "text-verde" : "text-ambar"}`}>
+              {somaPagos === valor ? "Fecha ✓" : `Soma ${formatar(somaPagos, moeda)} de ${formatar(valor, moeda)}`}
+            </p>
+          </div>
+        )}
+
+        <div className="mt-2 flex min-h-[44px] items-center justify-between gap-3 border-t border-linha pt-1">
+          <span>
+            <span className="font-semibold">Entre quem</span>
+            {modo === "igual" && valor > 0 && quantosNaDivisao > 0 && (
+              <span className="text-[14px] text-grafite" role="status"> · <strong className="numero">{formatar(Math.round(valor / quantosNaDivisao), moeda)}</strong> cada</span>
+            )}
+          </span>
+          {modo === "igual" && (
+            <button type="button" onClick={() => setIncluidos(Object.fromEntries(membros.map((m) => [m.id, !todosDentro])))} className="min-h-[44px] px-2 text-[15px] font-semibold text-realce">
+              {todosDentro ? "Limpar" : "Todos"}
+            </button>
           )}
         </div>
 
-        {/* Como dividir */}
-        <div hidden={aberto !== "divisao"} className="border-t border-linha px-4 py-3">
-          <div className="grid grid-cols-4 gap-1 rounded-folha bg-linha p-1">
+        {diferente && (
+          <div className="mb-2 grid grid-cols-4 gap-1 rounded-folha bg-linha p-1">
             {MODOS.map((m) => (
               <button
                 key={m.valor}
                 type="button"
                 onClick={() => trocarModo(m.valor)}
                 aria-pressed={modo === m.valor}
-                className={`min-h-[40px] rounded-[10px] text-[15px] font-semibold ${modo === m.valor ? "bg-cartao text-realce shadow-cartao" : "text-grafite"}`}
+                aria-label={m.dica}
+                className={`min-h-[44px] rounded-[10px] text-[15px] font-semibold ${modo === m.valor ? "bg-cartao text-realce shadow-cartao" : "text-grafite"}`}
               >
                 {m.nome}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[13px] text-fosco">{MODOS.find((m) => m.valor === modo)?.dica}</p>
-          <ul className="mt-1 divide-y divide-linha">
+        )}
+
+        {modo === "igual" ? (
+          <ul className="grid grid-cols-5 gap-y-1">
             {membros.map((m) => {
-              const parte = previa.partes.get(m.id);
+              const dentro = incluidos[m.id] ?? false;
               return (
-                <li key={m.id} className="flex min-h-[52px] items-center gap-3 py-1.5">
-                  {modo === "igual" && (
-                    <input
-                      type="checkbox"
-                      checked={incluidos[m.id] ?? false}
-                      onChange={(e) => setIncluidos((x) => ({ ...x, [m.id]: e.target.checked }))}
-                      className="h-5 w-5 accent-[var(--realce)]"
-                      aria-label={`Incluir ${nome(m)}`}
-                    />
-                  )}
-                  <Avatar nome={m.nome} cor={m.cor} foto={m.foto} tamanho={28} />
-                  <span className="flex-1">{nome(m)}</span>
-                  {modo !== "igual" && (
-                    <span className="flex items-center gap-1">
-                      <input
-                        inputMode="decimal"
-                        className="campo numero w-24 py-2 text-right"
-                        value={numeros[m.id] ?? ""}
-                        onChange={(e) => setNumeros((x) => ({ ...x, [m.id]: e.target.value }))}
-                        placeholder="0"
-                        aria-label={`${modo === "exato" ? "Valor" : modo === "porcentagem" ? "Porcentagem" : "Cotas"} de ${nome(m)}`}
-                      />
-                      <span className="w-5 text-[14px] text-fosco">{modo === "porcentagem" ? "%" : modo === "cotas" ? "×" : ""}</span>
+                <li key={m.id}>
+                  <button type="button" aria-pressed={dentro} onClick={() => setIncluidos((x) => ({ ...x, [m.id]: !dentro }))} className="flex w-full flex-col items-center gap-1 py-1.5">
+                    <span className={`relative rounded-full ${dentro ? "" : "opacity-30 grayscale"}`}>
+                      <Avatar nome={m.nome} cor={m.cor} foto={m.foto} tamanho={42} />
+                      {dentro && <span aria-hidden className="absolute -bottom-0.5 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-realce text-[11px] font-bold text-realce-tinta ring-2 ring-cartao">✓</span>}
                     </span>
-                  )}
-                  <span className="numero w-24 text-right text-[14px] text-grafite">{parte != null ? formatar(parte, moeda) : "—"}</span>
+                    <span className={`w-full truncate text-center text-[13px] ${dentro ? "font-semibold" : "text-fosco"}`}>{nome(m)}</span>
+                  </button>
                 </li>
               );
             })}
           </ul>
+        ) : (
+          <ul className="divide-y divide-linha">
+            {membros.map((m) => {
+              const parte = previa.partes.get(m.id);
+              return (
+                <li key={m.id} className="flex min-h-[52px] items-center gap-3 py-1.5">
+                  <Avatar nome={m.nome} cor={m.cor} foto={m.foto} tamanho={28} />
+                  <span className="min-w-0 flex-1 truncate">{nome(m)}</span>
+                  <input
+                    inputMode="decimal"
+                    className="campo numero !w-28 shrink-0 py-2 text-right"
+                    value={numeros[m.id] ?? ""}
+                    onChange={(e) => setNumeros((x) => ({ ...x, [m.id]: e.target.value }))}
+                    placeholder="0"
+                    aria-label={`${modo === "exato" ? "Valor" : modo === "porcentagem" ? "Porcentagem" : "Cotas"} de ${nome(m)}`}
+                  />
+                  {modo !== "exato" && <span className="numero w-24 text-right text-[14px] text-grafite">{parte != null ? formatar(parte, moeda) : "—"}</span>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div className="mt-1 flex min-h-[44px] items-center justify-between gap-3 text-[15px]">
+          <span role="status">
+            {previa.erro && valor > 0 && <span className="text-ambar">{previa.erro}</span>}
+          </span>
+          {!diferente && (
+            <button type="button" onClick={() => setDiferente(true)} className="min-h-[44px] shrink-0 px-2 font-semibold text-realce">Dividir diferente</button>
+          )}
         </div>
         {/* Os campos da divisão vão sempre, mesmo com a seção fechada. */}
         {membros.map((m) =>
@@ -416,60 +378,32 @@ export function FormularioDeDespesa({
       {(pagouPara || nomeDePagamento) && (
         <div className="rounded-folha bg-realce-fraco p-4 text-[15px]" role="status">
           <p>
-            <strong>É um gasto ou um pagamento?</strong>{" "}
-            {pagouPara
-              ? `Se ${pagador === euId ? "você só está" : `${nomeDoPagador} só está`} pagando o que deve a ${pagouPara.id === euId ? "você" : nome(pagouPara)}, lance como pagamento.`
-              : "Se alguém só está pagando o que deve a outra pessoa, lance como pagamento."}
+            <strong>{pagouPara ? `${pagador === euId ? "Você" : nomeDoPagador} está pagando o que deve a ${pagouPara.id === euId ? "você" : nome(pagouPara)}?` : "É alguém pagando uma dívida?"}</strong>
           </p>
           <Link href={linkPagamento} className="mt-1 inline-flex min-h-[44px] items-center font-semibold text-realce underline underline-offset-4">Lançar como pagamento</Link>
         </div>
       )}
 
-      {/* Data, recibo, repetir, notas */}
-      <div className="cartao divide-y divide-linha">
-        <label className="flex min-h-[56px] items-center justify-between gap-3 px-4">
-          <span className="font-medium">📅 Data</span>
-          <input name="data" type="date" value={data} onChange={(e) => setData(e.target.value)} className="bg-transparent text-right text-grafite outline-none" />
-        </label>
-        <div className="flex min-h-[56px] items-center justify-between gap-3 px-4 py-2">
-          <span className="font-medium">📷 Recibo</span>
-          <span className="flex items-center gap-2">
-            {(recibo || (despesa?.temRecibo && !removerRecibo)) && (
-              <>
-                {recibo && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={recibo.dataUrl} alt="Recibo" className="h-10 w-10 rounded-lg object-cover" />
-                )}
-                <button type="button" onClick={() => { setRecibo(null); setRemoverRecibo(Boolean(despesa?.temRecibo)); }} className="min-h-[44px] px-2 text-[14px] text-fosco">
-                  Tirar
-                </button>
-              </>
-            )}
-            <button type="button" onClick={() => entradaFoto.current?.click()} disabled={lendo} className="botao-suave">
-              {lendo ? "Lendo…" : recibo || despesa?.temRecibo ? "Trocar" : temLeitura && !despesa ? "Foto (eu leio)" : "Foto"}
-            </button>
-          </span>
-          <input ref={entradaFoto} type="file" accept="image/*" hidden onChange={(e) => escolherFoto(e.target.files?.[0])} />
-        </div>
-        {!despesa && (
-          <label className="flex min-h-[56px] items-center justify-between gap-3 px-4">
-            <span className="font-medium">🔁 Repetir</span>
-            <select key={v?.repetir} name="repetir" defaultValue={v?.repetir ?? ""} className="bg-transparent text-right text-grafite outline-none">
-              <option value="">Não</option>
-              {FREQUENCIAS.map((f) => <option key={f.valor} value={f.valor}>{f.nome}</option>)}
-            </select>
+      {despesa && (
+        <div className="cartao divide-y divide-linha">
+          <label className="flex min-h-[52px] items-center justify-between gap-3 px-4">
+            <span className="font-semibold">Data</span>
+            <input name="data" type="date" value={data} onChange={(e) => setData(e.target.value)} className="bg-transparent text-right text-grafite outline-none" />
           </label>
-        )}
-        <label className="block px-4 py-3">
-          <span className="sr-only">Notas</span>
-          <textarea name="notas" rows={2} defaultValue={v?.notas ?? despesa?.notas} placeholder="📝 Notas (opcional)" className="w-full resize-none bg-transparent outline-none placeholder:text-fosco" />
-        </label>
-      </div>
+          {despesa.notas ? (
+            <label className="block px-4 py-3">
+              <span className="sr-only">Notas</span>
+              <textarea name="notas" rows={2} defaultValue={v?.notas ?? despesa.notas} className="w-full resize-none bg-transparent outline-none" />
+            </label>
+          ) : null}
+        </div>
+      )}
 
-      {avisoRecibo && <Aviso tom={avisoRecibo.tom}>{avisoRecibo.texto}</Aviso>}
       {estado?.erro && <Aviso tom="erro">{estado.erro}</Aviso>}
       {guardada && <Aviso tom="atencao">📶 Sem internet: guardei no celular. Ela sobe sozinha quando o sinal voltar.</Aviso>}
-      <BotaoEnviar className="botao w-full text-[17px]">{despesa ? "Salvar" : "Lançar despesa"}</BotaoEnviar>
+      <div className="no-pe sticky z-20">
+        <BotaoEnviar className="botao w-full text-[17px] shadow-flutua">{despesa ? "Salvar" : "Lançar"}</BotaoEnviar>
+      </div>
     </form>
   );
 }

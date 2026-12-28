@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { bd } from "@/lib/bd";
 import { exigirMembro } from "@/lib/auth";
 import { membrosDoGrupo } from "@/lib/grupos";
-import { haQuanto, porExtenso } from "@/lib/datas";
+import { curta, haQuanto, porExtenso } from "@/lib/datas";
 import { formatar, formatarCambio } from "@/lib/dinheiro";
 import { efeitos, infoCategoriaDeDespesa, naBase, pagamentoDisfarcado } from "@/lib/contas";
 import { primeiroNome } from "@/lib/cores";
@@ -59,12 +59,9 @@ export default async function Despesa({ params }: { params: Promise<{ id: string
         <div className="min-w-0 flex-1">
           <h1 className="font-titulo text-[24px] font-bold leading-tight">{d.descricao}</h1>
           <p className="numero mt-1 font-titulo text-[32px] font-bold leading-none">{formatar(d.valor, d.moeda)}</p>
-          {d.moeda !== base && <p className="numero mt-1 text-[14px] text-fosco">≈ {formatar(total, base)} (1 {d.moeda} = {formatarCambio(d.cambio)} {base})</p>}
+          {d.moeda !== base && <p className="numero mt-1 text-[14px] text-fosco">= {formatar(total, base)} · 1 {d.moeda} = {formatarCambio(d.cambio)}</p>}
           <p className="mt-2 text-[14px] text-fosco">
-            {cat.nome} · {porExtenso(d.data)}
-            <br />
-            Lançada por {nome(d.criadoPorId).toLowerCase() === "você" ? "você" : nome(d.criadoPorId)} {haQuanto(d.criadoEm)}
-            {d.atualizadoEm && ` · editada ${haQuanto(d.atualizadoEm)}`}
+            {cat.nome} · {curta(d.data)}
           </p>
         </div>
       </section>
@@ -78,7 +75,7 @@ export default async function Despesa({ params }: { params: Promise<{ id: string
         </form>
       )}
 
-      <Secao titulo="Quem pagou e a parte de cada um">
+      <Secao titulo="Divisão">
         <ul className="cartao divide-y divide-linha">
           {membros
             .filter((x) => ef[x.id] !== undefined)
@@ -86,22 +83,17 @@ export default async function Despesa({ params }: { params: Promise<{ id: string
               const pagou = d.pagadores.find((p) => p.membroId === x.id)?.valor ?? 0;
               const parte = d.partes.find((p) => p.membroId === x.id)?.valor ?? 0;
               return (
-                <li key={x.id} className="flex min-h-[60px] items-center gap-3 px-4 py-2.5">
+                <li key={x.id} className="flex min-h-[52px] items-center gap-3 px-4 py-2">
                   <Avatar nome={x.nome} cor={x.cor} foto={x.foto} />
                   <span className="min-w-0 flex-1 text-[15px]">
                     <span className="block font-medium">{nome(x.id)}</span>
-                    <span className="numero block text-[13px] text-fosco">
-                      {pagou > 0 ? `pagou ${formatar(pagou, d.moeda)}` : "não pagou nada aqui"}
-                    </span>
+                    {pagou > 0 && <span className="numero block text-[13px] text-verde">pagou {formatar(pagou, d.moeda)}</span>}
                   </span>
-                  <span className="text-right text-[12px] leading-tight text-fosco">
-                    {parte > 0 ? <>parte<br /><strong className="numero text-[15px] text-tinta">{formatar(parte, d.moeda)}</strong></> : "fora da divisão"}
-                  </span>
+                  {parte > 0 ? <strong className="numero text-[15px]">{formatar(parte, d.moeda)}</strong> : <span className="text-[13px] text-fosco">não entrou</span>}
                 </li>
               );
             })}
         </ul>
-        <p className="mt-2 px-1 text-[13px] text-fosco">Dividida {({ igual: "igualmente", exato: "por valores", porcentagem: "por porcentagem", cotas: "por cotas" } as Record<string, string>)[d.modo] ?? "igualmente"}.</p>
       </Secao>
 
       {disfarce && (
@@ -109,7 +101,7 @@ export default async function Despesa({ params }: { params: Promise<{ id: string
           <input type="hidden" name="grupoId" value={id} />
           <input type="hidden" name="despesaId" value={d.id} />
           <p>
-            <strong>Foi um gasto mesmo?</strong> Se {disfarce.deId === eu.id ? "você só estava" : `${nome(disfarce.deId)} só estava`} pagando o que devia a {disfarce.paraId === eu.id ? "você" : nome(disfarce.paraId)}, marque como pagamento. Os saldos não mudam.
+            {disfarce.deId === eu.id ? "Você estava" : `${nome(disfarce.deId)} estava`} pagando o que devia a {disfarce.paraId === eu.id ? "você" : nome(disfarce.paraId)}?
           </p>
           <button className="botao mt-3 min-h-[44px] px-4 text-[15px]">Foi um pagamento</button>
         </form>
@@ -163,15 +155,16 @@ export default async function Despesa({ params }: { params: Promise<{ id: string
       </Secao>
 
       {historico.length > 0 && (
-        <Secao titulo="Histórico">
-          <ul className="space-y-2 px-1 text-[14px] text-fosco">
+        <details className="mt-5 px-1">
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-[15px] font-semibold text-realce">Histórico</summary>
+          <ul className="space-y-2 text-[14px] text-fosco">
             {historico.map((h) => (
               <li key={h.id}>
                 {h.texto} <span className="whitespace-nowrap">· {haQuanto(h.criadoEm)}</span>
               </li>
             ))}
           </ul>
-        </Secao>
+        </details>
       )}
 
       {!d.apagadoEm && (

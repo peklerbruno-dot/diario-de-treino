@@ -1,6 +1,6 @@
 "use client";
 
-import { definirSenha, salvarChaveDoGemini, salvarClienteDoGoogle, salvarPerfil, salvarPix } from "@/acoes/conta";
+import { definirSenha, salvarClienteDoGoogle, salvarPerfil, salvarPix } from "@/acoes/conta";
 import { Formulario } from "./formulario";
 import { Aviso } from "./pecas";
 import { comoVeio } from "@/lib/formulario";
@@ -90,27 +90,6 @@ export function FormularioDoGoogle({ ligado, pelaVercel, retorno, origem }: { li
           </label>
           {ligado && (
             <button name="desligar" value="1" formNoValidate className="text-[14px] text-fosco">Desligar o login com o Google</button>
-          )}
-        </>
-      )}
-    </Formulario>
-  );
-}
-
-export function FormularioDoGemini({ ligado, pelaVercel }: { ligado: boolean; pelaVercel: boolean }) {
-  if (pelaVercel) return <p className="text-[15px]">✓ Ligada (configurada na Vercel).</p>;
-  return (
-    <Formulario acao={salvarChaveDoGemini} botao={ligado ? "Trocar a chave" : "Ligar a leitura de recibo"}>
-      {(e) => (
-        <>
-          {(e?.valores?.ok === "gemini" || (ligado && !e?.valores?.ok)) && <Aviso tom="ok">✓ Ligada. A foto do recibo já preenche a despesa.</Aviso>}
-          {e?.valores?.ok === "gemini-desligado" && <Aviso tom="atencao">Desligada.</Aviso>}
-          <p className="text-[14px] text-grafite">
-            Grátis, 1 minuto: abra <a className="font-semibold text-realce" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>, toque em <strong>Create API key</strong> e cole aqui (começa com “AIza”).
-          </p>
-          <input name="chave" type="password" className="campo" placeholder="AIza…" autoComplete="off" aria-label="Chave do Gemini" />
-          {ligado && (
-            <button name="desligar" value="1" formNoValidate className="text-[14px] text-fosco">Desligar a leitura de recibo</button>
           )}
         </>
       )}

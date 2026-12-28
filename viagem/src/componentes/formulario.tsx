@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useLayoutEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import type { ComValores } from "@/lib/formulario";
 import { Aviso } from "./pecas";
@@ -17,11 +17,12 @@ export function BotaoEnviar({ children, className = "botao w-full", espera = "Um
 /**
  * Para um `<select>` controlado dentro de um formulário com ação: o React 19
  * limpa o formulário depois de cada envio, e o select volta à primeira opção na
- * tela (e no próximo envio) mesmo com o estado dizendo outra coisa.
+ * tela (e no próximo envio) mesmo com o estado dizendo outra coisa. Repõe
+ * antes de pintar, para não piscar.
  */
 export function useRepor(estado: unknown, valor: string) {
   const campo = useRef<HTMLSelectElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (campo.current) campo.current.value = valor;
   }, [estado, valor]);
   return campo;

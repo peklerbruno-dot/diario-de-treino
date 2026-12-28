@@ -25,14 +25,11 @@ porque o app nasceu como o planejador da viagem do México; a primeira versão
 **Despesas**
 - Valor e descrição primeiro; a **categoria se adivinha pela descrição**
   ("Uber aeroporto" → transporte).
-- "Pago por **você** e dividido **igualmente**": um ou vários pagadores;
-  dividir igual, por valores, por porcentagem ou por cotas, com a conta de cada
-  um ao vivo.
+- Tudo numa tela: quem pagou, e um toque em cada pessoa que entra na divisão.
+  "Dividir diferente" abre valores, porcentagem e cotas.
+- A data é a do celular de quem lança; só se muda em **Editar**.
 - Qualquer moeda, com o câmbio do dia guardado na despesa (sugerido pelo
   câmbio do grupo, que se busca de graça).
-- **Foto do recibo**: fica anexada (só o grupo vê) e, com a chave do Gemini, é
-  lida e preenche valor, moeda, data, lugar e categoria.
-- **Repetir** toda semana, mês ou ano (aluguel, internet): o cron do dia lança.
 - **Comentários** em cada despesa, **histórico** de edições ("valor R$ 150 →
   R$ 180"), **apagar com desfazer**.
 
@@ -43,7 +40,7 @@ porque o app nasceu como o planejador da viagem do México; a primeira versão
   chave de quem recebe.
 - **Lembrar**: aviso no celular de quem deve (no máximo um a cada 12 h) e a
   mensagem pronta para o WhatsApp, com o Pix.
-- Registrar o acerto (Pix, dinheiro, cartão), com desfazer.
+- Registrar o acerto, com desfazer.
 
 **O resto**
 - **Atividade**: tudo que aconteceu nos seus grupos, com o efeito em você
@@ -67,10 +64,9 @@ sem mexer na Vercel:
   Google Cloud. A tela mostra o passo a passo e o endereço de retorno exato
   (`<origem>/api/auth/google/retorno`). Quem entra pelo Google com o mesmo
   e-mail de uma conta antiga cai na conta antiga — é também o "esqueci a senha".
-- **Leitura de recibo** — a chave gratuita do Gemini (aistudio.google.com).
 
-Os dois ficam no banco, cifrados com o `AUTH_SECRET`. As variáveis
-`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` e `GEMINI_API_KEY`, se existirem,
+Fica no banco, cifrado com o `AUTH_SECRET`. As variáveis
+`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, se existirem,
 têm precedência.
 
 ## Como o código está organizado
@@ -121,5 +117,5 @@ npm run typecheck
 
 Variáveis em produção: `DATABASE_URL` e `DATABASE_URL_UNPOOLED` (do Neon),
 `AUTH_SECRET`, `CRON_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
-`VAPID_SUBJECT`; opcionais `DONO_EMAIL`, `GEMINI_API_KEY`,
+`VAPID_SUBJECT`; opcionais `DONO_EMAIL`,
 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FUSO` (padrão São Paulo).

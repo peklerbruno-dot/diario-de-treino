@@ -1,4 +1,5 @@
 import { origensDoPar, type Transferencia } from "@/lib/contas";
+import Link from "next/link";
 import { formatar } from "@/lib/dinheiro";
 import { primeiroNome } from "@/lib/cores";
 import type { ContasDoGrupo } from "@/lib/grupos";
@@ -8,12 +9,16 @@ import { Avatar } from "./pecas";
  * "Por quê?" em cada linha de Quem paga quem: de quais despesas a dívida vem
  * e, quando a simplificação muda o destino do Pix, o antes e o depois.
  */
-export function PorQue({ contas: c, transferencia: t, simplificado, euId, moeda }: {
+export function PorQue({ contas: c, transferencia: t, simplificado, euId, moeda, registrar, children }: {
   contas: ContasDoGrupo;
   transferencia: Transferencia;
   simplificado: boolean;
   euId: string;
   moeda: string;
+  /** Para registrar o pagamento de outra pessoa. */
+  registrar?: string;
+  /** A linha em si, que abre e fecha a explicação. */
+  children: React.ReactNode;
 }) {
   const membro = (id: string) => c.membros.find((x) => x.id === id);
   const nome = (id: string) => (id === euId ? "você" : primeiroNome(membro(id)?.nome ?? "?"));
@@ -68,13 +73,13 @@ export function PorQue({ contas: c, transferencia: t, simplificado, euId, moeda 
   );
 
   return (
-    <details className="group mt-1">
-      <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-1.5 text-[14px] font-semibold text-realce [&::-webkit-details-marker]:hidden">
-        Por que {nome(devedor)} paga {nome(t.paraId)}?
-        <span aria-hidden className="transition group-open:rotate-180">▾</span>
+    <details className="group">
+      <summary className="flex min-h-[44px] cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden">
+        {children}
       </summary>
 
-      <div className="space-y-4 rounded-folha bg-cartao p-3.5 text-[14px]">
+      {registrar && <Link href={registrar} className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-realce">Registrar pagamento</Link>}
+      <div className="mt-2 space-y-4 rounded-folha bg-cartao p-3.5 text-[14px]">
         <div>
           <p className="font-semibold">De onde vem a dívida</p>
           {simplificado && saldo && (

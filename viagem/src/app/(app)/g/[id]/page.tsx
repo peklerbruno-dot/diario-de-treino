@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { bd } from "@/lib/bd";
 import { abrirGrupo } from "@/lib/grupos";
-import { diaEMes, mesPorExtenso } from "@/lib/datas";
+import { mesPorExtenso } from "@/lib/datas";
 import { formatar } from "@/lib/dinheiro";
 import { infoCategoriaDeDespesa, naBase } from "@/lib/contas";
 import { primeiroNome } from "@/lib/cores";
@@ -46,7 +46,7 @@ export default async function Grupo({
     <Pagina abas>
 
 
-      {nova && <div className="mb-3"><Aviso tom="ok">Despesa lançada. Quem está nela foi avisado.</Aviso></div>}
+      {nova && <div className="mb-3"><Aviso tom="ok">Lançado ✓</Aviso></div>}
             {apagadaInfo && (
         <form action={restaurarDespesa} className="mb-3 flex items-center justify-between gap-3 rounded-folha bg-linha px-4 py-2.5 text-[15px]">
           <input type="hidden" name="grupoId" value={id} />
@@ -57,7 +57,7 @@ export default async function Grupo({
       )}
 
       <Comanda
-        topo={<BarraDoGrupo grupo={grupo} membros={c.membros} />}
+        topo={<BarraDoGrupo grupo={grupo} />}
         rotulo={null}
         valor={meu?.liquido ?? 0}
         moeda={base}
@@ -88,30 +88,22 @@ export default async function Grupo({
             <Vazio emoji="🔎" titulo="Nada com esse nome" />
           ) : (
             <Vazio emoji="🧾" titulo="Nenhuma despesa ainda">
-              Toque em <strong>+ Lançar</strong> para a primeira. Quem estiver nela recebe um aviso.
+              Toque em <strong>+ Lançar</strong>.
             </Vazio>
           )}
         </div>
       ) : (
         [...meses.entries()].map(([mes, itens]) => (
           <section key={mes} className="mt-6">
-            <h2 className="titulo mb-2 px-1 text-[17px] first-letter:uppercase">{mesPorExtenso(mes)}</h2>
+            {meses.size > 1 && <h2 className="titulo mb-2 px-1 text-[17px] first-letter:uppercase">{mesPorExtenso(mes)}</h2>}
             <ul className="cartao divide-y divide-linha overflow-hidden">
               {itens.map((l) => {
-                const dm = diaEMes(l.data);
-                const data = (
-                  <span className="w-9 shrink-0 text-center leading-none text-fosco">
-                    <span className="block text-[12px] font-semibold">{dm.mes}</span>
-                    <span className="valor block text-[19px] text-grafite">{dm.dia}</span>
-                  </span>
-                );
                 if (l.tipo === "acerto") {
                   const p = l.p;
                   const comigo = p.deId === eu.id ? "pagou" : p.paraId === eu.id ? "recebeu" : null;
                   return (
                     <li key={p.id}>
                       <Link href={`/g/${id}/saldos#acerto-${p.id}`} className="flex min-h-[64px] items-center gap-3 px-4 py-3">
-                        {data}
                         <Selo emoji="🤝" tamanho={40} />
                         <span className="min-w-0 flex-1 text-[15px] text-grafite">
                           {nome(p.deId)} pagou {p.paraId === eu.id ? "você" : nome(p.paraId)}
@@ -131,7 +123,6 @@ export default async function Grupo({
                 return (
                   <li key={d.id}>
                     <Link href={`/g/${id}/d/${d.id}`} className="flex min-h-[68px] items-center gap-3 px-4 py-3">
-                      {data}
                       <Selo emoji={cat.emoji} tamanho={40} />
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 block font-semibold leading-snug">
@@ -150,7 +141,7 @@ export default async function Grupo({
                         ) : minhaParte > 0 ? (
                           <span className="text-fosco">sua parte<br /><strong className="numero text-[15px] text-tinta">{formatar(minhaParte, base)}</strong></span>
                         ) : (
-                          <span className="text-fosco">não envolve<br />você</span>
+                          <span className="text-fosco">você não<br />entrou</span>
                         )}
                       </span>
                     </Link>

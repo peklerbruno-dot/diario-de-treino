@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { registrarAcerto } from "@/acoes/acertos";
 import { CampoDeCambio } from "./cambio";
+import { useDiaDoCelular } from "./dia";
 import { Formulario, useRepor } from "./formulario";
 import { pagamentoAMais } from "@/lib/contas";
 import { formatar, lerValor, LISTA_DE_MOEDAS } from "@/lib/dinheiro";
@@ -11,7 +12,7 @@ import { Avatar } from "./pecas";
 
 type M = { id: string; nome: string; cor: string; foto: string };
 
-export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBase, cambios, saldos, hoje, euId, nota = "" }: {
+export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBase, cambios, saldos, hoje, dataFixa = false, euId, nota = "" }: {
   grupoId: string;
   membros: M[];
   de: string;
@@ -22,10 +23,13 @@ export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBas
   /** O saldo de cada um no grupo, na moeda dele: positivo tem a receber. */
   saldos: Record<string, number>;
   hoje: string;
+  /** `hoje` veio de uma despesa: não trocar pelo dia do celular. */
+  dataFixa?: boolean;
   euId: string;
   nota?: string;
 }) {
-  const [metodo, setMetodo] = useState("pix");
+  const [data, setData] = useState(hoje);
+  useDiaDoCelular(!dataFixa, setData);
   const [pagou, setPagou] = useState(de);
   const [recebeu, setRecebeu] = useState(para);
   const quemRecebe = pagou !== recebeu ? membros.find((m) => m.id === recebeu) : undefined;
@@ -40,12 +44,13 @@ export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBas
     </label>
   );
   return (
-    <Formulario acao={registrarAcerto} botao="Registrar pagamento">
+    <Formulario acao={registrarAcerto} botao="Registrar">
       {(e) => (
         <>
           <input type="hidden" name="grupoId" value={grupoId} />
-          <input type="hidden" name="metodo" value={metodo} />
-          <div className="flex items-center justify-center gap-3 py-1" aria-hidden>
+          <input type="hidden" name="data" value={data} />
+          <input type="hidden" name="notas" value={nota} />
+          {pagou && recebeu && <div className="flex items-center justify-center gap-3 py-1" aria-hidden>
             {[pagou, recebeu].map((mid, i) => {
               const m = membros.find((x) => x.id === mid);
               return m ? (
@@ -55,38 +60,13 @@ export function FormularioDeAcerto({ grupoId, membros, de, para, valor, moedaBas
                 </span>
               ) : null;
             })}
-          </div>
+          </div>}
           <div className="grid grid-cols-2 gap-3">
             {escolha("deId", de, "Quem pagou", e, setPagou)}
             {escolha("paraId", para, "Para quem", e, setRecebeu)}
           </div>
           <ValorDoAcerto estado={e} grupoId={grupoId} valorInicial={valor} moedaBase={moedaBase} cambios={cambios}
             quemRecebe={quemRecebe && { nome: quemRecebe.id === euId ? "Você" : quemRecebe.nome.split(" ")[0], saldo: saldos[quemRecebe.id] ?? 0 }} />
-          <fieldset>
-            <legend className="rotulo">Como</legend>
-            <div className="flex flex-wrap gap-2">
-              {[
-                ["pix", "Pix"],
-                ["dinheiro", "Dinheiro"],
-                ["cartao", "Cartão"],
-                ["outro", "Outro"],
-              ].map(([v, n]) => (
-                <button key={v} type="button" onClick={() => setMetodo(v)} aria-pressed={metodo === v} className={`pilula ${metodo === v ? "pilula-ativa" : ""}`}>
-                  {n}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="rotulo">Data</span>
-              <input name="data" type="date" className="campo" defaultValue={comoVeio(e, "data", hoje)} />
-            </label>
-            <label className="block">
-              <span className="rotulo">Nota</span>
-              <input name="notas" className="campo" defaultValue={comoVeio(e, "notas", nota)} placeholder="Opcional" />
-            </label>
-          </div>
         </>
       )}
     </Formulario>
@@ -141,7 +121,7 @@ function ValorDoAcerto({ estado, grupoId, valorInicial, moedaBase, cambios, quem
                 ? `${quemRecebe.nome} só tem ${formatar(aMais.aReceber, moedaBase)} a receber do grupo.`
                 : `${quemRecebe.nome} não tem nada a receber do grupo agora.`}
             </strong>{" "}
-            Com esse pagamento, vai ficar devendo {formatar(aMais.ficaDevendo, moedaBase)}. Se o dinheiro já foi, registre mesmo assim: o app acerta a diferença.
+            Com esse pagamento, vai ficar devendo {formatar(aMais.ficaDevendo, moedaBase)}. Se o dinheiro já foi, registre mesmo assim.
           </p>
         )}
       </div>

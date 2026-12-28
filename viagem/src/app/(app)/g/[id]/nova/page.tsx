@@ -1,12 +1,10 @@
 import { exigirMembro } from "@/lib/auth";
 import { membrosDoGrupo } from "@/lib/grupos";
 import { hoje } from "@/lib/datas";
-import { temGemini } from "@/lib/leitor";
-import { Cabecalho, Pagina } from "@/componentes/pecas";
+import { Pagina } from "@/componentes/pecas";
 import { TipoDeLancamento } from "@/componentes/tipo-de-lancamento";
 import { FormularioDeDespesa } from "@/componentes/formulario-despesa";
 
-export const maxDuration = 60;
 export const metadata = { title: "Nova despesa" };
 
 export default async function NovaDespesa({ params }: { params: Promise<{ id: string }> }) {
@@ -14,8 +12,7 @@ export default async function NovaDespesa({ params }: { params: Promise<{ id: st
   const { eu, grupo } = await exigirMembro(id);
   const membros = (await membrosDoGrupo(id)).filter((m) => !m.saiu);
   return (
-    <Pagina abas>
-      <Cabecalho titulo="Lançar" voltar={`/g/${id}`} subtitulo={grupo.nome} />
+    <Pagina>
       <TipoDeLancamento grupoId={id} ativo="gasto" />
       <FormularioDeDespesa
         grupoId={id}
@@ -24,7 +21,6 @@ export default async function NovaDespesa({ params }: { params: Promise<{ id: st
         moedaBase={grupo.moedaBase}
         cambios={(grupo.cambios as Record<string, number>) ?? {}}
         hoje={hoje()}
-        temLeitura={await temGemini()}
       />
     </Pagina>
   );

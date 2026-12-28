@@ -6,13 +6,11 @@ import { bd } from "@/lib/bd";
 import { novoId } from "@/lib/ids";
 import { exigirMembro } from "@/lib/auth";
 import { valoresDigitados, type ComValores } from "@/lib/formulario";
-import { hoje } from "@/lib/datas";
 import { formatar } from "@/lib/dinheiro";
 import { gravarDespesa } from "@/lib/despesas";
 import { registrar } from "@/lib/atividade";
 import { efeitos } from "@/lib/contas";
 import { primeiroNome } from "@/lib/cores";
-import { ErroDeLeitura, lerRecibo, type Recibo } from "@/lib/leitor";
 
 const texto = (d: FormData, campo: string) => String(d.get(campo) ?? "").trim();
 
@@ -25,9 +23,7 @@ export async function salvarDespesa(_: ComValores, dados: FormData): Promise<Com
     (campo) => texto(dados, campo),
   );
   if ("erro" in r) {
-    const valores = valoresDigitados(dados);
-    delete valores.recibo; // a foto não volta no HTML: pesaria à toa
-    return { erro: r.erro, valores };
+    return { erro: r.erro, valores: valoresDigitados(dados) };
   }
   revalidatePath(`/g/${grupoId}`, "layout");
   revalidatePath("/", "layout");
@@ -115,19 +111,4 @@ export async function pararRecorrencia(dados: FormData): Promise<void> {
   if (!r) return;
   await bd.recorrencia.update({ where: { id: r.id }, data: { ativa: !r.ativa } });
   revalidatePath(`/g/${grupoId}`, "layout");
-}
-
-export type RespostaDoRecibo = { erro?: string; recibo?: Recibo & { cambio?: number } };
-
-/** A foto do recibo, lida pelo Gemini, para preencher a despesa nova. */
-export async function lerFotoDoRecibo(grupoId: string, imagem: { tipo: string; base64: string }): Promise<RespostaDoRecibo> {
-  const { grupo } = await exigirMembro(grupoId);
-  if (!imagem?.base64 || !String(imagem.tipo).startsWith("image/")) return { erro: "Escolha uma foto." };
-  try {
-    const recibo = await lerRecibo({ inlineData: { mimeType: imagem.tipo, data: imagem.base64 } }, hoje());
-    const cambios = (grupo.cambios as Record<string, number>) ?? {};
-    return { recibo: { ...recibo, cambio: recibo.moeda === grupo.moedaBase ? 1 : cambios[recibo.moeda] } };
-  } catch (e) {
-    return { erro: e instanceof ErroDeLeitura ? e.message : "Não consegui ler a foto." };
-  }
 }
