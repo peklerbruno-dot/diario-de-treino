@@ -123,6 +123,7 @@ model Grupo {
   pagamentos   Pagamento[]
   atividades   Atividade[]
   recorrencias Recorrencia[]
+  amigoOculto  AmigoOculto?
 
   @@map("Viagem")
 }
@@ -157,6 +158,7 @@ model Membro {
   pagamentosRecebidos Pagamento[]      @relation("QuemRecebeu")
   comentarios         Comentario[]
   atividades          Atividade[]
+  amigoOculto         ParAmigoOculto[]
 
   @@unique([grupoId, pessoaId])
   @@index([grupoId])
@@ -328,6 +330,35 @@ model Atividade {
   autor Membro? @relation(fields: [autorId], references: [id], onDelete: SetNull)
 
   @@index([grupoId, criadoEm])
+}
+
+/// O amigo oculto do grupo: um por vez. Sortear de novo troca o anterior.
+model AmigoOculto {
+  id          String   @id
+  grupoId     String   @unique
+  /// Texto livre: "até 300 pesos".
+  limite      String   @default("")
+  /// O dia da troca. "AAAA-MM-DD".
+  data        String?
+  criadoPorId String?
+  criadoEm    DateTime @default(now())
+
+  grupo Grupo            @relation(fields: [grupoId], references: [id], onDelete: Cascade)
+  pares ParAmigoOculto[]
+}
+
+/// Quem participa e quem tirou. O id de quem foi tirado fica cifrado: nem
+/// quem abre o banco lê o resultado.
+model ParAmigoOculto {
+  amigoOcultoId String
+  membroId      String
+  tirou         String
+  vistoEm       DateTime?
+
+  amigoOculto AmigoOculto @relation(fields: [amigoOcultoId], references: [id], onDelete: Cascade)
+  membro      Membro      @relation(fields: [membroId], references: [id], onDelete: Cascade)
+
+  @@id([amigoOcultoId, membroId])
 }
 
 // ---------------------------------------------------------------------------
