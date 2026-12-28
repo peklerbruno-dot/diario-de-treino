@@ -63,7 +63,7 @@ const LANCANDO = /\/(nova|editar|acertar)$/;
 export function BotaoNovaDespesa() {
   const caminho = usePathname();
   const grupo = caminho.match(/^\/g\/([^/]+)/)?.[1];
-  if (LANCANDO.test(caminho) || caminho.startsWith("/conta") || caminho === "/nova") return null;
+  if (LANCANDO.test(caminho) || caminho.endsWith("/amigo-oculto") || caminho.startsWith("/conta") || caminho === "/nova") return null;
   return (
     <Link
       href={grupo ? `/g/${grupo}/nova` : "/nova"}

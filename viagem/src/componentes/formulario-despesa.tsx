@@ -9,6 +9,7 @@ import { adivinharCategoria, CATEGORIAS_DE_DESPESA, dividir, ErroDeDivisao, MODO
 import { formatar, lerValor, LISTA_DE_MOEDAS, paraCampo } from "@/lib/dinheiro";
 import { useDiaDoCelular } from "./dia";
 import { CampoDeCambio } from "./cambio";
+import { EscolherPessoas } from "./escolher-pessoas";
 import { BotaoEnviar, useRepor } from "./formulario";
 import { Aviso, Avatar } from "./pecas";
 
@@ -318,22 +319,7 @@ export function FormularioDeDespesa({
         )}
 
         {modo === "igual" ? (
-          <ul className="grid grid-cols-5 gap-y-1">
-            {membros.map((m) => {
-              const dentro = incluidos[m.id] ?? false;
-              return (
-                <li key={m.id}>
-                  <button type="button" aria-pressed={dentro} onClick={() => setIncluidos((x) => ({ ...x, [m.id]: !dentro }))} className="flex w-full flex-col items-center gap-1 py-1.5">
-                    <span className={`relative rounded-full ${dentro ? "" : "opacity-30 grayscale"}`}>
-                      <Avatar nome={m.nome} cor={m.cor} foto={m.foto} tamanho={42} />
-                      {dentro && <span aria-hidden className="absolute -bottom-0.5 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-realce text-[11px] font-bold text-realce-tinta ring-2 ring-cartao">✓</span>}
-                    </span>
-                    <span className={`w-full truncate text-center text-[13px] ${dentro ? "font-semibold" : "text-fosco"}`}>{nome(m)}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <EscolherPessoas pessoas={membros} euId={euId} dentro={incluidos} alternar={(id) => setIncluidos((x) => ({ ...x, [id]: !x[id] }))} />
         ) : (
           <ul className="divide-y divide-linha">
             {membros.map((m) => {

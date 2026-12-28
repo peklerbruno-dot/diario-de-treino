@@ -45,6 +45,8 @@ porque o app nasceu como o planejador da viagem do México; a primeira versão
 **O resto**
 - **Atividade**: tudo que aconteceu nos seus grupos, com o efeito em você
   ("você deve R$ 40"), e o contador de novidades na aba.
+- **Amigo oculto** (em Ajustes do grupo): o app sorteia e cada um só vê quem
+  tirou, tocando no botão. O resultado fica cifrado no banco.
 - **Avisos no celular** (web push): despesa que te envolve, edição, comentário,
   acerto, lembrete, gente nova. Cada um recebe a própria parte no texto.
 - **Gráficos**: por categoria (com a sua parte), por mês, quem pagou × quem

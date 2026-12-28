@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { bd } from "@/lib/bd";
 import { exigirMembro } from "@/lib/auth";
@@ -137,6 +138,14 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
           <FormularioDeCambio grupoId={id} moedaBase={grupo.moedaBase} cambios={(grupo.cambios as Record<string, number>) ?? {}} />
         </div>
       </Secao>
+
+      {!dupla && (
+        <Link href={`/g/${id}/amigo-oculto`} className="cartao mt-7 flex min-h-[60px] items-center gap-3 px-4 font-semibold">
+          <span className="text-[22px]" aria-hidden>🎁</span>
+          <span className="flex-1">Amigo oculto</span>
+          <span className="text-fosco" aria-hidden>›</span>
+        </Link>
+      )}
 
       {recorrencias.length > 0 && (
         <Secao titulo="Despesas que se repetem">

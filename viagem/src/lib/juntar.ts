@@ -1,5 +1,6 @@
 import "server-only";
 import { bd } from "./bd";
+import { cifrar, decifrar } from "./cifra";
 
 /**
  * Juntar duas pessoas de um grupo que são a mesma — o "Bruno" que a
@@ -40,6 +41,21 @@ export async function juntarMembros(grupoId: string, deId: string, paraId: strin
       const texto = JSON.stringify(r.campos);
       if (!texto.includes(deId)) continue;
       await tx.recorrencia.update({ where: { id: r.id }, data: { campos: JSON.parse(texto.split(deId).join(paraId)) } });
+    }
+    const sorteio = await tx.amigoOculto.findUnique({ where: { grupoId }, include: { pares: true } });
+    if (sorteio?.pares.some((p) => p.membroId === deId)) {
+      if (sorteio.pares.some((p) => p.membroId === paraId)) {
+        // As duas estavam no amigo oculto: o sorteio contava alguém duas vezes.
+        await tx.amigoOculto.delete({ where: { id: sorteio.id } });
+      } else {
+        for (const p of sorteio.pares) {
+          if (p.membroId !== deId && decifrar("amigo-oculto", p.tirou) !== deId) continue;
+          await tx.parAmigoOculto.update({
+            where: { amigoOcultoId_membroId: { amigoOcultoId: sorteio.id, membroId: p.membroId } },
+            data: p.membroId === deId ? { membroId: paraId } : { tirou: cifrar("amigo-oculto", paraId) },
+          });
+        }
+      }
     }
     await tx.membro.update({ where: { id: deId }, data: { saiuEm: new Date(), admin: false } });
   });

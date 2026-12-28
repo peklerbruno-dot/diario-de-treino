@@ -19,6 +19,7 @@ const ICONE: Record<string, string> = {
   entrou: "👋",
   lembrete: "🔔",
   importacao: "📥",
+  sorteio: "🎁",
 };
 
 /** O histórico de todos os meus grupos, do mais novo para o mais velho. Abrir zera o contador. */
@@ -54,7 +55,7 @@ export default async function Atividade() {
               : ["despesa_nova", "despesa_editada", "despesa_restaurada"].includes(a.tipo) ? (efeito > 0 ? "Você emprestou" : "Sua parte")
               : null;
             const nova = (!vistaAntes || a.criadoEm > vistaAntes) && !(a.autorId && meuIds.has(a.autorId));
-            const href = a.despesaId ? `/g/${a.grupoId}/d/${a.despesaId}` : a.pagamentoId ? `/g/${a.grupoId}/saldos#acerto-${a.pagamentoId}` : `/g/${a.grupoId}`;
+            const href = a.despesaId ? `/g/${a.grupoId}/d/${a.despesaId}` : a.pagamentoId ? `/g/${a.grupoId}/saldos#acerto-${a.pagamentoId}` : a.tipo === "sorteio" ? `/g/${a.grupoId}/amigo-oculto` : `/g/${a.grupoId}`;
             const tipo = infoTipo(grupo?.tipo ?? "outro");
             return (
               <li key={a.id} className={nova ? "bg-realce-fraco" : ""}>

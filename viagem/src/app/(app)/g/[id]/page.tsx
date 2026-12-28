@@ -19,7 +19,11 @@ export default async function Grupo({
 }) {
   const { id } = await params;
   const { q = "", nova, apagada, acerto } = await searchParams;
-  const { eu, grupo, c } = await abrirGrupo(id);
+  const [{ eu, grupo, c }, sorteio] = await Promise.all([
+    abrirGrupo(id),
+    bd.amigoOculto.findUnique({ where: { grupoId: id }, select: { pares: { select: { membroId: true, vistoEm: true } } } }),
+  ]);
+  const meuSorteio = sorteio?.pares.find((p) => p.membroId === eu.id);
   const base = grupo.moedaBase;
   const nome = (mid: string) => (mid === eu.id ? "Você" : primeiroNome(c.membros.find((m) => m.id === mid)?.nome ?? "?"));
   const meu = c.saldos.find((s) => s.membroId === eu.id);
@@ -75,6 +79,14 @@ export default async function Grupo({
       >
         <AcoesDaComanda grupoId={id} />
       </Comanda>
+
+      {meuSorteio && (
+        <Link href={`/g/${id}/amigo-oculto`} className={`mt-5 flex min-h-[52px] items-center gap-3 rounded-cartao px-4 font-semibold ${meuSorteio.vistoEm ? "cartao" : "bg-realce text-realce-tinta"}`}>
+          <span aria-hidden>🎁</span>
+          <span className="flex-1">{meuSorteio.vistoEm ? "Amigo oculto" : "Veja quem você tirou"}</span>
+          <span aria-hidden>›</span>
+        </Link>
+      )}
 
       {(c.despesas.length > 6 || termo) && (
         <form className="mt-5" role="search">
