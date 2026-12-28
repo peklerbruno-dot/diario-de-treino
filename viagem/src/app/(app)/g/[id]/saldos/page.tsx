@@ -24,31 +24,13 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
   const m = (mid: string) => c.membros.find((x) => x.id === mid);
   const nome = (mid: string) => (mid === eu.id ? "Você" : primeiroNome(m(mid)?.nome ?? "?"));
   const origem = origemDe(await headers());
+  // As minhas primeiro: é o que a pessoa veio ver.
+  const minha = (t: { deId: string; paraId: string }) => Number(t.deId === eu.id || t.paraId === eu.id);
+  const transferencias = [...c.transferencias].sort((a, b) => minha(b) - minha(a));
 
   return (
     <Pagina abas>
-      <Cabecalho titulo="Saldos" voltar={`/g/${id}`} subtitulo={grupo.nome} />
-
-      <section className="cartao divide-y divide-linha" aria-label="Saldo de cada um">
-        {c.saldos
-          .filter((s) => !m(s.membroId)?.saiu || s.liquido !== 0)
-          .sort((a, b) => b.liquido - a.liquido)
-          .map((s) => {
-            const x = m(s.membroId);
-            return (
-              <div key={s.membroId} className="flex min-h-[64px] items-center gap-3 px-4 py-3">
-                <Avatar nome={x?.nome ?? "?"} cor={x?.cor ?? "#999"} foto={x?.foto} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{nome(s.membroId)}</span>
-                  <span className="numero block text-[13px] text-fosco"><span className="block whitespace-nowrap">pagou {formatar(s.pagou, base)}</span>
-                    <span className="block whitespace-nowrap">consumiu {formatar(s.consumiu, base)}</span>
-                  </span>
-                </span>
-                <Relacao valor={s.liquido} moeda={base} rotulos={{ positivo: "recebe do grupo", negativo: "deve ao grupo", zero: "quite" }} />
-              </div>
-            );
-          })}
-      </section>
+      <Cabecalho titulo="Saldos" voltar={`/g/${id}`} />
 
       <Secao
         titulo="Quem paga quem"
@@ -68,23 +50,26 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
           <div className="cartao p-5 text-center text-[16px]">Ninguém deve nada 🎉</div>
         ) : (
           <ul className="cartao divide-y divide-linha">
-            {c.transferencias.map((t, i) => {
+            {transferencias.map((t, i) => {
               const devedor = m(t.deId);
               const credor = m(t.paraId);
               const souCredor = t.paraId === eu.id;
               const souDevedor = t.deId === eu.id;
               return (
-                <li key={i} className={`px-4 py-3.5 ${souCredor || souDevedor ? "bg-realce-fraco" : ""}`}>
-                  <div className="flex items-center gap-2.5">
+                <li key={i} className={`px-4 py-3 ${souCredor || souDevedor ? "bg-realce-fraco" : ""}`}>
+                  <PorQue contas={c} transferencia={t} simplificado={grupo.simplificar} euId={eu.id} moeda={base} registrar={souCredor || souDevedor ? undefined : `/g/${id}/acertar?de=${t.deId}&para=${t.paraId}&valor=${t.valor}`}>
+                  <span className="flex min-w-0 flex-1 items-center gap-2.5">
                     <Avatar nome={devedor?.nome ?? "?"} cor={devedor?.cor ?? "#999"} foto={devedor?.foto} tamanho={30} />
                     <span className="text-fosco" aria-hidden>→</span>
                     <Avatar nome={credor?.nome ?? "?"} cor={credor?.cor ?? "#999"} foto={credor?.foto} tamanho={30} />
                     <span className="min-w-0 flex-1 text-[15px]">
                       <strong>{nome(t.deId)}</strong> paga <strong>{t.paraId === eu.id ? "você" : nome(t.paraId)}</strong>
+                      <span className="block text-[13px] font-semibold text-realce">Por quê? <span aria-hidden className="inline-block transition group-open:rotate-180">▾</span></span>
                     </span>
                     <span className="numero font-bold">{formatar(t.valor, base)}</span>
-                  </div>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2 pl-[86px]">
+                  </span>
+                  </PorQue>
+                  {(souDevedor || souCredor) && <div className="mt-2 flex flex-wrap items-center gap-2">
                     {souDevedor && <Link href={`/g/${id}/acertar?de=${t.deId}&para=${t.paraId}&valor=${t.valor}`} className="botao min-h-[40px] px-4 text-[14px]">Pagar</Link>}
                     {souCredor && (
                       <Lembrar
@@ -98,23 +83,30 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
                         link={`${origem}/g/${id}/acertar?de=${t.deId}&para=${t.paraId}&valor=${t.valor}`}
                       />
                     )}
-                    {!souCredor && !souDevedor && (
-                      <Link href={`/g/${id}/acertar?de=${t.deId}&para=${t.paraId}&valor=${t.valor}`} className="text-[14px] font-semibold text-realce">Registrar pagamento</Link>
-                    )}
-                  </div>
-                  <PorQue contas={c} transferencia={t} simplificado={grupo.simplificar} euId={eu.id} moeda={base} />
+                  </div>}
                 </li>
               );
             })}
           </ul>
         )}
-        <p className="mt-2 px-1 text-[13px] text-fosco">
-          {grupo.simplificar
-            ? c.transferencias.length < c.pares.length
-              ? `Simplificado: ${c.transferencias.length} Pix em vez de ${c.pares.length}. Cada um paga e recebe o mesmo total. Só muda para quem vai o Pix.`
-              : "Simplificado: poucas transferências para zerar todo mundo."
-            : "Sem simplificar: cada dívida como ela nasceu, compensando as de mão dupla."}
-        </p>
+      </Secao>
+
+      <Secao titulo="Saldo de cada um" acao={<Link href={`/g/${id}/graficos`} className="text-[14px] font-semibold text-realce">Gráficos</Link>}>
+      <section className="cartao divide-y divide-linha" aria-label="Saldo de cada um">
+        {c.saldos
+          .filter((s) => !m(s.membroId)?.saiu || s.liquido !== 0)
+          .sort((a, b) => b.liquido - a.liquido)
+          .map((s) => {
+            const x = m(s.membroId);
+            return (
+              <div key={s.membroId} className="flex min-h-[56px] items-center gap-3 px-4 py-2">
+                <Avatar nome={x?.nome ?? "?"} cor={x?.cor ?? "#999"} foto={x?.foto} />
+                <span className="min-w-0 flex-1 truncate font-medium">{nome(s.membroId)}</span>
+                <Relacao valor={s.liquido} moeda={base} tamanho="pequeno" rotulos={{ positivo: "recebe", negativo: "deve", zero: "quite" }} />
+              </div>
+            );
+          })}
+      </section>
       </Secao>
 
       {c.pagamentos.length > 0 && (

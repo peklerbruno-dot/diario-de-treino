@@ -21,6 +21,8 @@ export function Navegacao({ novas }: { novas: number }) {
   useEffect(() => {
     if (naAtividade) setVistas(novas);
   }, [naAtividade, novas]);
+  // Lançar é uma coisa só: sem abas, o formulário cabe na tela.
+  if (caminho.startsWith("/g/") && LANCANDO.test(caminho)) return null;
   const abas = [
     { chave: "grupos", nome: "Grupos", href: "/", ativa: caminho === "/" || caminho.startsWith("/g/") || caminho.startsWith("/grupos") },
     { chave: "amigos", nome: "Amigos", href: "/amigos", ativa: caminho.startsWith("/amigos") },
@@ -55,11 +57,13 @@ export function Navegacao({ novas }: { novas: number }) {
   );
 }
 
+const LANCANDO = /\/(nova|editar|acertar)$/;
+
 /** O botão flutuante de "+ Lançar". Dentro de um grupo, lança nele; fora, pergunta onde. */
 export function BotaoNovaDespesa() {
   const caminho = usePathname();
   const grupo = caminho.match(/^\/g\/([^/]+)/)?.[1];
-  if (/\/(nova|editar|acertar)$/.test(caminho) || caminho.startsWith("/conta") || caminho === "/nova") return null;
+  if (LANCANDO.test(caminho) || caminho.startsWith("/conta") || caminho === "/nova") return null;
   return (
     <Link
       href={grupo ? `/g/${grupo}/nova` : "/nova"}

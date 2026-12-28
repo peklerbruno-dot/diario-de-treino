@@ -35,7 +35,7 @@ export function Comanda({
     <section className="comanda px-5 pb-5 pt-4" aria-label="Saldo">
       {topo}
       <div className="relative">
-        <div className="text-[15px] text-grafite">{rotulo}</div>
+        {rotulo && <div className="text-[15px] text-grafite">{rotulo}</div>}
         {quite ? (
           <p className="valor mt-1 text-[34px] leading-none text-tinta">Tudo quite</p>
         ) : (
@@ -54,11 +54,11 @@ export function Comanda({
       </div>
       {linhas && <div className="mt-3 space-y-0.5 text-[15px] text-grafite">{linhas}</div>}
       {explicacao && (
-        <Link href={explicacao} className="mt-1 inline-flex min-h-[44px] items-center text-[15px] font-semibold text-realce underline decoration-regua underline-offset-4">
+        <Link href={explicacao} className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-realce">
           Entender esse valor
         </Link>
       )}
-      {children && <div className={explicacao ? "mt-2" : "mt-4"}>{children}</div>}
+      {children && <div className={explicacao ? "mt-1" : "mt-4"}>{children}</div>}
     </section>
   );
 }
@@ -67,8 +67,7 @@ export function AcoesDaComanda({ grupoId }: { grupoId: string }) {
   return (
     <div className="flex items-center gap-2">
       <Link href={`/g/${grupoId}/acertar`} className="botao min-h-[44px] flex-1 text-[15px]">Acertar</Link>
-      <Link href={`/g/${grupoId}/saldos`} className="botao-leve min-h-[44px] flex-1 border-transparent bg-transparent text-[15px] text-realce">Saldos</Link>
-      <Link href={`/g/${grupoId}/graficos`} className="botao-leve min-h-[44px] flex-1 border-transparent bg-transparent text-[15px] text-realce">Gráficos</Link>
+      <Link href={`/g/${grupoId}/saldos`} className="botao-leve min-h-[44px] flex-1 text-[15px] text-realce">Saldos</Link>
     </div>
   );
 }

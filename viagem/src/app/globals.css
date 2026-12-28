@@ -107,6 +107,8 @@ summary::-webkit-details-marker { display: none; }
 .abas { padding-bottom: max(env(safe-area-inset-bottom, 0px), 6px); }
 .com-abas { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .acima-das-abas { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+/* O botão de salvar, nas telas de lançar, que não têm a barra de abas. */
+.no-pe { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 .topo-seguro { padding-top: max(env(safe-area-inset-top, 0px), 14px); }
 
 /* Valores: a Archivo larga e pesada, para o dinheiro ser a coisa grande da tela. */

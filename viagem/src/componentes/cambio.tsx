@@ -45,14 +45,12 @@ export function CampoDeCambio({ grupoId, moeda, moedaBase, cambios, valor, cambi
   }
 
   return (
-    <div className="rounded-folha bg-linha p-3 text-[15px]">
+    <div className="rounded-folha bg-linha px-3 pt-3 text-[15px]">
       <input type="hidden" name="cambio" value={cambio > 0 ? String(cambio) : ""} />
       {cambio > 0 ? (
         <p>
           {valor > 0 && <strong className="numero">= {formatar(Math.round(valor * cambio), moedaBase)}</strong>}
-          <span className="block text-[14px] text-grafite">
-            {proprio ? "Câmbio só deste lançamento" : "Câmbio do grupo"}: 1 {moeda} = {formatarCambio(cambio)} {moedaBase}
-          </span>
+          <span className="text-[14px] text-grafite">{valor > 0 && " · "}1 {moeda} = {formatarCambio(cambio)}{proprio && " (só aqui)"}</span>
         </p>
       ) : (
         <p className="text-[14px] text-grafite">
@@ -79,9 +77,9 @@ export function CampoDeCambio({ grupoId, moeda, moedaBase, cambios, valor, cambi
 
       {doGrupo > 0 && (
         aberto || proprio ? (
-          <button type="button" onClick={voltar} className="mt-1 min-h-[44px] text-left font-semibold text-realce underline underline-offset-4">Usar o câmbio do grupo</button>
+          <button type="button" onClick={voltar} className="min-h-[44px] text-left text-[14px] font-semibold text-realce">Usar o câmbio do grupo</button>
         ) : (
-          <button type="button" onClick={() => setAberto(true)} className="mt-1 min-h-[44px] text-left font-semibold text-realce underline underline-offset-4">
+          <button type="button" onClick={() => setAberto(true)} className="min-h-[44px] text-left text-[14px] font-semibold text-realce">
             {pagamento ? "Combinaram outro valor?" : "Sabe quanto o cartão cobrou?"}
           </button>
         )

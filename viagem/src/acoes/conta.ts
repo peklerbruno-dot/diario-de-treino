@@ -6,7 +6,7 @@ import { ehDonoDoApp, exigirPessoa } from "@/lib/auth";
 import { guardarSenha, senhaConfere, senhaFraca } from "@/lib/senha";
 import type { ComValores } from "@/lib/formulario";
 import { normalizarChave } from "@/lib/pix";
-import { chaveDoGeminiFunciona, guardarChaveDoGemini, guardarClienteDoGoogle } from "@/lib/configuracao";
+import { guardarClienteDoGoogle } from "@/lib/configuracao";
 
 const texto = (d: FormData, campo: string) => String(d.get(campo) ?? "").trim();
 
@@ -52,22 +52,6 @@ export async function marcarAtividadeVista(): Promise<void> {
 }
 
 // --- Ajustes do app (só o dono) --------------------------------------------
-
-export async function salvarChaveDoGemini(_: ComValores, dados: FormData): Promise<ComValores> {
-  const pessoa = await exigirPessoa();
-  if (!(await ehDonoDoApp(pessoa))) return { erro: "Só o dono do app mexe nisso." };
-  if (texto(dados, "desligar") === "1") {
-    await guardarChaveDoGemini(null);
-    revalidatePath("/", "layout");
-    return { valores: { ok: "gemini-desligado" } };
-  }
-  const chave = texto(dados, "chave").replace(/\s+/g, "");
-  if (!/^AIza[\w-]{30,}$/.test(chave)) return { erro: "Isso não parece uma chave do Gemini — ela começa com “AIza”." };
-  if (!(await chaveDoGeminiFunciona(chave))) return { erro: "O Google recusou essa chave. Confira se copiou inteira." };
-  await guardarChaveDoGemini(chave);
-  revalidatePath("/", "layout");
-  return { valores: { ok: "gemini" } };
-}
 
 export async function salvarClienteDoGoogle(_: ComValores, dados: FormData): Promise<ComValores> {
   const pessoa = await exigirPessoa();

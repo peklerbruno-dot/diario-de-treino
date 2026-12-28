@@ -1,13 +1,12 @@
 import { headers } from "next/headers";
 import { ehDonoDoApp, exigirPessoa } from "@/lib/auth";
 import { avisosLigados, chavePublica } from "@/lib/avisos";
-import { clienteDoGoogle, geminiVemDaVercel, googleVemDaVercel } from "@/lib/configuracao";
-import { temGemini } from "@/lib/leitor";
+import { clienteDoGoogle, googleVemDaVercel } from "@/lib/configuracao";
 import { caminhoDeRetorno, origemDe } from "@/lib/google";
 import { Avatar, Cabecalho, Pagina, Secao } from "@/componentes/pecas";
 import { AtivarAvisos } from "@/componentes/ativar-avisos";
 import { FormularioDeAtalho } from "@/componentes/instalar";
-import { FormularioDePerfil, FormularioDeSenha, FormularioDoGemini, FormularioDoGoogle, FormularioDoPix } from "@/componentes/conta";
+import { FormularioDePerfil, FormularioDeSenha, FormularioDoGoogle, FormularioDoPix } from "@/componentes/conta";
 
 export const metadata = { title: "Conta" };
 
@@ -15,7 +14,7 @@ export default async function Conta() {
   const pessoa = await exigirPessoa();
   const dono = await ehDonoDoApp(pessoa);
   const origem = origemDe(await headers());
-  const [google, gemini] = dono ? await Promise.all([clienteDoGoogle(), temGemini()]) : [null, false];
+  const google = dono ? await clienteDoGoogle() : null;
 
   return (
     <Pagina abas>
@@ -58,12 +57,7 @@ export default async function Conta() {
               <FormularioDoGoogle ligado={Boolean(google)} pelaVercel={googleVemDaVercel()} retorno={origem + caminhoDeRetorno} origem={origem} />
             </div>
           </Secao>
-          <Secao titulo="App · Leitura de recibo">
-            <div className="cartao p-4">
-              <FormularioDoGemini ligado={gemini} pelaVercel={geminiVemDaVercel()} />
-            </div>
-          </Secao>
-          <p className="mt-2 px-1 text-[13px] text-fosco">Estes dois ajustes valem para o app inteiro e só aparecem para você, o dono.</p>
+          <p className="mt-2 px-1 text-[13px] text-fosco">Só aparece para você, o dono.</p>
         </>
       )}
 

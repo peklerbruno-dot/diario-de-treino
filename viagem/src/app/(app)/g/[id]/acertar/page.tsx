@@ -24,9 +24,8 @@ export default async function Acertar({ params, searchParams }: { params: Promis
   const emReais = grupo.moedaBase === "BRL";
 
   return (
-    <Pagina abas>
-      <Cabecalho titulo={q.novo ? "Lançar" : "Acertar"} voltar={`/g/${id}`} subtitulo={q.novo ? grupo.nome : "Registre um Pix, dinheiro ou transferência."} />
-      {q.novo && <TipoDeLancamento grupoId={id} ativo="pagamento" />}
+    <Pagina>
+      {q.novo ? <TipoDeLancamento grupoId={id} ativo="pagamento" /> : <Cabecalho titulo="Acertar" voltar={`/g/${id}`} />}
       {recebedor?.pix && de === eu.id && (
         <div className="mb-4">
           <BlocoPix
@@ -35,7 +34,7 @@ export default async function Acertar({ params, searchParams }: { params: Promis
             codigo={codigoPix({ chave: recebedor.pix, nome: recebedor.nome, centavos: emReais ? centavos : undefined, descricao: grupo.nome })}
             valor={centavos ? formatar(centavos, grupo.moedaBase) : ""}
           />
-          <p className="mt-2 px-1 text-[13px] text-fosco">Pagou no banco? Registre aqui embaixo para o saldo mudar. {primeiroNome(recebedor.nome)} recebe um aviso.</p>
+          <p className="mt-2 px-1 text-[13px] text-fosco">Depois de pagar, registre aqui embaixo.</p>
         </div>
       )}
       {recebedor && !recebedor.pix && de === eu.id && (
@@ -52,6 +51,7 @@ export default async function Acertar({ params, searchParams }: { params: Promis
           saldos={Object.fromEntries(c.saldos.map((s) => [s.membroId, s.liquido]))}
           cambios={(grupo.cambios as Record<string, number>) ?? {}}
           hoje={q.data && ehData(q.data) ? q.data : hoje()}
+          dataFixa={Boolean(q.data && ehData(q.data))}
           nota={q.nota?.slice(0, 300) ?? ""}
           euId={eu.id}
         />
