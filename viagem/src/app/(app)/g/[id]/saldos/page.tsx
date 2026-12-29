@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { abrirGrupo } from "@/lib/grupos";
+import { abrirGrupo, nomeDaConta } from "@/lib/grupos";
 import { formatar } from "@/lib/dinheiro";
 import { curta } from "@/lib/datas";
 import { primeiroNome } from "@/lib/cores";
@@ -19,7 +19,7 @@ const METODOS: Record<string, string> = { pix: "Pix", dinheiro: "dinheiro", cart
 
 export default async function Saldos({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { eu, grupo, pessoa, c } = await abrirGrupo(id);
+  const { eu, grupo, pessoa, c: daqui, conta: c } = await abrirGrupo(id);
   const base = grupo.moedaBase;
   const m = (mid: string) => c.membros.find((x) => x.id === mid);
   const nome = (mid: string) => (mid === eu.id ? "Você" : primeiroNome(m(mid)?.nome ?? "?"));
@@ -30,7 +30,7 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
 
   return (
     <Pagina abas>
-      <Cabecalho titulo="Saldos" voltar={`/g/${id}`} />
+      <Cabecalho titulo="Saldos" voltar={`/g/${id}`} subtitulo={c.junta ? nomeDaConta(c, id) : undefined} />
 
       <Secao
         titulo="Quem paga quem"
@@ -55,9 +55,12 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
               const credor = m(t.paraId);
               const souCredor = t.paraId === eu.id;
               const souDevedor = t.deId === eu.id;
+              // Num acerto entre grupos somados, o pagamento entra num grupo em que os dois estão.
+              const par = c.par(t.deId, t.paraId);
+              const acertar = par && `/g/${par.grupoId}/acertar?de=${par.deId}&para=${par.paraId}&valor=${t.valor}`;
               return (
                 <li key={i} className={`px-4 py-3 ${souCredor || souDevedor ? "bg-realce-fraco" : ""}`}>
-                  <PorQue contas={c} transferencia={t} simplificado={grupo.simplificar} euId={eu.id} moeda={base} registrar={souCredor || souDevedor ? undefined : `/g/${id}/acertar?de=${t.deId}&para=${t.paraId}&valor=${t.valor}`}>
+                  <PorQue contas={c} transferencia={t} simplificado={grupo.simplificar} euId={eu.id} moeda={base} registrar={souCredor || souDevedor || par?.grupoId !== id ? undefined : acertar ?? undefined}>
                   <span className="flex min-w-0 flex-1 items-center gap-2.5">
                     <Avatar nome={devedor?.nome ?? "?"} cor={devedor?.cor ?? "#999"} foto={devedor?.foto} tamanho={30} />
                     <span className="text-fosco" aria-hidden>→</span>
@@ -70,17 +73,17 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
                   </span>
                   </PorQue>
                   {(souDevedor || souCredor) && <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {souDevedor && <Link href={`/g/${id}/acertar?de=${t.deId}&para=${t.paraId}&valor=${t.valor}`} className="botao min-h-[40px] px-4 text-[14px]">Pagar</Link>}
-                    {souCredor && (
+                    {souDevedor && acertar && <Link href={acertar} className="botao min-h-[40px] px-4 text-[14px]">Pagar</Link>}
+                    {souCredor && par && (
                       <Lembrar
-                        grupoId={id}
-                        devedorId={t.deId}
+                        grupoId={par.grupoId}
+                        devedorId={par.deId}
                         devedorNome={primeiroNome(devedor?.nome ?? "")}
                         valor={t.valor}
                         valorTexto={formatar(t.valor, base)}
-                        grupoNome={grupo.nome}
+                        grupoNome={nomeDaConta(c, id)}
                         codigoPix={pessoa.pix && base === "BRL" ? codigoPix({ chave: pessoa.pix, nome: pessoa.nome, centavos: t.valor, descricao: grupo.nome }) : null}
-                        link={`${origem}/g/${id}/acertar?de=${t.deId}&para=${t.paraId}&valor=${t.valor}`}
+                        link={`${origem}${acertar}`}
                       />
                     )}
                   </div>}
@@ -109,10 +112,10 @@ export default async function Saldos({ params }: { params: Promise<{ id: string 
       </section>
       </Secao>
 
-      {c.pagamentos.length > 0 && (
-        <Secao titulo="Pagamentos registrados">
+      {daqui.pagamentos.length > 0 && (
+        <Secao titulo={c.junta ? `Pagamentos em ${grupo.nome}` : "Pagamentos registrados"}>
           <ul className="cartao divide-y divide-linha">
-            {c.pagamentos.map((p) => (
+            {daqui.pagamentos.map((p) => (
               <li key={p.id} id={`acerto-${p.id}`} className="flex min-h-[56px] scroll-mt-4 items-center gap-3 px-4 py-2.5">
                 <span aria-hidden>🤝</span>
                 <span className="min-w-0 flex-1 text-[15px]">

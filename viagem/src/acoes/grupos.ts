@@ -73,6 +73,9 @@ export async function editarGrupo(_: ComValores, dados: FormData): Promise<ComVa
   if (mudouMoeda && (await bd.despesa.count({ where: { grupoId, apagadoEm: null } }))) {
     return { erro: "Com despesas lançadas, a moeda das contas não muda — os saldos estão nela.", valores: valoresDigitados(dados) };
   }
+  if (mudouMoeda && grupo.contaId) {
+    return { erro: "Este grupo soma o saldo com outro. Pare de somar antes de trocar a moeda.", valores: valoresDigitados(dados) };
+  }
   await bd.grupo.update({
     where: { id: grupoId },
     data: {
@@ -90,8 +93,51 @@ export async function editarGrupo(_: ComValores, dados: FormData): Promise<ComVa
 export async function alternarSimplificar(dados: FormData): Promise<void> {
   const grupoId = texto(dados, "grupoId");
   const { grupo } = await exigirMembro(grupoId);
-  await bd.grupo.update({ where: { id: grupoId }, data: { simplificar: !grupo.simplificar } });
+  // Grupos que somam mostram o mesmo acerto: o ajuste vale para todos eles.
+  await bd.grupo.updateMany({ where: grupo.contaId ? { contaId: grupo.contaId } : { id: grupoId }, data: { simplificar: !grupo.simplificar } });
   revalidatePath(`/g/${grupoId}`, "layout");
+  revalidatePath("/", "layout");
+}
+
+/**
+ * Passa a somar os saldos deste grupo com os de outro: um acerto só. Todo mundo
+ * dos dois vê as contas somadas, então só quem administra os dois pode ligar.
+ */
+export async function somarGrupos(dados: FormData): Promise<void> {
+  const grupoId = texto(dados, "grupoId");
+  const { eu, grupo } = await exigirAdmin(grupoId);
+  const outro = await bd.grupo.findFirst({
+    where: { id: texto(dados, "outroId"), tipo: { not: "dupla" }, membros: { some: { pessoaId: eu.pessoaId, admin: true, saiuEm: null } } },
+  });
+  const contas = [grupo.contaId, outro?.contaId].filter((x): x is string => Boolean(x));
+  // Quem já soma com um terceiro o leva junto; esse também precisa ser administrado por mim.
+  const envolvidos = outro ? await bd.grupo.findMany({
+    where: { OR: [{ id: { in: [grupoId, outro.id] } }, { contaId: { in: contas } }] },
+    include: { membros: { where: { pessoaId: eu.pessoaId, admin: true, saiuEm: null }, select: { id: true } } },
+  }) : [];
+  if (!eu.pessoaId || !outro || outro.id === grupoId || grupo.tipo === "dupla" || envolvidos.some((g) => !g.membros.length || g.moedaBase !== grupo.moedaBase)) {
+    redirect(`/g/${grupoId}/ajustes`);
+  }
+  await bd.grupo.updateMany({
+    where: { id: { in: envolvidos.map((g) => g.id) } },
+    data: { contaId: contas[0] ?? novoId(), simplificar: grupo.simplificar },
+  });
+  const nomes = envolvidos.map((g) => g.nome).join(" + ");
+  for (const g of envolvidos) {
+    await registrar({ grupoId: g.id, autorId: g.membros[0].id, tipo: "ajuste", texto: `${primeiroNome(eu.nome)} juntou os saldos: ${nomes}`, envolvidos: [] });
+    revalidatePath(`/g/${g.id}`, "layout");
+  }
+  revalidatePath("/", "layout");
+  redirect(`/g/${grupoId}/saldos`);
+}
+
+/** Este grupo volta a ter o saldo só dele. */
+export async function pararDeSomar(dados: FormData): Promise<void> {
+  const grupoId = texto(dados, "grupoId");
+  const { eu, grupo } = await exigirAdmin(grupoId);
+  if (!grupo.contaId) return;
+  await bd.grupo.update({ where: { id: grupoId }, data: { contaId: null } });
+  await registrar({ grupoId, autorId: eu.id, tipo: "ajuste", texto: `${primeiroNome(eu.nome)} separou o saldo deste grupo`, envolvidos: [] });
   revalidatePath("/", "layout");
 }
 

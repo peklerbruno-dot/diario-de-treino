@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { abrirGrupo } from "@/lib/grupos";
+import { abrirGrupo, nomeDaConta } from "@/lib/grupos";
 import { curta } from "@/lib/datas";
 import { formatar } from "@/lib/dinheiro";
 import { primeiroNome } from "@/lib/cores";
@@ -12,7 +12,7 @@ type Item = { id: string; nome: string; data: string; valor: number; href: strin
 /** O saldo de quem olha, aberto: cada parcela da soma e as despesas dela. */
 export default async function MinhaConta({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { eu, grupo, c } = await abrirGrupo(id);
+  const { eu, grupo, conta: c } = await abrirGrupo(id);
   const dinheiro = (v: number) => formatar(Math.abs(v), grupo.moedaBase);
   const membro = (mid: string) => c.membros.find((m) => m.id === mid);
   const nome = (mid: string) => primeiroNome(membro(mid)?.nome ?? "?");
@@ -21,11 +21,11 @@ export default async function MinhaConta({ params }: { params: Promise<{ id: str
   const despesas = (sinal: 1 | -1): Item[] =>
     c.despesas
       .filter((d) => (d.efeitos[eu.id] ?? 0) * sinal > 0)
-      .map((d) => ({ id: d.id, nome: d.descricao, data: d.data, valor: Math.abs(d.efeitos[eu.id]), href: `/g/${id}/d/${d.id}` }));
+      .map((d) => ({ id: d.id, nome: d.descricao, data: d.data, valor: Math.abs(d.efeitos[eu.id]), href: `/g/${d.grupoId}/d/${d.id}` }));
   const pagamentos = (recebi: boolean): Item[] =>
     c.pagamentos
       .filter((p) => (recebi ? p.paraId : p.deId) === eu.id)
-      .map((p) => ({ id: p.id, nome: recebi ? `${nome(p.deId)} te pagou` : `Você pagou ${nome(p.paraId)}`, data: p.data, valor: p.valor, href: `/g/${id}/saldos#acerto-${p.id}` }));
+      .map((p) => ({ id: p.id, nome: recebi ? `${nome(p.deId)} te pagou` : `Você pagou ${nome(p.paraId)}`, data: p.data, valor: p.valor, href: `/g/${p.grupoId}/saldos#acerto-${p.id}` }));
 
   const parcelas = [
     { titulo: "Você pagou pelos outros", sinal: 1, itens: despesas(1) },
@@ -41,7 +41,7 @@ export default async function MinhaConta({ params }: { params: Promise<{ id: str
 
   return (
     <Pagina abas>
-      <Cabecalho titulo="Sua conta" voltar={`/g/${id}`} subtitulo={grupo.nome} />
+      <Cabecalho titulo="Sua conta" voltar={`/g/${id}`} subtitulo={nomeDaConta(c, id)} />
 
       <section className="comanda px-5 pb-6 pt-3" aria-label="A soma do seu saldo">
         <ul className="divide-y divide-dashed divide-regua">

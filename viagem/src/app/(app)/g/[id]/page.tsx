@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { bd } from "@/lib/bd";
-import { abrirGrupo } from "@/lib/grupos";
+import { abrirGrupo, nomeDaConta } from "@/lib/grupos";
 import { mesPorExtenso } from "@/lib/datas";
 import { formatar } from "@/lib/dinheiro";
 import { infoCategoriaDeDespesa, naBase } from "@/lib/contas";
@@ -19,15 +19,15 @@ export default async function Grupo({
 }) {
   const { id } = await params;
   const { q = "", nova, apagada, acerto } = await searchParams;
-  const [{ eu, grupo, c }, sorteio] = await Promise.all([
+  const [{ eu, grupo, c, conta }, sorteio] = await Promise.all([
     abrirGrupo(id),
     bd.amigoOculto.findUnique({ where: { grupoId: id }, select: { pares: { select: { membroId: true, vistoEm: true } } } }),
   ]);
   const meuSorteio = sorteio?.pares.find((p) => p.membroId === eu.id);
   const base = grupo.moedaBase;
-  const nome = (mid: string) => (mid === eu.id ? "Você" : primeiroNome(c.membros.find((m) => m.id === mid)?.nome ?? "?"));
-  const meu = c.saldos.find((s) => s.membroId === eu.id);
-  const minhas = c.transferencias.filter((t) => t.deId === eu.id || t.paraId === eu.id);
+  const nome = (mid: string) => (mid === eu.id ? "Você" : primeiroNome(conta.membros.find((m) => m.id === mid)?.nome ?? "?"));
+  const meu = conta.saldos.find((s) => s.membroId === eu.id);
+  const minhas = conta.transferencias.filter((t) => t.deId === eu.id || t.paraId === eu.id);
   const apagadaInfo = apagada ? await bd.despesa.findFirst({ where: { id: apagada, grupoId: id, apagadoEm: { not: null } }, select: { id: true, descricao: true } }) : null;
 
   const termo = q.trim().toLowerCase();
@@ -62,7 +62,7 @@ export default async function Grupo({
 
       <Comanda
         topo={<BarraDoGrupo grupo={grupo} />}
-        rotulo={null}
+        rotulo={conta.junta ? <span className="block pt-2">{nomeDaConta(conta, id)}</span> : null}
         valor={meu?.liquido ?? 0}
         moeda={base}
         carimbar={Boolean(acerto)}

@@ -13,14 +13,16 @@ export const metadata = { title: "Acertar" };
 export default async function Acertar({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ de?: string; para?: string; valor?: string; data?: string; nota?: string; novo?: string }> }) {
   const { id } = await params;
   const q = await searchParams;
-  const { eu, grupo, c } = await abrirGrupo(id);
+  const { eu, grupo, c, conta } = await abrirGrupo(id);
 
   // Sem nada no endereço: sugere o que eu devo (ou o primeiro que me deve).
-  const minha = q.novo ? undefined : c.transferencias.find((t) => t.deId === eu.id) ?? c.transferencias.find((t) => t.paraId === eu.id);
+  // Só o que dá para registrar aqui: os dois precisam estar neste grupo.
+  const daqui = conta.transferencias.filter((t) => conta.par(t.deId, t.paraId)?.grupoId === id);
+  const minha = q.novo ? undefined : daqui.find((t) => t.deId === eu.id) ?? daqui.find((t) => t.paraId === eu.id);
   const de = q.de ?? minha?.deId ?? (q.novo ? "" : eu.id);
   const para = q.para ?? minha?.paraId ?? "";
   const centavos = Number(q.valor) > 0 ? Math.round(Number(q.valor)) : q.de || q.para ? undefined : minha?.valor;
-  const recebedor = c.membros.find((m) => m.id === para);
+  const recebedor = conta.membros.find((m) => m.id === para);
   const emReais = grupo.moedaBase === "BRL";
 
   return (
@@ -48,7 +50,7 @@ export default async function Acertar({ params, searchParams }: { params: Promis
           para={para}
           valor={centavos ? (centavos / 100).toFixed(2).replace(".", ",") : ""}
           moedaBase={grupo.moedaBase}
-          saldos={Object.fromEntries(c.saldos.map((s) => [s.membroId, s.liquido]))}
+          saldos={Object.fromEntries(conta.saldos.map((s) => [s.membroId, s.liquido]))}
           cambios={(grupo.cambios as Record<string, number>) ?? {}}
           hoje={q.data && ehData(q.data) ? q.data : hoje()}
           dataFixa={Boolean(q.data && ehData(q.data))}
