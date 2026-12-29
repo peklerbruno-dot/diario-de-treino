@@ -8,7 +8,7 @@ import { formatar } from "@/lib/dinheiro";
 import { porExtenso } from "@/lib/datas";
 import { FREQUENCIAS } from "@/lib/recorrencia";
 import { primeiroNome } from "@/lib/cores";
-import { adicionarMembro, alternarAdmin, arquivarGrupo, desvincularConta, renomearMembro, trocarConvite } from "@/acoes/grupos";
+import { adicionarMembro, alternarAdmin, arquivarGrupo, desvincularConta, pararDeSomar, renomearMembro, somarGrupos, trocarConvite } from "@/acoes/grupos";
 import { pararRecorrencia } from "@/acoes/despesas";
 import { Aviso, Avatar, Cabecalho, Pagina, Secao } from "@/componentes/pecas";
 import { Compartilhar, Copiar } from "@/componentes/copiar";
@@ -23,9 +23,17 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
   const { id } = await params;
   const { novo } = await searchParams;
   const { eu, grupo } = await exigirMembro(id);
-  const [membros, recorrencias] = await Promise.all([
+  const [membros, recorrencias, somados, meusOutros] = await Promise.all([
     membrosDoGrupo(id),
     bd.recorrencia.findMany({ where: { grupoId: id }, orderBy: { criadoEm: "desc" } }),
+    grupo.contaId ? bd.grupo.findMany({ where: { contaId: grupo.contaId, id: { not: id } }, select: { id: true, nome: true } }) : [],
+    eu.admin && eu.pessoaId
+      ? bd.grupo.findMany({
+          where: { id: { not: id }, tipo: { not: "dupla" }, arquivadoEm: null, moedaBase: grupo.moedaBase, membros: { some: { pessoaId: eu.pessoaId, admin: true, saiuEm: null } } },
+          select: { id: true, nome: true },
+          orderBy: { criadoEm: "desc" },
+        })
+      : [],
   ]);
   const ativos = membros.filter((m) => !m.saiu);
   const convite = `${origemDe(await headers())}/convite/${grupo.convite}`;
@@ -129,6 +137,34 @@ export default async function Ajustes({ params, searchParams }: { params: Promis
         <Secao titulo="Grupo">
           <div className="cartao p-4">
             <FormularioDeGrupo grupo={grupo} />
+          </div>
+        </Secao>
+      )}
+
+      {!dupla && eu.admin && (somados.length > 0 || meusOutros.length > 0) && (
+        <Secao titulo="Somar com outro grupo">
+          <div id="somar" className="cartao scroll-mt-4 space-y-3 p-4">
+            {somados.length > 0 ? (
+              <>
+                <p className="text-[15px]">O saldo daqui soma com <strong>{somados.map((g) => g.nome).join(" e ")}</strong>. Um acerto só.</p>
+                <form action={pararDeSomar}>
+                  <input type="hidden" name="grupoId" value={id} />
+                  <button className="botao-leve w-full">Parar de somar</button>
+                </form>
+                <p className="text-[13px] text-fosco">Pagamentos já feitos ficam no grupo em que entraram.</p>
+              </>
+            ) : (
+              <>
+                <p className="text-[15px] text-grafite">As despesas ficam separadas, mas o acerto é um só. Todos dos dois grupos veem o saldo somado.</p>
+                {meusOutros.map((g) => (
+                  <form key={g.id} action={somarGrupos}>
+                    <input type="hidden" name="grupoId" value={id} />
+                    <input type="hidden" name="outroId" value={g.id} />
+                    <button className="botao-leve w-full">Somar com {g.nome}</button>
+                  </form>
+                ))}
+              </>
+            )}
           </div>
         </Secao>
       )}

@@ -45,15 +45,20 @@ export default async function Grupos({ searchParams }: { searchParams: Promise<{
             </Vazio>
           )
         ) : (
-          <ul className="cartao divide-y divide-linha overflow-hidden">{lista.map(({ grupo, meuSaldo }) => {
+          <ul className="cartao divide-y divide-linha overflow-hidden">{lista.map(({ grupo, meuSaldo, somadoEm, conta }) => {
             const tipo = infoTipo(grupo.tipo);
             return (
               <li key={grupo.id}><Link href={`/g/${grupo.id}`} className="flex items-center gap-3.5 px-4 py-3.5 active:bg-linha">
                 <Selo emoji={tipo.emoji} cor={tipo.cor} tamanho={46} />
                 <div className="min-w-0 flex-1">
                   <p className="titulo truncate text-[18px]">{grupo.nome}</p>
+                  {conta && !somadoEm && <p className="truncate text-[13px] text-fosco">saldo de {conta}</p>}
                 </div>
-                <Relacao valor={meuSaldo?.liquido ?? 0} moeda={grupo.moedaBase} tamanho="pequeno" rotulos={{ positivo: "te devem", negativo: "você deve", zero: "quite" }} />
+                {somadoEm ? (
+                  <span className="shrink-0 text-right text-[13px] leading-tight text-fosco">somado em<br />{somadoEm}</span>
+                ) : (
+                  <Relacao valor={meuSaldo?.liquido ?? 0} moeda={grupo.moedaBase} tamanho="pequeno" rotulos={{ positivo: "te devem", negativo: "você deve", zero: "quite" }} />
+                )}
               </Link></li>
             );
           })}</ul>

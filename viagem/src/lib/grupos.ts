@@ -3,6 +3,7 @@ import { cache } from "react";
 import { exigirMembro } from "./auth";
 import { bd } from "./bd";
 import { dividasPorPar, efeitos, naBase, saldos, simplificar, type Saldo, type Transferencia } from "./contas";
+import { casarMembros } from "./juntos";
 
 /**
  * As consultas que as telas fazem: um grupo inteiro com seus saldos, e o
@@ -89,7 +90,8 @@ const dadosDoGrupo = cache(async (grupoId: string) => {
  */
 export async function abrirGrupo(grupoId: string) {
   const [quem] = await Promise.all([exigirMembro(grupoId), dadosDoGrupo(grupoId)]);
-  return { ...quem, c: await contasDoGrupo(grupoId, quem.grupo.simplificar) };
+  const [c, conta] = await Promise.all([contasDoGrupo(grupoId, quem.grupo.simplificar), contaDoGrupo(quem.grupo)]);
+  return { ...quem, c, conta };
 }
 
 /** Tudo que a tela do grupo mostra, calculado de uma vez. */
@@ -118,6 +120,94 @@ export async function contasDoGrupo(grupoId: string, simplificado: boolean) {
 }
 
 export type ContasDoGrupo = Awaited<ReturnType<typeof contasDoGrupo>>;
+
+/** Os grupos que somam os saldos com este, ele incluído, do mais antigo ao mais novo. */
+const gruposDaConta = cache((contaId: string) => bd.grupo.findMany({ where: { contaId }, orderBy: [{ criadoEm: "asc" }, { id: "asc" }] }));
+
+/** Onde registrar um pagamento entre dois: um grupo em que os dois estão, com os ids de lá. */
+export type Par = { grupoId: string; deId: string; paraId: string };
+
+/**
+ * O saldo que vale para acertar: o do grupo ou, quando ele soma com outros, o
+ * de todos juntos. As contas têm o mesmo formato nos dois casos. Cada pessoa
+ * aparece uma vez só, com o id deste grupo (ou o do outro, se não está aqui).
+ */
+export async function contaDoGrupo(grupo: { id: string; nome: string; simplificar: boolean; contaId: string | null }) {
+  const grupos = grupo.contaId ? await gruposDaConta(grupo.contaId) : [];
+  if (grupos.length < 2) {
+    return {
+      ...(await contasDoGrupo(grupo.id, grupo.simplificar)),
+      grupos: [{ id: grupo.id, nome: grupo.nome }],
+      junta: false,
+      par: (deId: string, paraId: string): Par | null => ({ grupoId: grupo.id, deId, paraId }),
+    };
+  }
+  const lidos = await Promise.all(grupos.map((g) => contasDoGrupo(g.id, grupo.simplificar)));
+  const pessoas = casarMembros(lidos.map((c) => c.membros));
+  const donoDe = new Map(lidos.flatMap((c, i) => c.membros.map((m) => [m.id, grupos[i].id] as const)));
+  const local = new Map<string, string>();
+  const comum = new Map<string, string>();
+  const outrosIds = new Map<string, string[]>();
+  const membros = pessoas.map((p) => {
+    const eu = p.find((m) => donoDe.get(m.id) === grupo.id) ?? p[0];
+    for (const m of p) local.set(m.id, eu.id);
+    comum.set(eu.id, p[0].id);
+    outrosIds.set(eu.id, p.map((m) => m.id));
+    return {
+      ...eu,
+      foto: eu.foto || (p.find((m) => m.foto)?.foto ?? ""),
+      pix: eu.pix || (p.find((m) => m.pix)?.pix ?? ""),
+      pessoaId: eu.pessoaId ?? p.find((m) => m.pessoaId)?.pessoaId ?? null,
+      saiu: p.every((m) => m.saiu),
+    };
+  });
+  const aqui = (id: string) => local.get(id) ?? id;
+  const trocar = <T extends { membroId: string }>(xs: T[]) => xs.map((x) => ({ ...x, membroId: aqui(x.membroId) }));
+
+  const recentes = (a: { data: string; criadoEm: Date }, b: { data: string; criadoEm: Date }) =>
+    b.data.localeCompare(a.data) || b.criadoEm.getTime() - a.criadoEm.getTime();
+  const despesas = lidos
+    .flatMap((c) => c.despesas)
+    .sort(recentes)
+    .map((d) => ({ ...d, pagadores: trocar(d.pagadores), partes: trocar(d.partes), efeitos: Object.fromEntries(Object.entries(d.efeitos).map(([k, v]) => [aqui(k), v])) }));
+  const pagamentos = lidos
+    .flatMap((c) => c.pagamentos)
+    .sort(recentes)
+    .map((p) => ({ ...p, deId: aqui(p.deId), paraId: aqui(p.paraId) }));
+  const paraSaldo = despesas.map((d) => ({ valor: d.valor, cambio: d.cambio, pagadores: d.pagadores, partes: d.partes }));
+  const lista = saldos(membros.map((m) => m.id), paraSaldo, pagamentos);
+  const pares = dividasPorPar(paraSaldo, pagamentos);
+  // Os empates se resolvem pelo id: com o id comum, a conta sai igual vista de qualquer um dos grupos.
+  const simples = simplificar(lista.map((s) => ({ ...s, membroId: comum.get(s.membroId) ?? s.membroId })));
+  return {
+    membros,
+    despesas,
+    pagamentos,
+    saldos: lista,
+    transferencias: grupo.simplificar ? simples.map((t) => ({ ...t, deId: aqui(t.deId), paraId: aqui(t.paraId) })) : pares,
+    pares,
+    paraSaldo,
+    total: lidos.reduce((a, c) => a + c.total, 0),
+    grupos: grupos.map((g) => ({ id: g.id, nome: g.nome })),
+    junta: true,
+    par: (deId: string, paraId: string): Par | null => {
+      const ordem = [grupo.id, ...grupos.map((g) => g.id).filter((g) => g !== grupo.id)];
+      for (const g of ordem) {
+        const membro = (id: string) => outrosIds.get(id)?.find((x) => donoDe.get(x) === g);
+        const de = membro(deId);
+        const para = membro(paraId);
+        if (de && para) return { grupoId: g, deId: de, paraId: para };
+      }
+      return null;
+    },
+  };
+}
+
+export type ContaDoGrupo = Awaited<ReturnType<typeof contaDoGrupo>>;
+
+/** "Méxikito + Puerto", com o grupo que está na tela primeiro. */
+export const nomeDaConta = (conta: Pick<ContaDoGrupo, "grupos">, grupoId: string) =>
+  [...conta.grupos].sort((a, b) => Number(b.id === grupoId) - Number(a.id === grupoId)).map((g) => g.nome).join(" + ");
 
 export type Amigo = {
   chave: string;
@@ -152,6 +242,10 @@ export async function balancoDaPessoa(pessoaId: string) {
     transferencias: Transferencia[];
     membros: MembroVisto[];
     ultimaAtividade: Date | null;
+    /** O grupo da minha lista que mostra o saldo somado, quando não é este. */
+    somadoEm: string | null;
+    /** "Méxikito + Puerto", se este grupo soma com outros. */
+    conta: string | null;
   }[] = [];
   const amigos = new Map<string, Amigo>();
   const totalPorMoeda: Record<string, number> = {};
@@ -159,7 +253,7 @@ export async function balancoDaPessoa(pessoaId: string) {
   const lidos = await Promise.all(
     meus.map((m) =>
       Promise.all([
-        contasDoGrupo(m.grupoId, m.grupo.simplificar),
+        contaDoGrupo(m.grupo),
         bd.atividade.findFirst({ where: { grupoId: m.grupoId }, orderBy: { criadoEm: "desc" }, select: { criadoEm: true } }),
       ]),
     ),
@@ -167,7 +261,19 @@ export async function balancoDaPessoa(pessoaId: string) {
   for (const [i, m] of meus.entries()) {
     const [c, ultima] = lidos[i];
     const meuSaldo = c.saldos.find((s) => s.membroId === m.id);
-    grupos.push({ grupo: m.grupo, euId: m.id, meuSaldo, transferencias: c.transferencias, membros: c.membros, ultimaAtividade: ultima?.criadoEm ?? null });
+    // Grupos que somam têm um saldo só: conta uma vez, no primeiro da lista.
+    const primeiro = c.junta ? grupos.find((g) => c.grupos.some((x) => x.id === g.grupo.id)) : undefined;
+    grupos.push({
+      grupo: m.grupo,
+      euId: m.id,
+      meuSaldo,
+      transferencias: c.transferencias,
+      membros: c.membros,
+      ultimaAtividade: ultima?.criadoEm ?? null,
+      somadoEm: primeiro?.grupo.nome ?? null,
+      conta: c.junta ? nomeDaConta(c, m.grupoId) : null,
+    });
+    if (primeiro) continue;
     const moeda = m.grupo.moedaBase;
     if (meuSaldo?.liquido) totalPorMoeda[moeda] = (totalPorMoeda[moeda] ?? 0) + meuSaldo.liquido;
 
@@ -188,13 +294,15 @@ export async function balancoDaPessoa(pessoaId: string) {
         porGrupo: [],
       };
       a.porMoeda[moeda] = (a.porMoeda[moeda] ?? 0) + valor;
-      a.porGrupo.push({ grupoId: m.grupoId, grupoNome: m.grupo.nome, tipo: m.grupo.tipo, moeda, valor, membroId: outro.id });
+      const par = c.par(m.id, outro.id);
+      a.porGrupo.push({ grupoId: par?.grupoId ?? m.grupoId, grupoNome: nomeDaConta(c, m.grupoId), tipo: m.grupo.tipo, moeda, valor, membroId: par?.paraId ?? outro.id });
       amigos.set(chave, a);
     }
   }
 
   // Quem divide grupo comigo e está quite também aparece em Amigos.
   for (const g of grupos) {
+    if (g.somadoEm) continue;
     for (const o of g.membros) {
       if (o.id === g.euId || o.saiu) continue;
       const chave = o.pessoaId ? `p_${o.pessoaId}` : `m_${o.id}`;
